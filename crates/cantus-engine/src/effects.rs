@@ -709,6 +709,12 @@ impl EffectUnit {
             Dsp::Fx(u) => Some(u.telemetry()),
             Dsp::Eq(e) => Some(e.telemetry()),
             Dsp::Comp(c) => Some(c.telemetry()),
+            // r51:faces2 — Delay's face: the input and each side's echo (`delay::tel`).
+            Dsp::Delay(d) => {
+                let mut t = [0.0; crate::fx::TELEMETRY_LEN];
+                d.telemetry(&mut t);
+                Some(t)
+            }
             _ => None,
         }
     }
@@ -751,6 +757,15 @@ impl EffectUnit {
             Dsp::Eq(e) => e.at_rest(),
             Dsp::Comp(c) => c.at_rest(),
             Dsp::Fx(u) => u.at_rest(),
+        }
+    }
+
+    /// [`crate::fx::FxUnit::rests_between_notes`]: its strip may rest on a pass that brings
+    /// it no note.
+    pub fn rests_between_notes(&self) -> bool {
+        match &self.dsp {
+            Dsp::Fx(u) => u.rests_between_notes(),
+            _ => false,
         }
     }
 

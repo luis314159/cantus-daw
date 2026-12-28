@@ -24,6 +24,10 @@
 //! - The shots see a clean install: `CANTUS_DATA_DIR` is an empty folder of their own unless
 //!   it is set, so no pack this machine downloaded shows as on disk.
 //! - `--es`: the editors in Spanish (same file names: give another out-dir).
+//! - `--master` (round 51): Speculum on the master of a whole demo song instead of a track
+//!   fed the demo mix (`views::fx::speculum::demo_master`); give it a `--tag` (e.g. `master`).
+//! - `--scales <list>` (round 51's polish): the window scales to shoot instead of 100 % and
+//!   200 %, comma-separated (`0.75,1,2`: the smallest window too, named `-75`).
 //! - `--try <sample>`: every unit shot wears one of the sample sheets below instead of its
 //!   own (`studio`: FabFilter-like matte with value rings; `vintage`: wood, a VU-era
 //!   phosphor, skirted knobs and bat toggles; `machine`: vinyl amp covering, an LCD, soft knobs and lamp
@@ -279,6 +283,8 @@ const UNITS: &[(&str, &str, What)] = &[
 
 /// `--night`.
 static NIGHT: AtomicBool = AtomicBool::new(false);
+/// `--master` (round 51): Speculum on a demo song's master.
+static MASTER: AtomicBool = AtomicBool::new(false);
 /// `--set key=value` (each parameter and its value) and `--tag word` (round 51).
 type Sets = (Vec<(String, f32)>, Option<String>);
 static SETS: std::sync::OnceLock<Sets> = std::sync::OnceLock::new();
@@ -389,6 +395,12 @@ fn shoot_unit(
     skin::set_override(sample.map(|s| &s.1));
     let ctx = context(dark);
     let mut app = app_with(demo, what);
+    if MASTER.load(Ordering::Relaxed) && matches!(what, What::Fx(EffectKind::Analyzer)) {
+        assert!(
+            views::fx::speculum::demo_master(&mut app),
+            "the master demo song renders"
+        );
+    }
     let (sets, tag) = SETS
         .get()
         .map(|(s, t)| (s.as_slice(), t.as_deref()))
@@ -402,6 +414,43 @@ fn shoot_unit(
                 value: *value,
             });
         }
+        // The demo fed again on the settings set: the telemetry the face draws is the one
+        // they would send (Phasis's lamp vibe sends its cells', not the classic's stages).
+        if let (false, What::Fx(kind)) = (sets.is_empty(), what) {
+            views::fx::demo_feed(&mut app, kind);
+        }
+    }
+    // r51:faces4 — Fractus's lanes with another lane's module open: `--tag lane<N>`.
+    if let (What::Fx(EffectKind::Glitch), Some(n)) = (
+        what,
+        tag.and_then(|t| t.strip_prefix("lane"))
+            .and_then(|n| n.parse::<usize>().ok()),
+    ) {
+        views::fx::fractus::pick_lane(&mut app, n, None);
+    }
+    // r51:faces4 — an instrument's parameters too (Fides's other resonators and exciters).
+    if let (What::Inst(_), Some(t)) = (what, app.inst.open) {
+        for (key, value) in sets {
+            app.set_inst_value(t, key, *value, false);
+        }
+    }
+    // r51:faces4 — Pulsus with another pad selected (`--tag pad<note>`, `pad38` the snare),
+    // and the classic Edit view (`--tag classic`).
+    if let (What::Pulsus, Some(tag)) = (what, tag) {
+        if let (Some(n), Some(t)) = (
+            tag.strip_prefix("pad").and_then(|n| n.parse::<u8>().ok()),
+            app.pulsus.open,
+        ) {
+            app.pulsus.selected = views::pulsus_editor::kit_of(&app, t)
+                .and_then(|kit| kit.pads.iter().find(|p| p.pitch == n).map(|p| p.id));
+        }
+        if tag == "classic" {
+            views::fx::unit_view::set_view("pulsus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
+    // r51:faces5 — Modulus with the matrix in the graph's place (`--tag grid`).
+    if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
+        app.inst.fm.matrix_view = true;
     }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
@@ -420,6 +469,17 @@ fn shoot_unit(
         format!("{name}-{theme}-{scale}-plain.png")
     };
     let path = dir.join(file);
+    // The editor at the canvas's corner, where it was last placed: placed for the first
+    // time it keeps 8 points off the workspace's edges (`free_spot`), which on a canvas the
+    // window's own size cut its right edge and its footer's words (round 51, faces2).
+    if let (What::Fx(_), Some((_, effect, _))) = (what, app.fx.open) {
+        let key = egui::Id::new(("fx-editor", effect.0)).value();
+        views::workspace_device::remember_place(
+            &ctx,
+            key,
+            egui::Rect::from_min_size(egui::Pos2::ZERO, size),
+        );
+    }
     shoot(&ctx, size, 1.0, 8, Some(&path), |ui| {
         draw(&mut app, ui, what)
     });
@@ -479,9 +539,17 @@ fn main() {
         })
         .collect();
     let _ = SETS.set((sets, after("--tag").into_iter().next()));
+    let scales: Vec<f32> = after("--scales")
+        .first()
+        .map(|l| {
+            l.split(',')
+                .map(|v| v.trim().parse().expect("--scales: numbers"))
+                .collect()
+        })
+        .unwrap_or_else(|| vec![1.0, 2.0]);
     let valued: Vec<&String> = args
         .windows(2)
-        .filter(|w| w[0] == "--set" || w[0] == "--tag")
+        .filter(|w| w[0] == "--set" || w[0] == "--tag" || w[0] == "--scales")
         .map(|w| &w[1])
         .collect();
     let mut rest = args
@@ -509,6 +577,7 @@ fn main() {
     }
     let quick = flag("--quick");
     NIGHT.store(flag("--night"), Ordering::Relaxed);
+    MASTER.store(flag("--master"), Ordering::Relaxed);
     let tried =
         args.iter()
             .position(|a| a == "--try")
@@ -530,8 +599,8 @@ fn main() {
             if quick && !dark {
                 continue;
             }
-            for k in [1.0, 2.0] {
-                if quick && k > 1.0 {
+            for &k in &scales {
+                if quick && k != 1.0 {
                     continue;
                 }
                 shoot_unit(&dir, name, demo, *what, dark, k, true, tried);

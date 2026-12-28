@@ -415,7 +415,7 @@ fn head_controls(st: &mut State, ui: &mut egui::Ui, s: &Style, head: Rect) {
 /// The history's gestures: drag the threshold line, click to freeze, double-click for
 /// live, the wheel to scroll back.
 #[allow(clippy::too_many_arguments)]
-fn gestures(
+pub(super) fn gestures(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &mut egui::Ui,

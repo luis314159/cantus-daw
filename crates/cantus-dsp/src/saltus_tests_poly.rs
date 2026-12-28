@@ -248,3 +248,77 @@ fn cpu_per_mode() {
         );
     }
 }
+
+/// r51 (Saltus's face): the poly engine names the notes of the chord it hears — the A minor
+/// triad as A3, C4 and E4, within a few cents, at 48 and 44.1 kHz; one held note as itself;
+/// nothing once its frames are silence. Asking changes nothing: the output with the notes
+/// read after every block is the output without, to the bit.
+#[test]
+fn the_poly_engine_names_the_chord_it_hears() {
+    let s = shift_settings(12.0, Engine::Poly, true);
+    for sr in [48_000.0f32, 44_100.0] {
+        // The triad at this rate: six harmonics each at 1/k.
+        let x: Vec<f32> = (0..(0.6 * sr) as usize)
+            .map(|i| {
+                let t = i as f64 / sr as f64;
+                [220.0f64, 261.63, 329.63]
+                    .iter()
+                    .flat_map(|f| (1..=6).map(move |k| (f * k as f64, 0.1 / k as f64)))
+                    .map(|(f, a)| a * math::sin(2.0 * std::f64::consts::PI * f * t))
+                    .sum::<f64>() as f32
+            })
+            .collect();
+        let mut u = Saltus::new(sr);
+        u.set(&s);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let mut out = [0.0f32; chord::NOTES];
+        for (a, b) in l.chunks_mut(256).zip(r.chunks_mut(256)) {
+            u.process(a, b);
+            let _ = u.chord(&mut out);
+        }
+        let n = u.chord(&mut out);
+        let names: Vec<i32> = out[..n].iter().map(|m| m.round() as i32).collect();
+        assert_eq!(names, [57, 60, 64], "{sr}: {:?}", &out[..n]);
+        for (m, want) in out[..n].iter().zip([57.0, 60.0, 64.0]) {
+            // The triad's own tuning: 261.63 and 329.63 Hz are within a cent of equal.
+            assert!((m - want).abs() < 0.05, "{sr}: {m} for {want}");
+        }
+        // The same without asking: to the bit.
+        let mut v = Saltus::new(sr);
+        v.set(&s);
+        let (mut l2, mut r2) = (x.clone(), x.clone());
+        for (a, b) in l2.chunks_mut(256).zip(r2.chunks_mut(256)) {
+            v.process(a, b);
+        }
+        assert!(l.iter().zip(&l2).all(|(a, b)| a.to_bits() == b.to_bits()));
+        assert!(r.iter().zip(&r2).all(|(a, b)| a.to_bits() == b.to_bits()));
+        // Silence: once a frame is all zeros, no note.
+        let mut z = vec![0.0f32; poly::Poly::frame_at(sr) * 2];
+        let mut z2 = z.clone();
+        u.process(&mut z, &mut z2);
+        assert_eq!(u.chord(&mut out), 0, "{sr}: silence names no note");
+    }
+    // One note, a sung A3 with its harmonics: itself, never its octave.
+    let n = (0.5 * SR) as usize;
+    let tone: Vec<f32> = (0..n)
+        .map(|i| {
+            let t = i as f64 / SR as f64;
+            (1..=6)
+                .map(|k| {
+                    0.2 / k as f64 * math::sin(2.0 * std::f64::consts::PI * 220.0 * k as f64 * t)
+                })
+                .sum::<f64>() as f32
+        })
+        .collect();
+    let mut u = Saltus::new(SR);
+    u.set(&s);
+    let (mut l, mut r) = (tone.clone(), tone);
+    u.process(&mut l, &mut r);
+    let mut out = [0.0f32; chord::NOTES];
+    let k = u.chord(&mut out);
+    assert_eq!(k, 1, "{:?}", &out[..k]);
+    assert_eq!(out[0].round(), 57.0);
+    // The mono engine's one note is `detected`, not the chord's.
+    u.set(&shift_settings(12.0, Engine::Mono, true));
+    assert_eq!(u.chord(&mut out), 0);
+}

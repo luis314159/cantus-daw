@@ -24,6 +24,8 @@
 //! | 12 | the pitch classes held on MIDI (bit 0 = C) |
 //! | 13 | flags: 1 a note heard, 2/4/8 voice 1/2/3 sounding |
 //! | 14 | the whammy's target, 0 … 1 (the toe while a note plays it) |
+//! | 15 | r51: how many notes the poly engine heard in its last frame (0 … 6) |
+//! | 16 … 21 | r51: those notes, MIDI against the reference, low to high (the face's chord) |
 
 use super::{FxNote, FxUnit, Telemetry, TELEMETRY_LEN};
 use cantus_core::EffectSpec;
@@ -44,13 +46,18 @@ pub const T_OCTAVES: usize = 9;
 pub const T_HELD: usize = 12;
 pub const T_FLAGS: usize = 13;
 pub const T_TARGET: usize = 14;
+/// r51: how many notes of a chord the poly engine heard, and the notes.
+pub const T_CHORD_N: usize = 15;
+pub const T_CHORD: usize = 16;
+/// The most notes a chord reads as.
+pub const CHORD: usize = cantus_dsp::saltus::chord::NOTES;
 pub const FLAG_NOTE: u32 = 1;
 /// Voice `i` sounding: `FLAG_VOICE << i`.
 pub const FLAG_VOICE: u32 = 2;
 /// The voices the telemetry carries (two, or the clean octave's three).
 pub const VOICES: usize = 3;
 
-const _: () = assert!(T_TARGET < TELEMETRY_LEN);
+const _: () = assert!(T_CHORD + CHORD <= TELEMETRY_LEN);
 
 /// Each voice's keys, voice 1 then voice 2: interval, cents, degrees, level, balance.
 pub const VOICE_KEYS: [[&str; 5]; 2] = [
@@ -119,6 +126,10 @@ pub fn encode(d: &Saltus) -> Telemetry {
     t[T_HELD] = d.held_classes() as f32;
     t[T_FLAGS] = flags as f32;
     t[T_TARGET] = d.pedal_target();
+    let mut chord = [0.0f32; CHORD];
+    let n = d.chord(&mut chord);
+    t[T_CHORD_N] = n as f32;
+    t[T_CHORD..T_CHORD + CHORD].copy_from_slice(&chord);
     t
 }
 
@@ -138,6 +149,23 @@ pub struct Reading {
     pub level_db: f32,
     pub octaves: [f32; 3],
     pub held: u16,
+    /// r51: the notes of the chord the poly engine heard (MIDI, low to high), the first
+    /// `chord_n`.
+    pub chord: [f32; CHORD],
+    pub chord_n: usize,
+}
+
+impl Reading {
+    /// The notes heard now: the poly engine's chord, or the one note the tracker hears.
+    pub fn heard(&self) -> &[f32] {
+        if self.chord_n > 0 {
+            &self.chord[..self.chord_n]
+        } else if let Some(n) = &self.note {
+            std::slice::from_ref(n)
+        } else {
+            &[]
+        }
+    }
 }
 
 pub fn read(t: &Telemetry) -> Reading {
@@ -159,6 +187,8 @@ pub fn read(t: &Telemetry) -> Reading {
         level_db: t[T_LEVEL],
         octaves: [t[T_OCTAVES], t[T_OCTAVES + 1], t[T_OCTAVES + 2]],
         held: t[T_HELD].max(0.0) as u16,
+        chord: std::array::from_fn(|i| t[T_CHORD + i]),
+        chord_n: (t[T_CHORD_N].max(0.0) as usize).min(CHORD),
     }
 }
 
@@ -318,5 +348,36 @@ mod tests {
         assert_eq!((t.sample_rate, t.latency, t.path), (48_000.0, 128, 0));
         assert_eq!((t.pedal, t.target), (0.5, 0.5));
         assert_eq!(t.held, 1 << 4);
+        assert_eq!(t.chord_n, 0, "the mono engine names no chord");
+    }
+
+    /// r51: the poly engine's chord reaches the face: an A minor triad through Shift on the
+    /// poly engine reads back as A3, C4 and E4.
+    #[test]
+    fn the_chord_heard_reads_back() {
+        let mut u = Unit::new(48_000.0);
+        let mut spec = EffectSpec::new(EffectKind::PitchShift);
+        spec.set("engine", 1.0).unwrap();
+        spec.set("st1", 12.0).unwrap();
+        u.configure(&spec);
+        let n = 24_000;
+        let x: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f64 / 48_000.0;
+                [220.0f64, 261.63, 329.63]
+                    .iter()
+                    .flat_map(|f| (1..=6).map(move |k| (f * k as f64, 0.1 / k as f64)))
+                    .map(|(f, a)| a * cantus_dsp::math::sin(2.0 * std::f64::consts::PI * f * t))
+                    .sum::<f64>() as f32
+            })
+            .collect();
+        let (mut l, mut r) = (x.clone(), x);
+        for (a, b) in l.chunks_mut(512).zip(r.chunks_mut(512)) {
+            u.process(a, b, None);
+        }
+        let t = read(&u.telemetry());
+        let names: Vec<i32> = t.heard().iter().map(|m| m.round() as i32).collect();
+        assert_eq!(names, [57, 60, 64]);
+        assert_eq!(t.note, None, "the poly engine has no one note");
     }
 }

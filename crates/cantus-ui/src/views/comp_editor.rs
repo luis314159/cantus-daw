@@ -65,9 +65,22 @@ use std::sync::Arc;
 mod desk;
 mod history;
 mod key;
+/// Paper and needle, the face of round 51 (ADR 0190): the chart recorder, the FET face and
+/// the third unit (`docs/round51/faces4.md`).
+pub mod paper;
+mod paper_chart;
+mod paper_deck;
+mod paper_key;
 mod transfer;
 mod vu;
 pub use vu::designed_width;
+
+/// r51:faces4 — Comprimo's two faces: paper and needle (the default) and the cards before it
+/// (*Classic* in the ⋯ menu, `unit_views`: `{"comprimo": "classic"}`).
+pub const FACES: crate::views::fx::board::Faces = crate::views::fx::board::Faces {
+    unit: "comprimo",
+    own: ("paper", "face.comprimo.new"),
+};
 
 // r45:polish — this function, whole: a contrast fix.
 /// Comprimo's chart paper's inks, its words held at 4.5:1 with a margin on the paper as it
@@ -340,6 +353,10 @@ pub struct CompEditor {
     /// The song's tempo map while it has metre changes (Cantus; review 3): the history's
     /// bars and beats through it. `None`: one bar length.
     pub(super) map: Option<std::sync::Arc<cantus_core::TempoMap>>,
+    /// r51:faces4 — what paper and needle remembers, and the face the ⋯ menu chose this
+    /// frame (the host keeps it in the settings).
+    pub paper: paper::Face,
+    pub view: Option<&'static str>,
 }
 
 /// The editor's state on any host: [`editor`] draws it.
@@ -429,6 +446,8 @@ impl Default for CompEditor {
             ratio_drag: None,
             beats: (4 * cantus_core::PPQ, cantus_core::PPQ),
             map: None,
+            paper: paper::Face::default(),
+            view: None,
         }
     }
 }
@@ -968,6 +987,10 @@ pub fn framed(
     let mut st = std::mem::take(&mut app.comp_editor);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "comp"), &mut st, ui);
+    // r51:faces4 — the face chosen is the user's for every Comprimo, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.comp_editor = st;
     out
 }
@@ -1003,20 +1026,37 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [st.live.out; 2],
         hold: [st.hold[2]; 2],
     };
+    // r51:faces4 — the ⋯ menu's faces (ADR 0190), when units wear their own.
+    let classic = FACES.classic();
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Compressor,
         chips: &chips,
         meter: Some(meter),
-        more: &[],
+        more: crate::views::fx::board::Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &cs)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &cs)
+        } else {
+            paper::body_ui(host, st, ui, s, body, &tel, &cs)
+        }
     });
     st.chrome = chrome;
     st.chip_latency = lat;
     st.chip_os = os;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // r51:faces4 — paper and needle moves only while sound comes through (its meters
+    // falling after it, the needle settling, something dragged): silent, it rests and asks
+    // for no frame (ADR 0106). Classic draws as it always has.
+    let live = classic || st.demo.is_some() || st.paper.live(st, st.clock);
+    frame::Out {
+        at_rest: !live,
+        ..out
+    }
 }
 
 /// Once a frame: the meter into the history, the analyser's pairs into the key's

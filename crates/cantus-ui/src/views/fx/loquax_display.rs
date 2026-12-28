@@ -86,10 +86,10 @@ impl Reading {
 /// with a needle's weight.
 #[derive(Debug, Default)]
 pub struct View {
-    lit: [f32; SHOWN],
-    peak: [f32; SHOWN],
+    pub(super) lit: [f32; SHOWN],
+    pub(super) peak: [f32; SHOWN],
     hold: [f32; SHOWN],
-    needle: [f32; 2],
+    pub(super) needle: [f32; 2],
     /// Where the pointer was last frame while drawing the band levels (a stroke between two
     /// frames reaches every band it crosses).
     drawing: Option<egui::Pos2>,

@@ -59,19 +59,26 @@ pub struct State {
     view: Option<&'static str>,
 }
 
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
+
 pub fn framed(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.vibrans);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.vibrans).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(
         &mut DawHost::new(app, strip, effect, "vibrans"),
@@ -114,7 +121,11 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    out
+    frame::Out {
+        // The ribbon rests with its unit; the cards ask for frames as they always did.
+        at_rest: !classic && !st.ribbon.moving(),
+        ..out
+    }
 }
 
 const SHAPES: [Shape; 2] = [Shape::Sine, Shape::Triangle];
@@ -321,7 +332,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 
 /// What a playing engine would feed the editor, for screenshots with no engine.
 pub fn demo_feed(app: &mut CantusApp) {
-    let Some(spec) = modfx::open_spec(app) else {
+    let (Some(spec), Some((_, effect, _))) = (modfx::open_spec(app), app.fx.open) else {
         return;
     };
     let mut d = cantus_dsp::vibrans::Vibrans::new(48_000.0);
@@ -352,5 +363,9 @@ pub fn demo_feed(app: &mut CantusApp) {
     }
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);
+    // The picture is the open effect's, also before its first frame.
+    let mut st = std::mem::take(&mut app.fx.vibrans).held_by(effect);
+    st.ribbon.pin(&t);
+    app.fx.vibrans = st;
     app.fx.injected = Some(t);
 }

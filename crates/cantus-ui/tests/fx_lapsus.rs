@@ -16,6 +16,11 @@ fn with_lapsus() -> (CantusApp, StripId, EffectId) {
     a.add_effect(s0, EffectKind::TimeShaper);
     let fx = a.project().strip(s0).unwrap().effects[0].id;
     a.open_effect_editor(s0, fx);
+    // r51:faces6 — these tests read the cards of before: Classic since the tape.
+    cantus_ui::views::fx::unit_view::set_view(
+        "lapsus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     (a, s0, fx)
 }
 

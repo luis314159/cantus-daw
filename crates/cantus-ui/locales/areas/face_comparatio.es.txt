@@ -1,0 +1,30 @@
+# Round 51's Comparatio face (docs/round51/faces4.md).
+face.comparatio.new = La diferencia
+face.comparatio.integrated = Integrada
+face.comparatio.time = tiempo en cada sonoridad
+face.comparatio.st_width = Anchura estéreo
+face.comparatio.st_corr = Correlación
+face.comparatio.stereo = Estéreo
+face.comparatio.width_row = Anchura
+face.comparatio.corr_row = Correlación
+face.comparatio.width_key = 0 = mono
+face.comparatio.corr_key = +1 = mono
+face.comparatio.band_lows = bajo 200 Hz
+face.comparatio.band_mids = 200 Hz – 4 kHz
+face.comparatio.band_highs = sobre 4 kHz
+face.comparatio.eqmax = Mayor cambio
+face.comparatio.match.0 = Integrada
+face.comparatio.match.1 = A corto plazo
+face.comparatio.match.2 = A mano
+face.comparatio.refl.0 = Lo que ha sonado
+face.comparatio.refl.1 = El archivo entero
+face.comparatio.sync.0 = Su propio cabezal
+face.comparatio.sync.1 = Unida a la canción
+face.comparatio.sync.2 = En bucle
+face.comparatio.ref = {name} · {len} · {lufs} LUFS
+face.comparatio.ref_len = {name} · {len}
+face.comparatio.chance = al azar: {p} %
+face.comparatio.tip.match = A qué sonoridad se iguala la referencia: la integrada, la de corto plazo según se mueve, o un desfase que pones a mano
+face.comparatio.tip.refl = Sobre qué se mide la sonoridad de la referencia: el tramo que ha sonado, o el archivo entero
+face.comparatio.tip.sync = Cómo suena la referencia: con su propio cabezal, unida a la posición de la canción, o en bucle sobre el tramo que marques (arrastra sobre la vista general)
+face.comparatio.tip.res = Con qué detalle se mide el equilibrio tonal: tercios o sextos de octava

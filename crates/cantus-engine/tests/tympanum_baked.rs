@@ -65,18 +65,69 @@ fn song_at(baked: Option<&str>, vel: u8, strokes: i64, every: i64) -> Project {
     p
 }
 
+/// The song rendered once every bake it asks for is made and there ([`bake_first`]).
 fn render_of(p: &Project, block: usize) -> Vec<f32> {
+    render_with(p, block, true)
+}
+
+/// The song rendered as it stands, its bakes not awaited: for a song whose pieces have no
+/// struck voice to bake (a piece the kit does not have), where waiting for one would demand a
+/// bake that is rightly never made.
+fn render_unbaked(p: &Project, block: usize) -> Vec<f32> {
+    render_with(p, block, false)
+}
+
+fn render_with(p: &Project, block: usize, bake: bool) -> Vec<f32> {
     let snap = Arc::new(Snapshot::compile(p, 1));
-    render(
-        snap,
-        &RenderOptions {
-            tail_seconds: 0.5,
-            block_frames: block,
-            ..Default::default()
-        },
-    )
-    .unwrap()
-    .samples
+    let opts = RenderOptions {
+        tail_seconds: 0.5,
+        block_frames: block,
+        ..Default::default()
+    };
+    if bake {
+        bake_first(&snap, opts.sample_rate as f32);
+    }
+    render(snap, &opts).unwrap().samples
+}
+
+/// The bakes a song asks for, made before it is rendered, and there when it is.
+///
+/// `render` waits for a song's bakes too, but only up to its own limit (two minutes,
+/// `freeze_render`'s `SETTLE_MS`), and past it plays the piece's live voice — what a user's
+/// render should do rather than hang. On a loaded machine (round 51: every engine test five
+/// times its usual time) a bake outlasted it, the «baked» renders here were the live voice,
+/// and two tests compared a live render with a baked one (`…_block_size_independent`) or a
+/// live one with itself (`past_its_takes_…`). So these tests wait for the bake themselves, as
+/// long as it takes, and check it is there: what they compare is a bake, never a clock.
+fn bake_first(snap: &Snapshot, rate: f32) {
+    let wanted: Vec<u16> = snap
+        .tracks
+        .iter()
+        .filter_map(|t| t.instrument.native())
+        .flat_map(cantus_core::inst::tympanum::bake::baked)
+        .collect();
+    if wanted.is_empty() {
+        return;
+    }
+    bakes::prepare(snap, rate);
+    let started = std::time::Instant::now();
+    while wanted
+        .iter()
+        .any(|&n| bakes::progress("studio", n).is_some())
+    {
+        // A guard against a bake that never ends, not a measure of how long one takes.
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(30 * 60),
+            "a bake still running after half an hour"
+        );
+        bakes::settle(1_000);
+    }
+    for &n in &wanted {
+        assert!(
+            bakes::ready_stale("studio", n).is_some(),
+            "piece {n}'s bake was asked for and is not there: the render would play it live"
+        );
+    }
 }
 
 /// The studio kit's kick piece: the pad standing in the measured kick's table (4).
@@ -288,10 +339,16 @@ fn no_kit_asks_a_struck_drum_to_be_two_drums() {
 /// nothing is silent, and nothing is baked for it (a hi-hat under model 7 is still a table).
 #[test]
 fn a_piece_with_no_struck_voice_is_not_baked_and_still_sounds() {
-    let out = render_of(&song_at(Some("90"), 100, 2, 1), 512);
+    // Rendered without `bake_first`: it would demand a bake for piece 90, which rightly has
+    // none (round 51, 7851f7682's helper went red here).
+    let out = render_unbaked(&song_at(Some("90"), 100, 2, 1), 512);
     assert!(peak(&out) > 0.01, "the kit went silent");
     assert!(
         bakes::progress("studio", 90).is_none(),
         "a bake was started for a piece that is not there"
+    );
+    assert!(
+        bakes::ready_stale("studio", 90).is_none(),
+        "a bake was made for a piece that is not there"
     );
 }

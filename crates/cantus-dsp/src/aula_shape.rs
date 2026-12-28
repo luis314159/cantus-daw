@@ -405,3 +405,43 @@ pub fn overview(ir: &Ir, points: usize) -> Vec<f32> {
         })
         .collect()
 }
+
+/// Where the editor's picture splits a response into its lows and its highs, Hz (round 51:
+/// Aula's face draws the two apart). The lows are what lies under [`LOWS_HZ`], the highs what
+/// lies over [`HIGHS_HZ`], each through two 12 dB-per-octave cuts (24 dB per octave).
+pub const LOWS_HZ: f32 = 1_000.0;
+pub const HIGHS_HZ: f32 = 3_000.0;
+
+/// The response's lows and highs for its picture: like [`overview`], the peak of every
+/// channel over `points` equal spans, of the response low-passed at [`LOWS_HZ`] and
+/// high-passed at [`HIGHS_HZ`] (linear). A rate too low to hold the highs gives them none.
+/// Off the audio thread (it allocates); nothing it does touches what Aula plays.
+pub fn bands(ir: &Ir, points: usize) -> (Vec<f32>, Vec<f32>) {
+    let split = |high_pass: bool| -> Vec<Vec<f32>> {
+        let hz = if high_pass { HIGHS_HZ } else { LOWS_HZ };
+        ir.channels
+            .iter()
+            .map(|c| {
+                let mut x = c.clone();
+                if hz < 0.45 * ir.rate {
+                    biquad(&mut x, ir.rate, hz, high_pass);
+                    biquad(&mut x, ir.rate, hz, high_pass);
+                } else if high_pass {
+                    x.iter_mut().for_each(|v| *v = 0.0);
+                }
+                x
+            })
+            .collect()
+    };
+    let peaks = |channels: Vec<Vec<f32>>| {
+        overview(
+            &Ir {
+                rate: ir.rate,
+                format: ir.format,
+                channels,
+            },
+            points,
+        )
+    };
+    (peaks(split(false)), peaks(split(true)))
+}

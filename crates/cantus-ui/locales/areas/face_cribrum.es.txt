@@ -1,0 +1,12 @@
+# Round 51's Cribrum face (docs/round51/faces6.md).
+face.cribrum.new = La criba
+face.cribrum.adds_now = suma ahora
+face.cribrum.set_at = fijado {hz}
+face.cribrum.passes = pasa
+face.cribrum.held_back = se retiene
+face.cribrum.all = Todo
+face.cribrum.as_set = como está fijado
+face.cribrum.points = {n} puntos
+face.cribrum.point_one = 1 punto
+face.cribrum.segment_from = Tramo desde el punto {n}
+face.cribrum.mover_tip = Haz clic para verlo y ajustarlo bajo el cristal; su cable lleva a la fila de cuánto mueve el corte del filtro A

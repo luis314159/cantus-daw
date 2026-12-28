@@ -19,6 +19,42 @@ use egui::{Pos2, Rect};
 use inst_keys::frame;
 
 fn opened(kind: InstrumentKind, view: View) -> CantusApp {
+    // Exemplar's classic Edit view of cards (round 51: the station is its default face,
+    // `exemplar_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "exemplar",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Lamina's classic Play view of cards (round 51: the tine face is its default,
+    // `lamina_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "lamina",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Calor's classic Play view of cards (round 51: the chain is its default,
+    // `calor_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "calor",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Gravis's classic Play view of cards (round 51: the bass is its default,
+    // `gravis_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "gravis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Modulus's classic Play view of cards (round 51: the algorithm is its default,
+    // `modulus_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "modulus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Unda's classic Play view of cards (round 51: the frame is its default,
+    // `unda_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "unda",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     let name = match kind {
         InstrumentKind::Wavetable => "unda",

@@ -31,6 +31,9 @@ pub mod aula;
 /// What round 51's faces of their own share: the board's map, words, the ⋯ menu's faces,
 /// knobs drawn as their board draws them. // r51:faces
 pub mod board;
+/// What round 51's polished boards share over it: keys, wells, metal, a line's ends, whether
+/// a unit's readings still arrive. // r51:polish
+pub mod board_parts;
 /// What the displays paint with: tokens, and measured words on plates.
 pub mod canvas;
 /// Concentus, the chorus (Juno, Dimension) (round 28).

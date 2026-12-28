@@ -1,0 +1,5 @@
+# Round 51's Pulsus face (docs/round51/faces4.md).
+face.pulsus.new = Hit
+face.pulsus.below = Below: {list}
+face.pulsus.fold = What is below
+face.pulsus.fold_tip = Click to scroll to the pad's other cards: velocity, choke and voices, its chain, its layers, and the kit

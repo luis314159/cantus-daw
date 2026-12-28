@@ -796,3 +796,129 @@ fn the_free_time_on_a_long_line_keeps_its_fraction() {
         "the echo's two cells {a} and {b}: the fraction {want:.4}"
     );
 }
+
+/// Round 51 (the face's live echoes): the telemetry reports the input's peak and what each
+/// read head plays — the first repeat on the left in ping-pong, the second on the right —
+/// held and let go; at rest every level is silence's.
+#[test]
+fn the_telemetry_reports_the_input_and_each_sides_echo() {
+    let sr = 48_000.0;
+    let mut d = StereoDelay::new(sr);
+    d.set(&DelaySettings {
+        time_ms: 10.0,
+        feedback: 0.5,
+        tone_hz: 20_000.0,
+        ping_pong: true,
+        mix: 0.25,
+        ..Default::default()
+    });
+    d.reset();
+    let mut t = [0.0f32; 64];
+    d.telemetry(&mut t);
+    assert_eq!(t[tel::BLOCKS], 0.0);
+    // A hit of 0.8 on both sides, in a block of 64.
+    let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);
+    l[0] = 0.8;
+    r[0] = 0.8;
+    d.process(&mut l, &mut r);
+    d.telemetry(&mut t);
+    assert_eq!(t[tel::BLOCKS], 1.0);
+    assert_eq!(t[tel::IN], 0.8, "the input's peak");
+    assert_eq!(t[tel::ECHO_L], 0.0, "no echo yet");
+    // On to the first repeat (480 samples, the sides' mean, on the left), a block of 64 at
+    // a time; the block that holds it reports it whole.
+    let mut first = None;
+    for b in 1..10 {
+        let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);
+        d.process(&mut l, &mut r);
+        d.telemetry(&mut t);
+        if (b * 64..(b + 1) * 64).contains(&480) {
+            first = Some((t[tel::ECHO_L], t[tel::ECHO_R]));
+        }
+    }
+    let (el, er) = first.unwrap();
+    assert!((el - 0.8).abs() < 1e-6, "the first repeat, left: {el}");
+    assert_eq!(er, 0.0, "nothing on the right yet");
+    // The second (960 samples) on the right at the feedback's level.
+    for _ in 10..16 {
+        let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);
+        d.process(&mut l, &mut r);
+    }
+    d.telemetry(&mut t);
+    // Once through the tone's one-pole low-pass (its gain on an impulse is its coefficient).
+    let a = 1.0 - math::exp(-std::f32::consts::TAU * 20_000.0 / sr);
+    assert!(
+        (t[tel::ECHO_R] - 0.8 * 0.5 * a).abs() < 1e-3,
+        "the second repeat, right: {}",
+        t[tel::ECHO_R]
+    );
+    // The input's hit, 15 blocks on, let go by e^(−960 / (0.08 · 48 000)).
+    let want = 0.8 * math::exp(-0.25);
+    assert!(
+        (t[tel::IN] - want).abs() < 1e-3,
+        "the input's hit let go: {}",
+        t[tel::IN]
+    );
+    // Silence until it rests: every level silence's, the count stopped.
+    let mut blocks = 0.0;
+    for _ in 0..4_000 {
+        let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);
+        d.process(&mut l, &mut r);
+        if d.at_rest() {
+            d.telemetry(&mut t);
+            blocks = t[tel::BLOCKS];
+            break;
+        }
+    }
+    assert!(d.at_rest(), "it comes to rest");
+    d.skip(4_096);
+    d.telemetry(&mut t);
+    assert_eq!(&t[tel::IN..=tel::ECHO_R], &[0.0; 3], "at rest: silence");
+    assert_eq!(t[tel::BLOCKS], blocks, "the count stops at rest");
+    assert_eq!(t[tel::TEMPO], 120.0);
+}
+
+/// Round 51: reading the telemetry changes no sample — a unit read every block and one
+/// never read play the same bits (any block size).
+#[test]
+fn reading_the_telemetry_changes_no_sample() {
+    let (inl, inr) = signal(20_000);
+    let s = DelaySettings {
+        time_ms: 123.0,
+        feedback: 0.6,
+        tone_hz: 3_000.0,
+        ping_pong: true,
+        mix: 0.4,
+        ..Default::default()
+    };
+    let run = |block: usize, read: bool| {
+        let mut d = StereoDelay::new(48_000.0);
+        d.set(&s);
+        d.reset();
+        let (mut l, mut r) = (inl.clone(), inr.clone());
+        let mut t = [0.0f32; 64];
+        for (a, b) in l.chunks_mut(block).zip(r.chunks_mut(block)) {
+            d.process(a, b);
+            if read {
+                d.telemetry(&mut t);
+            }
+        }
+        (l, r)
+    };
+    let one = run(64, false);
+    for block in [1, 64, 333] {
+        let other = run(block, true);
+        assert!(
+            one.0
+                .iter()
+                .zip(&other.0)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+                && one
+                    .1
+                    .iter()
+                    .zip(&other.1)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "block {block}"
+        );
+    }
+}

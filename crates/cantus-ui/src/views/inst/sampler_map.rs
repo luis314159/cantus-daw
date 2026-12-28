@@ -38,16 +38,23 @@ pub struct Geo {
 }
 
 impl Geo {
-    fn key_w(&self) -> f32 {
+    /// The map over `rect`, keys `k0` to `k1` across (r51: the station face's map).
+    pub(super) fn new(rect: Rect, k0: u8, k1: u8) -> Geo {
+        Geo { rect, k0, k1 }
+    }
+    pub(super) fn keys(&self) -> (u8, u8) {
+        (self.k0, self.k1)
+    }
+    pub(super) fn key_w(&self) -> f32 {
         self.rect.width() / (self.k1 as f32 - self.k0 as f32 + 1.0)
     }
-    fn vel_h(&self) -> f32 {
+    pub(super) fn vel_h(&self) -> f32 {
         self.rect.height() / 127.0
     }
-    fn key_x(&self, k: f32) -> f32 {
+    pub(super) fn key_x(&self, k: f32) -> f32 {
         self.rect.left() + (k - self.k0 as f32) * self.key_w()
     }
-    fn vel_y(&self, v: f32) -> f32 {
+    pub(super) fn vel_y(&self, v: f32) -> f32 {
         self.rect.bottom() - (v - 1.0) * self.vel_h()
     }
     pub fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -57,7 +64,7 @@ impl Geo {
         let k = self.k0 as f32 + ((p.x - self.rect.left()) / self.key_w()).floor();
         Some(k.clamp(0.0, 127.0) as u8)
     }
-    fn zone_rect(&self, z: &Zone) -> Rect {
+    pub(super) fn zone_rect(&self, z: &Zone) -> Rect {
         Rect::from_min_max(
             pos2(self.key_x(z.lo() as f32), self.vel_y(z.vhi() as f32 + 1.0)),
             pos2(self.key_x(z.hi() as f32 + 1.0), self.vel_y(z.vlo() as f32)),
@@ -614,9 +621,30 @@ pub fn map(
             }
         }
     });
+    gestures(app, ui, track, spec, &geo, &zones, &resp, zoomed);
+    geo
+}
+
+/// The map's gestures over `resp` (its rect is `geo`'s): the hover's edge and help line, a
+/// click selects (again: steps through a stack), a drag moves or resizes one undo step,
+/// Ctrl + wheel zooms the keys (`zoomed`), the keys edit the selected zone when focused.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn gestures(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    geo: &Geo,
+    zones: &[(usize, Zone)],
+    resp: &egui::Response,
+    zoomed: bool,
+) {
+    let geo = *geo;
+    let (k0, k1) = (geo.k0, geo.k1);
+    let selected = app.inst.sampler.selected;
     // Hover: which edge a drag would take, and the zone in the help line.
     if let Some(p) = resp.hover_pos() {
-        if let Some(n) = zone_at(&geo, &zones, p, selected) {
+        if let Some(n) = zone_at(&geo, zones, p, selected) {
             let z = &zones.iter().find(|(i, _)| *i == n).unwrap().1;
             let icon = match part_at(geo.zone_rect(z), p) {
                 Part::Lo | Part::Hi => egui::CursorIcon::ResizeHorizontal,
@@ -663,7 +691,7 @@ pub fn map(
     }
     if resp.drag_started() {
         if let Some(p) = resp.interact_pointer_pos() {
-            if let Some(n) = zone_at(&geo, &zones, p, selected) {
+            if let Some(n) = zone_at(&geo, zones, p, selected) {
                 let z = &zones.iter().find(|(i, _)| *i == n).unwrap().1;
                 app.inst.sampler.selected = Some(n);
                 app.inst.sampler.drag = Some(Drag {
@@ -718,9 +746,8 @@ pub fn map(
         }
     }
     if resp.has_focus() {
-        keys(app, ui, track, spec, &zones);
+        keys(app, ui, track, spec, zones);
     }
-    geo
 }
 
 fn zone_tip(n: usize, z: &Zone) -> String {

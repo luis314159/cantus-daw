@@ -45,7 +45,8 @@ fn a_ctrl_click_types_an_exact_value_into_an_instruments_knob() {
     let name = r
         .texts
         .iter()
-        .find(|t| t.text == "BRIGHTNESS" || t.text == "MACRO 1")
+        // r51:faces5 — the chain face sets its macro's name as the board does, not in capitals.
+        .find(|t| t.text == "BRIGHTNESS" || t.text == "MACRO 1" || t.text == "Brightness")
         .map(|t| t.text.clone())
         .expect("the first macro's name is painted");
     let at = knob_of(&r, &name);
@@ -64,7 +65,10 @@ fn a_ctrl_click_types_an_exact_value_into_an_instruments_knob() {
         "35 typed into the macro set {typed} (it was {before})"
     );
     assert!(
-        r.texts.iter().any(|t| t.text == "35 %" || t.text == "35%"),
+        // r51:faces5 — the chain face keeps the number and its unit together (a no-break space).
+        r.texts
+            .iter()
+            .any(|t| t.text == "35 %" || t.text == "35%" || t.text == "35\u{a0}%"),
         "its readout says 35 %"
     );
 

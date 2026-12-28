@@ -126,6 +126,37 @@ impl Menu {
     }
 }
 
+/// How a face lays the display out (round 51): *Classic* keeps its selectors in a head
+/// over the plot, its legend in a corner and the selected band's plate by its dot;
+/// «The tab» draws its own tool row and legend toggles and puts the band's numbers in the
+/// strip under the glass.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub(super) struct Layout {
+    /// The selectors' head over the plot.
+    pub head: bool,
+    /// A gutter at the right for the analyser's dBFS scale, points at 100 % (0: the scale
+    /// sits inside the plot).
+    pub gutter: f32,
+    /// Where the face's own legend stands (kept free of the display's words); `None`: the
+    /// display draws its own.
+    pub legend: Option<Rect>,
+    /// The selected band's numbers on a plate beside its dot.
+    pub plate: bool,
+    /// Points at 100 % at the axis row's left kept for the face's own switch there (Piano):
+    /// no key, word or band mark is drawn under it.
+    pub axis_clear: f32,
+}
+
+impl Layout {
+    pub const CLASSIC: Layout = Layout {
+        head: true,
+        gutter: 0.0,
+        legend: None,
+        plate: true,
+        axis_clear: 0.0,
+    };
+}
+
 /// A curve across the display, and what it was computed from.
 #[derive(Clone, Debug)]
 struct Cached {
@@ -539,10 +570,11 @@ struct Frame<'a> {
     key_on: bool,
     sr: f32,
     view: (f32, f32),
+    layout: Layout,
 }
 
 /// The display in `rect`: its selectors at the top, the plot, the axis under it — drawn,
-/// then acted on.
+/// then acted on; laid out as the face asks.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn show(
     host: &mut dyn FxHost,
@@ -553,6 +585,7 @@ pub(super) fn show(
     tel: &[f32; 64],
     sr: f32,
     words: &mut Words,
+    layout: Layout,
 ) {
     let k = s.k;
     let ink = Ink::of(s);
@@ -573,13 +606,20 @@ pub(super) fn show(
         host.eq_deltas()
             .unwrap_or_else(|| st.history.back().map(|h| h.0).unwrap_or([0.0; EQ_BANDS]))
     };
-    let head = Rect::from_min_size(rect.min, vec2(rect.width(), HEAD_H * k));
+    let head_h = if layout.head { HEAD_H * k } else { 0.0 };
+    let head = Rect::from_min_size(rect.min, vec2(rect.width(), head_h));
     let axis_h = if st.piano { PIANO_H } else { AXIS_H } * k;
     let plot = Rect::from_min_max(
         pos2(rect.left(), head.bottom()),
-        pos2(rect.right(), rect.bottom() - axis_h),
+        pos2(rect.right() - layout.gutter * k, rect.bottom() - axis_h),
     );
-    let axis_rect = Rect::from_min_max(pos2(rect.left(), plot.bottom()), rect.max);
+    // The axis runs under the plot only: its frequencies stand under the plot's.
+    let axis_rect = Rect::from_min_max(
+        pos2(rect.left(), plot.bottom()),
+        pos2(plot.right(), rect.bottom()),
+    );
+    // The display's ground: the plot with its gutter.
+    let area = Rect::from_min_max(rect.min, pos2(rect.right(), plot.bottom()));
     let resp = ui.interact(plot, ui.id().with("eq-plot"), Sense::click_and_drag());
     let axis_resp = ui.interact(axis_rect, ui.id().with("eq-axis"), Sense::click_and_drag());
     let view = (
@@ -609,6 +649,7 @@ pub(super) fn show(
         key_on,
         sr,
         view,
+        layout,
     };
 
     // ---- hit-testing for this frame ----------------------------------------------------
@@ -707,20 +748,13 @@ pub(super) fn show(
         focused: resp.has_focus(),
     };
 
-    let painter = ui.painter_at(Rect::from_min_max(rect.min, plot.max));
+    let painter = ui.painter_at(area);
     with_brush(&painter, |b| {
-        paint(
-            b,
-            st,
-            s,
-            &ink,
-            &geo,
-            &fr,
-            &hot,
-            Rect::from_min_max(rect.min, plot.max),
-        );
+        paint(b, st, s, &ink, &geo, &fr, &hot, area);
     });
-    panel::head(host, st, ui, s, head, words);
+    if layout.head {
+        panel::head(host, st, ui, s, head, words);
+    }
     axis(st, ui, s, &ink, axis_rect, &axis_resp, &geo, &fr);
     gestures(host, st, ui, &resp, &fr, &geo, gctx);
     menus(host, st, ui, s, &fr);
@@ -1019,7 +1053,23 @@ fn paint(
                 with_alpha(ink.danger, 0.18), // r37:finish
                 cols,
             );
-            b.polyline(&pts[..n], 1.5 * k, ink.danger);
+            // Its line fades in and out over its first and last few points (about 15
+            // pixels), so a region does not stop dead.
+            const FADE: f32 = 6.0;
+            for j in 0..n.saturating_sub(1) {
+                let a = ((j as f32 + 1.0) / FADE)
+                    .min((n - 1 - j) as f32 / FADE)
+                    .clamp(0.0, 1.0);
+                if a > 0.0 {
+                    b.segment(
+                        pts[j],
+                        pts[j + 1],
+                        1.5 * k,
+                        with_alpha(ink.danger, a),
+                        false,
+                    );
+                }
+            }
         }
     }
 
@@ -1248,6 +1298,10 @@ fn marks(
     let bands = fr.bands;
     let r = DOT_R * k;
     let mut placer = Placer::new();
+    // A face's own legend stands in the glass (round 51's «The tab»): no word over it.
+    if let Some(r) = fr.layout.legend {
+        placer.add(r);
+    }
     // Every dot takes its place first: nothing is written over a dot.
     for i in 0..EQ_BANDS {
         if fr.on[i] {
@@ -1362,7 +1416,10 @@ fn marks(
         }
     }
     // The selected band's numbers, on a plate beside its dot — never over it.
-    if let Some(i) = st.primary.filter(|i| used_at(&fr.on, *i)) {
+    if let Some(i) = st
+        .primary
+        .filter(|i| fr.layout.plate && used_at(&fr.on, *i))
+    {
         band_plate(b, st, s, ink, geo, fr, i, &mut placer);
     }
     // L, R, M, S: each placed band's letter on a tag beside its dot — which names its
@@ -1426,8 +1483,10 @@ fn marks(
         }
         st.buf.s = words;
     }
-    legend(b, st, s, ink, fr, plot, &mut placer);
-    scales(b, st, s, ink, geo, &mut placer);
+    if fr.layout.legend.is_none() {
+        legend(b, st, s, ink, fr, plot, &mut placer);
+    }
+    scales(b, st, s, ink, geo, fr.layout.gutter, &mut placer);
     if (0..EQ_BANDS).all(|i| !fr.on[i]) && hot.pointer.is_none() {
         let t = Text::key("eq.empty", Role::Body, ink.dim);
         canvas::put(b, plot.center(), Align2::CENTER_CENTER, &t, tk, plate);
@@ -1772,7 +1831,15 @@ fn plate(b: &mut Brush, rr: Rect, ink: &Ink, k: f32) {
     );
 }
 
-fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer: &mut Placer) {
+fn scales(
+    b: &mut Brush,
+    st: &EqEditor,
+    s: &Style,
+    ink: &Ink,
+    geo: &Geo,
+    gutter: f32,
+    placer: &mut Placer,
+) {
     let k = s.k;
     let tk = s.tk();
     let plot = geo.rect;
@@ -1813,6 +1880,18 @@ fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer:
     // drawn, and a step quieter than the gain's — smaller, in the face's dim ink (round 43,
     // two blind judges: two dB scales of one weight competed).
     let spectrum = st.show.pre || st.show.post || st.show.key;
+    // Round 51's «The tab»: the scale in a gutter of its own at the right, past its rule,
+    // where no curve goes (the analyser's top word, «dBFS», over its first number).
+    let gutter = gutter * k;
+    if gutter > 0.0 {
+        b.vline(
+            b.snap_mid(plot.right()),
+            plot.top(),
+            plot.bottom(),
+            b.px(),
+            ink.grid_strong,
+        );
+    }
     let mut a = -20.0;
     while spectrum && a > -floor + 1.0 {
         let y = geo.y_spec(a, floor);
@@ -1821,10 +1900,24 @@ fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer:
         let t = Text::new(text, Role::Micro, ink.dim).caps(false);
         let size = ktext::measure(b.ctx(), &t, tk);
         let rr = Rect::from_min_size(
-            pos2(plot.right() - 4.0 * k - size.x, y - size.y - 1.0),
+            pos2(plot.right() + gutter - 4.0 * k - size.x, y - size.y - 1.0),
             size,
         );
-        if placer.free(rr) {
+        if gutter > 0.0 {
+            let _ = ktext::paint(b, rr.expand(1.0), &t, tk);
+            if a > -20.5 {
+                let u = Text::new("dBFS", Role::Micro, ink.dim).caps(false);
+                let us = ktext::measure(b.ctx(), &u, tk);
+                let ur = Rect::from_min_size(
+                    pos2(
+                        plot.right() + gutter - 4.0 * k - us.x,
+                        rr.top() - us.y - 2.0 * k,
+                    ),
+                    us,
+                );
+                let _ = ktext::paint(b, ur.expand(1.0), &u, tk);
+            }
+        } else if placer.free(rr) {
             placer.add(rr);
             plate(b, rr, ink, k);
             let _ = ktext::paint(b, rr.expand(1.0), &t, tk);
@@ -1920,6 +2013,9 @@ fn axis(
     let k = s.k;
     let tk = s.tk();
     let t = &s.t;
+    // The keys sit on the plot's frequencies across the whole row; `rect` (below) is the
+    // part of it they are drawn in.
+    let full = rect;
     let axis_geo = Geo { rect, ..*geo };
     let hover = resp.hover_pos();
     let piano = st.piano;
@@ -1937,6 +2033,16 @@ fn axis(
             &[s.hue_tok],
         );
         let px = b.px();
+        // The face's switch keeps the row's left end: the keys and the words start after it.
+        let clear = fr.layout.axis_clear * k;
+        let rect = Rect::from_min_max(pos2(full.left() + clear, full.top()), full.max);
+        if clear > 0.0 {
+            let corner = Rect::from_min_max(full.min, pos2(rect.left(), full.bottom()));
+            b.rect(
+                b.snap_rect(corner),
+                Fill::V(t.panel, crate::kit::color::shade(t.panel, -0.02)),
+            );
+        }
         if piano {
             // A0 to C8, then as far as the view goes.
             let lo_note = parse::note_of(geo.lo).0 - 1;

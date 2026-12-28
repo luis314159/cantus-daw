@@ -527,6 +527,24 @@ impl Analysis {
         db(m) + self.tilt((f0 * f1).sqrt())
     }
 
+    /// The averaged (`held`: the held peaks') power per FFT bin for curve `which`, the slope
+    /// not applied: bin `k` sits at `k · sample_rate / fft_size` Hz. What a display that
+    /// smooths by fractions of an octave reads (round 51's meter bridge); read only.
+    pub fn spectrum_bins(&self, which: usize, held: bool) -> &[f32] {
+        let n = self.set.fft_size / 2 + 1;
+        let spec = if held {
+            &self.peak[which.min(1)]
+        } else {
+            &self.avg[which.min(1)]
+        };
+        &spec[..n.min(spec.len())]
+    }
+
+    /// The slope's tilt at `hz`, dB (0 at 1 kHz).
+    pub fn slope_tilt_db(&self, hz: f32) -> f32 {
+        self.tilt(hz)
+    }
+
     /// Analyses made: new data since the editor looked.
     pub fn analyses(&self) -> u64 {
         self.analysed

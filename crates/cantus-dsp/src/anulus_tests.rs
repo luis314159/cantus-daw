@@ -248,3 +248,43 @@ fn the_carrier_starts_again_at_playback() {
     assert!(same(&la, &lb) && same(&ra, &rb));
     let _ = sr;
 }
+
+/// Round 51 (the module's level window): the telemetry carries each block's peaks in and
+/// out, dBFS — the input before the unit, the output after the mix and the gain — and
+/// −200 for a silent block. Reading them changes nothing: the output is the same, to the
+/// bit, whether or not the telemetry is read.
+#[test]
+fn the_level_window_reads_each_blocks_peaks_in_and_out() {
+    let x = sine(441.0, 4_800);
+    let mut a = unit(&busy());
+    let mut quiet = unit(&busy());
+    let mut t = [0.0f32; 64];
+    for blk in x.chunks(480) {
+        let (mut l, mut r) = (blk.to_vec(), blk.to_vec());
+        let (mut l2, mut r2) = (blk.to_vec(), blk.to_vec());
+        a.process(&mut l, &mut r);
+        quiet.process(&mut l2, &mut r2);
+        a.telemetry(&mut t);
+        assert!(
+            same(&l, &l2) && same(&r, &r2),
+            "reading the levels moves nothing"
+        );
+        let peak_in = blk.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let peak_out = l.iter().chain(&r).fold(0.0f32, |m, v| m.max(v.abs()));
+        let db = |p: f32| 20.0 * crate::math::log10(p);
+        assert_eq!(t[tel::IN_PEAK], db(peak_in), "in");
+        assert_eq!(t[tel::OUT_PEAK], db(peak_out), "out");
+        assert!((t[tel::IN_PEAK] + 6.02).abs() < 0.05, "a half-scale sine");
+    }
+    let (mut l, mut r) = ([0.0f32; 256], [0.0f32; 256]);
+    a.process(&mut l, &mut r);
+    a.telemetry(&mut t);
+    assert_eq!(t[tel::IN_PEAK], -200.0, "silence in");
+    // The wet path still rings out of its DC blocker for a moment; once it has settled
+    // the output is silence too.
+    for _ in 0..600 {
+        a.process(&mut l, &mut r);
+    }
+    a.telemetry(&mut t);
+    assert_eq!(t[tel::OUT_PEAK], -200.0, "silence out");
+}

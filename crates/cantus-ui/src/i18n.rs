@@ -220,6 +220,44 @@ impl Locale {
                 include_str!("../locales/areas/face_vibrans.en.txt"), // r51:faces
                 include_str!("../locales/areas/face_fluctus.en.txt"), // r51:faces
                 include_str!("../locales/areas/face_delta.en.txt"), // r51:faces (ADR 0195)
+                include_str!("../locales/areas/face_aula.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_anulus.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_translatio.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_phasis.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_delay.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_speculum.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_discrimen.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_nitor.en.txt"), // r51:faces2
+                include_str!("../locales/areas/face_flexus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_saltus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_exemplar.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_porta.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_tonus.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_culmen.en.txt"), // r51:faces3
+                include_str!("../locales/areas/face_comprimo.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_multiplex.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_comparatio.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fides.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fractus.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_lamina.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_pulsus.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_rota.en.txt"), // r51:faces4
+                include_str!("../locales/areas/face_sibilus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_terminus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_spatium.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_latitudo.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_calor.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_gravis.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_modulus.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_unda.en.txt"), // r51:faces5
+                include_str!("../locales/areas/face_cribrum.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_fervor.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lapsus.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lenis.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_loquax.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_purus.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_aequalis.en.txt"), // r51:faces6
+                include_str!("../locales/areas/face_libra.en.txt"), // r51:faces6
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
             ],
             Locale::Es => &[
@@ -408,6 +446,44 @@ impl Locale {
                 include_str!("../locales/areas/face_vibrans.es.txt"), // r51:faces
                 include_str!("../locales/areas/face_fluctus.es.txt"), // r51:faces
                 include_str!("../locales/areas/face_delta.es.txt"), // r51:faces (ADR 0195)
+                include_str!("../locales/areas/face_aula.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_anulus.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_translatio.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_phasis.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_delay.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_speculum.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_discrimen.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_nitor.es.txt"), // r51:faces2
+                include_str!("../locales/areas/face_flexus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_saltus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_exemplar.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_porta.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_tonus.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_culmen.es.txt"), // r51:faces3
+                include_str!("../locales/areas/face_comprimo.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_multiplex.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_comparatio.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fides.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_fractus.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_lamina.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_pulsus.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_rota.es.txt"), // r51:faces4
+                include_str!("../locales/areas/face_sibilus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_terminus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_spatium.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_latitudo.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_calor.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_gravis.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_modulus.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_unda.es.txt"), // r51:faces5
+                include_str!("../locales/areas/face_cribrum.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_fervor.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lapsus.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_lenis.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_loquax.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_purus.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_aequalis.es.txt"), // r51:faces6
+                include_str!("../locales/areas/face_libra.es.txt"), // r51:faces6
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
             ],
         }

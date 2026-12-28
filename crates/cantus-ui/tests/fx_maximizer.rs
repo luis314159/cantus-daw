@@ -8,8 +8,12 @@ use cantus_ui::views::fx::maximizer::{self, Outcome};
 use cantus_ui::CantusApp;
 use support::*;
 
-/// An app with Culmen on the first strip, its editor open.
+/// An app with Culmen on the first strip, its editor open — in its *Classic* face, the
+/// cards this file was written for (round 51: the summit is the face with nothing chosen;
+/// `culmen_face_e2e` holds it).
 fn with_culmen() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("culmen", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Maximizer);

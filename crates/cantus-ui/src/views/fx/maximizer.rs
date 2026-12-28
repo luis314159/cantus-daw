@@ -20,7 +20,13 @@
 //!   not Ozone's single guess), as one undo step.
 //!
 //! Every drag and knob turn is one step of the project's undo.
+//!
+//! Since round 51 the window is **the summit** (`maximizer_summit.rs`, ADR 0190's way; the
+//! board `docs/round51/faces3/culmen-A.png`): the loudness first, the gain over time the
+//! hero display, and the Brickwall, Bands and Hear modules of a mastering rack. The cards it
+//! wore before stay as *Classic* in the ⋯ menu (`unit_views`: `{"culmen": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -44,12 +50,27 @@ mod bands;
 #[path = "maximizer_cards.rs"]
 mod cards;
 pub use cards::section_hue; // r45:looks — Culmen's section colours (the Appearance preview)
+/// The summit's Bands module.
+#[path = "maximizer_deck.rs"]
+mod deck;
 #[path = "maximizer_display.rs"]
 mod display;
+/// The summit's two displays: the loudness and the gain over time.
+#[path = "maximizer_glass.rs"]
+mod glass;
 #[path = "maximizer_learn.rs"]
 pub mod learn;
 #[path = "maximizer_meters.rs"]
 mod meters;
+/// The summit, the face of round 51.
+#[path = "maximizer_summit.rs"]
+pub mod summit;
+
+/// Its two faces: the summit (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "culmen",
+    own: ("summit", "face.culmen.new"),
+};
 
 pub use learn::{Learn, Outcome};
 
@@ -165,6 +186,12 @@ pub struct State {
     chips: frame::ChipText,
     /// Words formatted when what they say changes.
     words: meters::Words,
+    /// Columns taken since the editor opened (the summit takes the new ones from it).
+    pub cols: u64,
+    /// What the summit remembers (round 51).
+    pub summit: summit::Face,
+    /// The face chosen in the ⋯ menu this frame, for the settings.
+    view: Option<&'static str>,
 }
 
 impl Default for State {
@@ -184,6 +211,9 @@ impl Default for State {
             chrome: frame::Chrome::default(),
             chips: frame::ChipText::default(),
             words: meters::Words::default(),
+            cols: 0,
+            summit: summit::Face::default(),
+            view: None,
         }
     }
 }
@@ -246,6 +276,7 @@ impl State {
                 self.history.pop_front();
             }
             self.history.push_back(c);
+            self.cols += 1;
             self.loud.push(c.energy_out as f64);
             self.loud_in.push(c.energy_in as f64);
             self.max_tp = self.max_tp.max(c.output_db);
@@ -295,6 +326,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Culmen, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.maximizer = st;
     out
 }
@@ -321,19 +356,36 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [c.output_db; 2],
         hold: [st.max_tp; 2],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Maximizer,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ms)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ms)
+        } else {
+            summit::body_ui(host, st, ui, s, body, &tel, &ms)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The summit moves only while sound comes through (or it is dragged, or Learn listens):
+    // silent, it rests and asks for no frame (ADR 0106, 0115). Classic draws as it
+    // always has.
+    let live = st.summit.live() || st.learn.is_some();
+    frame::Out {
+        at_rest: !classic && !live,
+        ..out
+    }
 }
 
 /// A row of the grid as an array.

@@ -212,3 +212,38 @@ is dimmer (`shoot … space-cut` renders a 9 s hall measured after 4.3 s: the 50
   analysed effect's input lag to make them exact. Recorded notes are stamped at the block
   they arrive in (sub-block MIDI timestamps are still backlog). A `midi()` all-notes-off
   controller reaches the instrument but not the effects listening to it.
+
+## Amendment, 2026-12-22 (round 51): Aula's responses are built off the interface's thread
+
+Decision 1 has the UI thread build every memory an effect asks for. Aula's own rooms with
+the air (`DSP_VERSION` 30, 26 on its branch, `docs/round51/aula-bands.md`) take up to about 80 ms to make at
+48 kHz (the cathedral), and partitioning them takes more. Built inside
+`EngineHandle::poll`, that froze the interface's frame whenever a room was chosen.
+
+- **The live engine:** `EngineHandle::poll` no longer builds an Aula response
+  (`MemoryNeed::Aula`). It hands the need to the Aula store's worker thread
+  (`aula_store::build_later`), and a later poll sends what the worker made
+  (`EngineMessage::EffectMemory`, unchanged). The worker leaves its results in an inbox
+  per engine handle, so two engines in one process (tests, an audition) never take each
+  other's. The store is locked only to look up and to keep, never while a response is
+  made. Every other memory need is built as before, on the UI thread.
+- **Renders, freeze and listen** still build synchronously: an offline render answers
+  every request in its settle loop before its first block, as decision 1 says. What a
+  render hears does not depend on timing.
+- **What the user hears meanwhile:** the unit keeps playing the response it has. As for
+  every memory in decision 1, it switches only when the new one arrives, so a room change
+  takes effect a frame or two later instead of freezing the interface. The editor's title
+  row says *Building the response…* until then (Aula's telemetry `T_READY`). The editor's
+  pictures follow the same rule (`aula_store::outline_now`): drawn on the worker, the last
+  one kept until the new one arrives.
+- **What the tests hold:**
+  - `cantus-ui/tests/aula_face_e2e.rs`:
+    - `the_engine_builds_the_response_the_glass_shows`: a playing engine receives the
+      response its parameters ask for through the worker and the poll, and the glass then
+      draws its bands;
+    - `choosing_a_room_never_makes_the_frame_wait`: a click on the cathedral, timed against
+      frames at rest and against making the cathedral (RELEASING L3).
+  - `cantus-engine/tests/aula_golden.rs`: the response as the synchronous path builds it,
+    pinned to the bit.
+  - `rt_memory`, `fx_contract`, `fx_aula` and `null_tests`: the audio thread's side is
+    unchanged.

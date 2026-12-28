@@ -1,0 +1,26 @@
+# Round 51's Anulus face (docs/round51/faces2.md).
+face.anulus.new = El módulo
+face.anulus.lfo = LFO
+face.anulus.clock = Reloj
+face.anulus.level = Nivel
+face.anulus.free = Libre
+face.anulus.sync = Tempo
+face.anulus.free_tip = El LFO va a su propia velocidad, en hercios.
+face.anulus.sync_tip = El LFO sigue el tempo de la canción, en figuras.
+face.anulus.wave_tip = La onda de la portadora. Un seno hace un par de parciales de cada parcial del sonido; una triangular y una cuadrada añaden pares de sus armónicos impares.
+face.anulus.lamp_tip = Late con el LFO mientras mueve la portadora. Se para cuando para el sonido.
+face.anulus.meter_tip = El nivel que entra y el que sale, de −36 dBFS a 0.
+face.anulus.scope_tip = Los parciales de lo que oye la unidad, medidos, y dónde los pone la portadora: en c − f y c + f. Debajo, el producto mismo: la entrada por la portadora.
+face.anulus.greyed_lfo = El LFO mueve la portadora solo si el Vaivén pasa de 0 st.
+face.anulus.m_in = Ent.
+face.anulus.m_out = Sal.
+face.anulus.leg_in = Entrada ({})
+face.anulus.leg_in_none = Entrada
+face.anulus.leg_carrier = Portadora
+face.anulus.leg_out = Salida
+face.anulus.leg_swing = Vaivén {} st
+face.anulus.caption = Un parcial en f sale en c − f y en c + f
+face.anulus.listen = Toca un sonido: aquí aparecen sus parciales
+face.anulus.row_in = Entrada
+face.anulus.row_carrier = Portadora
+face.anulus.row_out = Salida

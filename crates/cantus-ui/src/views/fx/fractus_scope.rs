@@ -24,7 +24,7 @@ use egui::{pos2, vec2, Align2, Pos2, Rect};
 const SPAN_MS: f32 = (cantus_dsp::fractus::cloud::CLOUD_S * 500.0) as f32;
 
 /// A grain's window at `x` (0 … 1 through the grain), as the cloud shapes it.
-fn window(w: GrainWindow, x: f32) -> f32 {
+pub(super) fn window(w: GrainWindow, x: f32) -> f32 {
     use cantus_dsp::math::{cos, exp};
     let x = x.clamp(0.0, 1.0);
     let decay = |x: f32| (exp(-5.0 * x) - exp(-5.0f32)) / (1.0 - exp(-5.0f32));

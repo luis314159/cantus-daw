@@ -227,6 +227,8 @@ pub fn designed_size(kind: EffectKind) -> Vec2 {
         // Translatio: the house's longest name and its context beside a whole preset name
         // («Predeterminado» read «Pred…» at 1000 in Spanish) — 1100 wide since round 47.
         EffectKind::FreqShift => Vec2::new(1100.0, 640.0),
+        // Aula: the hall plaque (round 51) — the glass's handles and the row of knobs.
+        EffectKind::Aula => Vec2::new(1100.0, 640.0),
         _ => Vec2::new(1000.0, 640.0),
     }
 }

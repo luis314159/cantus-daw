@@ -6,7 +6,14 @@
 //! feedback adds at their levels, and the left and right sidebands in "both". The shift's
 //! movement over two LFO cycles sits beside it, and the Hilbert pair's measured quality
 //! (its sections and its sideband rejection) is printed in the corner.
+//!
+//! Since round 51 the window is **a receiver** (`translatio_rack.rs`,
+//! `translatio_screen.rs`, ADR 0190's way): a 19" rack front, the partials of what the unit
+//! hears on a phosphor screen with a linear hertz scale, each moved by the same shift, and
+//! the shift tuned on a slide-rule dial with a big chicken head. The cards it wore before
+//! stay as *Classic* in the ⋯ menu (`unit_views`: `{"translatio": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -25,6 +32,19 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::FreqShift;
 
+/// The receiver, the face of round 51.
+#[path = "translatio_rack.rs"]
+pub mod rack;
+/// Its phosphor screen: the partials moved.
+#[path = "translatio_screen.rs"]
+pub mod screen;
+
+/// Its two faces: the receiver (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "translatio",
+    own: ("receiver", "face.translatio.new"),
+};
+
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -42,8 +62,12 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     ends: (f32, f32, String, String),
-    /// Where the shift display was drawn last frame.
+    /// Where the shift display was drawn last frame (the receiver's screen in its face).
     pub display: Option<Rect>,
+    /// What the receiver remembers (round 51).
+    pub rack: rack::Rack,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 pub fn framed(
@@ -65,6 +89,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Translatio, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.translatio = st;
     out
 }
@@ -74,19 +102,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let ts = cantus_engine::fx::translatio::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ts)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ts)
+        } else {
+            rack::body_ui(host, st, ui, s, body, &tel, &ts)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 
@@ -438,21 +476,60 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     );
 }
 
-/// What a playing engine would feed the editor, for screenshots with no engine.
+/// What a playing engine would feed the editor, for screenshots with no engine: a held A3
+/// with its first seven harmonics (the board's tone) through the real DSP, its input and
+/// output as the analyser's pairs and its telemetry. It runs one whole cycle of the demo's
+/// LFO (0.3 Hz), so the picture is taken where the swing passes the set shift, as the board
+/// draws it.
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = modfx::open_spec(app) else {
         return;
     };
+    let ts = cantus_engine::fx::translatio::settings(&spec);
     let mut d = cantus_dsp::translatio::Translatio::new(48_000.0);
-    d.set(&cantus_engine::fx::translatio::settings(&spec));
+    d.set(&ts);
     d.reset();
+    const AMPS: [f32; 7] = [1.0, 0.7, 0.52, 0.4, 0.3, 0.24, 0.19];
+    let seconds = match ts.lfo.rate {
+        cantus_dsp::modfx_lfo::Rate::Hz(hz) if hz > 0.1 && ts.lfo_hz > 0.0 => (1.0 / hz) as f32,
+        _ => 0.6,
+    };
+    let keep = 2 * 24_000;
+    let mut at = 0usize;
+    let mut pairs = Vec::with_capacity(2 * 480);
+    let mut feed: Vec<f32> = Vec::with_capacity(keep);
     modfx::demo_run(
         &mut |l, r, pos| {
+            for (i, (x, y)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+                let t = (at + i) as f64 / 48_000.0;
+                let mut v = 0.0f32;
+                for (h, amp) in AMPS.iter().enumerate() {
+                    let ph = std::f64::consts::TAU * 220.0 * (h + 1) as f64 * t;
+                    v += 0.1 * amp * cantus_dsp::math::sin(ph % std::f64::consts::TAU) as f32;
+                }
+                *x = v;
+                *y = v;
+            }
+            pairs.clear();
+            for i in 0..l.len() {
+                pairs.push(0.5 * (l[i] + r[i]));
+                pairs.push(0.0);
+            }
             d.set_transport(&pos);
             d.process(l, r);
+            for i in 0..l.len() {
+                pairs[2 * i + 1] = 0.5 * (l[i] + r[i]);
+            }
+            at += l.len();
+            feed.extend_from_slice(&pairs);
+            if feed.len() > 2 * keep {
+                feed.drain(..feed.len() - keep);
+            }
         },
-        0.6,
+        seconds,
     );
+    let from = feed.len().saturating_sub(keep);
+    app.fx.feed(&feed[from..]);
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);
     app.fx.injected = Some(t);

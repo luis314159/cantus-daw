@@ -1220,6 +1220,48 @@ fn a_tempo_map_never_allocates() {
     }
 }
 
+/// Round 51: Tremor's readings while its editor watches it — the phase and the number of
+/// its cycle — synced with swing and a start phase: around a loop's wrap, through a seek
+/// before the start, stopped. Not one allocation.
+#[test]
+fn tremors_readings_never_allocate() {
+    let mut p = demo_project();
+    p.tempo_bpm = 120.0;
+    p.loop_region = Some(LoopRegion {
+        start: Ticks::beats(1),
+        end: Ticks::beats(3),
+    });
+    p.loop_enabled = true;
+    let s0 = p.tracks[0].strip.unwrap();
+    let mut trem = p.make_effect(EffectKind::Tremolo);
+    for (key, v) in [
+        ("depth", 0.8),
+        ("sync", 1.0),
+        ("div", 11.0),
+        ("swing", 0.4),
+        ("offset", 200.0),
+    ] {
+        trem.spec.set(key, v).unwrap();
+    }
+    let id = trem.id;
+    p.strip_mut(s0).unwrap().effects.push(trem);
+    let mut rig = Rig::new();
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::SetAnalyser(Some(id))).unwrap();
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("tremor: watched, around the loop", 200);
+    rig.tx.push(EngineMessage::Seek(Ticks(-3840))).unwrap();
+    rig.play("tremor: the count-in", 40);
+    rig.tx.push(EngineMessage::Stop).unwrap();
+    rig.play("tremor: stopped", 8);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "Tremor's readings allocated or freed: {:?} (the first of the last phase: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
+    );
+}
+
 impl Rig {
     /// Send a snapshot made elsewhere (frozen renders attached by an `EngineHandle`).
     fn send(&mut self, snap: Arc<Snapshot>) {

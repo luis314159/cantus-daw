@@ -395,6 +395,17 @@ pub(crate) fn wire(
     (off && e.latency() == 0) || ll_off[i]
 }
 
+/// Whether listener `li` has a note to hand on before absolute sample `end` — or cannot
+/// tell (its cell is taken), which keeps the strip running.
+fn note_due(nodes: &Nodes, li: usize, end: u64) -> bool {
+    let Some(lis) = nodes.listener(li) else {
+        return true;
+    };
+    nodes
+        .read(&nodes.tracks[lis.track].outbox)
+        .is_some_and(|outbox| lis.due_before(&outbox, end))
+}
+
 /// Whether a silent strip with inserts may rest this pass (ADR 0031 §5.1): every insert
 /// that runs is at rest and hears a silent key (its key strip left none this pass — what
 /// it would read as silence) and no note; no latent insert's dry line still holds signal;
@@ -407,9 +418,16 @@ fn may_rest(nodes: &Nodes, ctx: &super::ctx::PassCtx, slot: usize, st: &StripSlo
     if st.dry_line.iter().any(|l| nodes.line_ringing(*l)) {
         return false;
     }
-    // Notes reach every insert, a bypassed one too (it knows what is held when it is back).
-    if st.listener.iter().any(|l| l.is_some()) {
-        return false;
+    // Notes reach every insert, a bypassed one too (it knows what is held when it is back),
+    // so an insert that hears a track keeps its strip running — unless it rests between
+    // notes (r51 polish, ADR 0196 §4) and none is due before this pass ends.
+    let end = ctx.clock + ctx.p0 as u64 + ctx.n as u64;
+    for (i, l) in st.listener.iter().enumerate() {
+        let Some(li) = *l else { continue };
+        let between = st.effects.get(i).is_some_and(|e| e.rests_between_notes());
+        if !between || note_due(nodes, li as usize, end) {
+            return false;
+        }
     }
     // r40:pads — a strip playing an insert's key runs, whatever its own signal (ADR 0118).
     if ctx.hear_key.is_some() && st.effects.iter().any(|e| ctx.hear_key == Some(e.id)) {

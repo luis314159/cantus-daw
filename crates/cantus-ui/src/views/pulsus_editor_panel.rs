@@ -19,9 +19,14 @@ use std::fmt::Write as _;
 
 /// A pad field's readout in its unit: pans by side, amounts as percentages, voices ∞.
 #[path = "pulsus_editor_chain.rs"] // r37:drums — a chain per pad (ADR 0100 §6)
-mod chain;
+pub(super) mod chain;
 
-fn write_field(field: PadField, info: &cantus_core::PadParamInfo, v: f32, b: &mut String) {
+pub(super) fn write_field(
+    field: PadField,
+    info: &cantus_core::PadParamInfo,
+    v: f32,
+    b: &mut String,
+) {
     match field {
         PadField::Polyphony if v < 0.5 => b.push_str(&t("pulsus.poly.inf")),
         PadField::Pan => write_pan(v * 100.0, b),
@@ -190,7 +195,7 @@ fn look<'a>(title: Src<'a>, selector: Option<&'a str>) -> CardLook<'a> {
     }
 }
 
-const CHARACTER: [PadField; 21] = {
+pub(super) const CHARACTER: [PadField; 21] = {
     use PadField::*;
     [
         PitchDrop, PitchDecay, Click, Sigh, Phase, NoiseDecay, Tone, Mix, HpCutoff, Wires, Modes,
@@ -693,7 +698,7 @@ fn pedal_need(s: &Style) -> f32 {
     16.0 * s.k + cells_w(s, 2, KnobSize::M) + 8.0 * s.k + 120.0 * s.k
 }
 
-fn has_pedal(pad: &DrumPad) -> bool {
+pub(super) fn has_pedal(pad: &DrumPad) -> bool {
     pad.voice == PadVoice::HiHat && PadField::Openness.applies(pad)
 }
 
@@ -1219,4 +1224,64 @@ pub(super) fn edit(
     }
     kit_card(app, ui, track, kit, pad, take(kit_h), s);
     let _ = (View::Edit, Fill::Solid(s.t.ink));
+}
+
+/// r51:faces4 — what the hit face scrolls under its fold (`face.rs`): the classic Edit
+/// view's cards the board leaves out — velocity, choke and voices (and the hi-hat's pedal),
+/// the chain's inserts once the pad has any, the layers, the kit — their height in `w`.
+pub(super) fn below_height(s: &Style, app: &CantusApp, pad: Option<&DrumPad>, w: f32) -> f32 {
+    let _ = w;
+    let gut = parts::GAP * s.k;
+    let row_h = parts::card_for(s, KnobSize::M, 1, 1).y;
+    let kit_h = (parts::CARD_CHROME + parts::ROW) * s.k;
+    pad.map_or(0.0, |p| {
+        let chain = if cantus_core::padout::chain_effects(app.project(), p).is_empty() {
+            0.0
+        } else {
+            chain::chain_height(s, app, p) + gut
+        };
+        row_h + gut + chain + layers_height(s, p) + gut
+    }) + kit_h
+}
+
+/// r51:faces4 — the cards under the hit face's fold, laid in `rect` as the classic Edit
+/// view lays them.
+pub(super) fn below(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    kit: &PulsusParams,
+    pad: Option<&DrumPad>,
+    s: &Style,
+    rect: Rect,
+) {
+    let gut = parts::GAP * s.k;
+    let row_h = parts::card_for(s, KnobSize::M, 1, 1).y;
+    let kit_h = (parts::CARD_CHROME + parts::ROW) * s.k;
+    let mut y = rect.top();
+    let mut take = |h: f32| {
+        let r = Rect::from_min_size(pos2(rect.left(), y), vec2(rect.width(), h));
+        y += h + gut;
+        r
+    };
+    if let Some(pad) = pad {
+        let r4 = take(row_h);
+        if has_pedal(pad) {
+            let rs = row_rects(r4, s, &[velocity_need(s), choke_need(s), pedal_need(s)]);
+            velocity_card(app, ui, track, pad, rs[0], s);
+            choke_card(app, ui, track, pad, rs[1], s);
+            pedal_card(app, ui, track, pad, rs[2], s);
+        } else {
+            let rs = row_rects(r4, s, &[velocity_need(s), choke_need(s)]);
+            velocity_card(app, ui, track, pad, rs[0], s);
+            choke_card(app, ui, track, pad, rs[1], s);
+        }
+        if !cantus_core::padout::chain_effects(app.project(), pad).is_empty() {
+            let ch = chain::chain_height(s, app, pad);
+            chain::chain_card(app, ui, track, pad, take(ch), s);
+        }
+        let lh = layers_height(s, pad);
+        layers_card(app, ui, track, pad, take(lh), s);
+    }
+    kit_card(app, ui, track, kit, pad, take(kit_h), s);
 }

@@ -48,6 +48,10 @@ const ON_THE_KIT: &[&str] = &[
     "views/inst/tympanum_stage.rs",
     "views/inst/tympanum_strips.rs",
     "views/inst/tympanum_voice.rs",
+    // r51:faces3 — Exemplar's station (ADR 0190): its palette is kit/skin/boards_exemplar.rs.
+    "views/inst/sampler_station.rs",
+    "views/inst/sampler_station_glass.rs",
+    "views/inst/sampler_station_rows.rs",
     "views/inst/dancer.rs",
     "views/inst/dancer_controls.rs",
     "views/inst/dancer_moves.rs",
@@ -63,6 +67,11 @@ const ON_THE_KIT: &[&str] = &[
     "views/comp_editor/history.rs",
     "views/comp_editor/key.rs",
     "views/comp_editor/transfer.rs",
+    // r51:faces4 — Comprimo's paper and needle: its palette is kit/skin/boards_comprimo.rs.
+    "views/comp_editor/paper.rs",
+    "views/comp_editor/paper_chart.rs",
+    "views/comp_editor/paper_deck.rs",
+    "views/comp_editor/paper_key.rs",
     "views/eq_editor.rs",
     "views/eq_editor_display.rs",
     "views/eq_editor_panel.rs",

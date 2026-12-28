@@ -15,7 +15,14 @@
 //!   one, the formants and the throat, transposition and the reference pitch.
 //!
 //! Every knob turn and click is one step of the project's undo.
+//!
+//! Since round 51 the window is **the booth** (`tonus_booth.rs`, ADR 0190's way): the chart
+//! is the unit, its key column the per-note control (`tonus_chart.rs`), a smoked-glass tuner
+//! beside it with the reference and the transposition as fields, and one deck with every
+//! setting — nothing folded away. The cards above stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"tonus": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -34,6 +41,12 @@ use cantus_engine::fx::tonus as tel;
 use egui::{pos2, vec2, Rect, Sense};
 use std::collections::VecDeque;
 
+/// The booth, the face of round 51.
+#[path = "tonus_booth.rs"]
+pub mod booth;
+/// The booth's chart paper and its key column.
+#[path = "tonus_chart.rs"]
+mod chart;
 #[path = "tonus_demo.rs"]
 pub mod demo;
 #[path = "tonus_graph.rs"]
@@ -42,6 +55,12 @@ mod graph;
 mod keys;
 
 const KIND: EffectKind = EffectKind::AutoTune;
+
+/// Its two faces: the booth (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "tonus",
+    own: ("booth", "face.tonus.new"),
+};
 
 /// Columns of history the display keeps: about three seconds at 48 kHz.
 pub const HISTORY: usize = 560;
@@ -104,6 +123,12 @@ pub struct State {
     /// The device frame: the preset, its lists.
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
+    /// The columns taken since the editor opened (the booth takes each once).
+    pub taken: u64,
+    /// What the booth remembers (round 51).
+    pub booth: booth::Face,
+    /// A face chosen in the ⋯ menu, for the host to keep in the settings.
+    view: Option<&'static str>,
 }
 
 /// The display and the keyboard as the last frame laid them out.
@@ -147,6 +172,7 @@ impl State {
                     self.history.pop_front();
                 }
                 self.history.push_back(c);
+                self.taken += 1;
             }
         }
     }
@@ -168,6 +194,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "tonus"), &mut st, ui);
+    // The face chosen is the user's for every Tonus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.tonus = st;
     out
 }
@@ -189,19 +219,69 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     };
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own; the booth adds *Reset
+    // notes* under them (Classic has its key beside the keyboard).
+    let rows = FACES.rows();
+    let ss = cantus_engine::fx::tonus::settings(host.spec());
+    let custom = ss.notes.iter().any(|n| n.index() != 0) && ss.source == Source::Scale;
+    let booth_rows = [
+        rows[0],
+        rows[1],
+        rows[2],
+        Item::Separator,
+        Item::Action {
+            label: Src::Key("tonus.reset"),
+            check: crate::kit::menu::Check::None,
+            shortcut: None,
+            submenu: false,
+            enabled: custom,
+        },
+    ];
+    let more: &[Item<'_>] = if classic {
+        Faces::more(&rows)
+    } else if Faces::more(&rows).is_empty() {
+        &[]
+    } else {
+        &booth_rows
+    };
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more,
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body)
+        if classic {
+            body_ui(host, st, ui, s, body)
+        } else {
+            booth::body_ui(host, st, ui, s, body)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if out.more == Some(4) && !classic {
+        reset_notes(host);
+    } else if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The booth moves only with the voice: silent, it holds and asks for no frame (ADR
+    // 0106, 0115). Classic draws as it always has.
+    let live = st.booth.live();
+    frame::Out {
+        at_rest: !classic && !live,
+        ..out
+    }
+}
+
+/// Every note back to what the scale says, as one undo step.
+fn reset_notes(host: &mut dyn FxHost) {
+    let all: Vec<(&str, f32)> = cantus_core::fx::tonus::NOTE_KEYS
+        .iter()
+        .map(|k| (*k, 0.0))
+        .collect();
+    host.set_many(&all, "cmd.tonus_reset_notes");
 }
 
 /// The cards' widths at 100 %, from what they hold.
@@ -524,11 +604,7 @@ fn notes_column(
             );
             reset = r.rect;
             if r.clicked() {
-                let all: Vec<(&str, f32)> = cantus_core::fx::tonus::NOTE_KEYS
-                    .iter()
-                    .map(|k| (*k, 0.0))
-                    .collect();
-                host.set_many(&all, "cmd.tonus_reset_notes");
+                reset_notes(host);
             }
         });
         let label = if st.more { "tonus.less" } else { "tonus.more" };

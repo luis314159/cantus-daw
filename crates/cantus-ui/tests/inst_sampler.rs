@@ -11,6 +11,12 @@ use std::path::Path;
 use support::*;
 
 fn with_sampler() -> (cantus_ui::CantusApp, TrackId) {
+    // These tests hold the classic Edit view's cards (round 51: the station is the default
+    // face, `exemplar_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "exemplar",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let track = a.project().tracks[0].id;
     a.set_instrument(

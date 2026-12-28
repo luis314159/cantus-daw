@@ -8,7 +8,12 @@ use cantus_ui::views::fx::aula;
 use cantus_ui::CantusApp;
 use support::*;
 
+/// The app with Aula on the first track and its editor open — in its *Classic* face, the
+/// list this file was written for (round 51: the unit's own face is the one with nothing
+/// chosen; `aula_face_e2e` holds it).
 fn with_aula() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("aula", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Aula);

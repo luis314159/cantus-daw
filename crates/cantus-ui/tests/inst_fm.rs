@@ -13,6 +13,12 @@ use cantus_ui::views::inst::View;
 use support::*;
 
 fn with_fm() -> (cantus_ui::CantusApp, TrackId) {
+    // The classic Play view of cards (round 51: the algorithm is the default face,
+    // `modulus_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "modulus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let track = a.project().tracks[0].id;
     a.set_instrument(

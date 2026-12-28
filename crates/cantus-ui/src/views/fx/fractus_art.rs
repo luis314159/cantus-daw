@@ -324,6 +324,12 @@ const SEGS: [u8; 10] = [
 
 /// A seven-segment digit in `r`, slanted a little: `d` lit in `col`, the others faint.
 pub fn digit(b: &mut Brush, r: Rect, d: u8, col: Color32) {
+    digit_ghost(b, r, d, col, 0.08);
+}
+
+/// [`digit`] with its dark segments at `ghost` of the lit ones' strength (round 51's face
+/// keeps them fainter: the board draws the lit ones alone).
+pub fn digit_ghost(b: &mut Brush, r: Rect, d: u8, col: Color32, ghost: f32) {
     let w = r.width();
     let h = r.height();
     let t = (w * 0.2).max(1.0);
@@ -365,7 +371,7 @@ pub fn digit(b: &mut Brush, r: Rect, d: u8, col: Color32) {
             ]
         };
         let on = m & (1 << i) != 0;
-        b.polygon(&pts, if on { col } else { with_alpha(col, 0.08) });
+        b.polygon(&pts, if on { col } else { with_alpha(col, ghost) });
     }
 }
 

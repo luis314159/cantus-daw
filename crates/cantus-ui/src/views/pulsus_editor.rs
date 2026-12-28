@@ -34,6 +34,9 @@ use std::collections::HashMap;
 
 #[path = "pulsus_editor_display.rs"]
 mod display;
+// r51:faces4 — the Edit view's own face, «the hit at the centre» (ADR 0190).
+#[path = "pulsus_editor_face.rs"]
+pub mod face;
 #[path = "pulsus_editor_grid.rs"]
 mod grid;
 #[path = "pulsus_editor_panel.rs"]
@@ -80,6 +83,11 @@ pub struct State {
     /// A kit read from a folder or an SFZ dropped on the window, on its own thread
     /// (`padout_ui::drop_kit`): landed on the next frame. // r37:drums
     pub pending_kit: Option<crate::padout_ui::PendingKit>,
+    /// r51:faces4 — what the hit face drew last frame (tests point at it).
+    pub face: face::Face,
+    /// r51:faces4 — the pass a pop-up opened on: the click that opened it is not a click
+    /// elsewhere (it closed the ⋯ menu, the kits and the sizes on the frame they opened).
+    pub popup_pass: u64,
 }
 
 impl State {
@@ -384,9 +392,18 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             Event::Redo => app.redo(),
             Event::PresetPrev => step_kit(app, track, -1),
             Event::PresetNext => step_kit(app, track, 1),
-            Event::PresetBrowse | Event::Menu => app.pulsus.popup = Popup::Kits,
-            Event::More => app.pulsus.popup = Popup::More,
-            Event::SizeMenu => app.pulsus.popup = Popup::Sizes,
+            Event::PresetBrowse | Event::Menu => {
+                app.pulsus.popup = Popup::Kits;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
+            Event::More => {
+                app.pulsus.popup = Popup::More;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
+            Event::SizeMenu => {
+                app.pulsus.popup = Popup::Sizes;
+                app.pulsus.popup_pass = ctx.cumulative_pass_nr();
+            }
             Event::Scale(k) => shell.set_scale(ctx, k),
             Event::Ab(_) | Event::Favourite | Event::Help | Event::Bypass => {}
             // The window's own buttons (round 20).
@@ -500,6 +517,18 @@ fn popups(
                     MoreRow::Split => entry_on(Src::Key("padout.menu.split"), split),
                     MoreRow::Merge => entry_on(Src::Key("padout.menu.merge"), merge),
                     MoreRow::Close => entry(Src::Key("pulsus.close"), Check::None),
+                    // r51:faces4 — the face it wears (ADR 0190).
+                    MoreRow::FaceBand => Item::Band(Src::Key("face.band")),
+                    MoreRow::Face(id) => {
+                        let classic = crate::views::fx::unit_view::face::classic(face::UNIT);
+                        let is_classic = id == crate::views::fx::unit_view::face::CLASSIC;
+                        let name = if is_classic {
+                            "face.classic"
+                        } else {
+                            "face.pulsus.new"
+                        };
+                        entry(Src::Key(name), Check::Radio(is_classic == classic))
+                    }
                     MoreRow::Nothing => {
                         bands += 1;
                         match bands {
@@ -559,7 +588,8 @@ fn popups(
             Popup::None => {}
         }
     }
-    if chosen.is_some() || area.inner.clicked_elsewhere() {
+    let opening = app.pulsus.popup_pass == ctx.cumulative_pass_nr();
+    if chosen.is_some() || (area.inner.clicked_elsewhere() && !opening) {
         app.pulsus.popup = Popup::None;
     }
 }
@@ -577,20 +607,26 @@ pub enum MoreRow {
     Close,
     /// A band or a separator.
     Nothing,
+    /// r51:faces4 — the faces' band, and a face (its view id: the hit, or *Classic*).
+    FaceBand,
+    Face(&'static str),
 }
 
 /// The ⋯ menu's rows, in order: *Browse presets…*, the band, a pad of each voice, the
-/// outputs' band, *Split to strips*, *Merge back*, a separator, *Close*.
+/// outputs' band, *Split to strips*, *Merge back*, the faces' band and its two faces (when
+/// units wear their own faces), a separator, *Close*.
 pub fn more_rows() -> Vec<MoreRow> {
     let mut v = vec![MoreRow::Browse, MoreRow::Nothing];
     v.extend(PadVoice::ALL.iter().map(|x| MoreRow::AddPad(*x)));
-    v.extend([
-        MoreRow::Nothing,
-        MoreRow::Split,
-        MoreRow::Merge,
-        MoreRow::Nothing,
-        MoreRow::Close,
-    ]);
+    v.extend([MoreRow::Nothing, MoreRow::Split, MoreRow::Merge]);
+    if crate::kit::skin::enabled() {
+        v.extend([
+            MoreRow::FaceBand,
+            MoreRow::Face(face::NEW),
+            MoreRow::Face(crate::views::fx::unit_view::face::CLASSIC),
+        ]);
+    }
+    v.extend([MoreRow::Nothing, MoreRow::Close]);
     v
 }
 
@@ -613,7 +649,8 @@ pub fn more(app: &mut CantusApp, track: TrackId, row: MoreRow) {
             app.merge_kit(track);
         }
         MoreRow::Close => close(app),
-        MoreRow::Nothing => {}
+        MoreRow::Face(id) => app.set_unit_view(face::UNIT, id),
+        MoreRow::Nothing | MoreRow::FaceBand => {}
     }
 }
 
@@ -626,6 +663,24 @@ fn body(
     s: &Style,
     body_rect: Rect,
 ) {
+    let selected = app
+        .pulsus
+        .selected
+        .and_then(|id| kit.by_id(id))
+        .or(kit.pads.first())
+        .cloned();
+    // r51:faces4 — the Edit view's own face: the board reaches the body's edges and
+    // scrolls the other cards under its fold.
+    if app.pulsus.view == View::Edit && face::on() {
+        let mut view = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(body_rect)
+                .id_salt(("pulsus-face-view", track.0)),
+        );
+        view.set_clip_rect(body_rect);
+        face::view(app, &mut view, track, kit, selected.as_ref(), s, body_rect);
+        return;
+    }
     let area = body_rect.shrink(s.d(8.0));
     let mut view = ui.new_child(
         egui::UiBuilder::new()
@@ -633,12 +688,6 @@ fn body(
             .id_salt(("pulsus-view", track.0)),
     );
     view.set_clip_rect(area);
-    let selected = app
-        .pulsus
-        .selected
-        .and_then(|id| kit.by_id(id))
-        .or(kit.pads.first())
-        .cloned();
     match app.pulsus.view {
         View::Play => panel::play(app, &mut view, track, kit, selected.as_ref(), s),
         View::Edit => {

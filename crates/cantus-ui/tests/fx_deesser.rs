@@ -24,8 +24,11 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// An app with a de-esser on the first track's strip, its editor open and fed.
+/// An app with a de-esser on the first track's strip, its editor open and fed — the
+/// classic face these tests read (the s-window has its own, `sibilus_face_e2e.rs`).
 fn open() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("sibilus", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::DeEsser);

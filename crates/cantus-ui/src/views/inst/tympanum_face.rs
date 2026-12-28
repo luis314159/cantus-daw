@@ -158,8 +158,9 @@ pub fn heading_width(ctx: &egui::Context, s: &Style, title: &str) -> f32 {
     text::measure_face(ctx, &t, s.tk(), TRACKED).x
 }
 
-/// A heading in `r`, brass tracked capitals at its left; `note` (quiet) at its right when
-/// it fits beside it. Returns the heading's width.
+/// A heading in `r`, brass tracked capitals at its left; `note` (quiet, 11 pt — r51
+/// faces8: no word under 11) at its right when it fits beside it. Returns the heading's
+/// width.
 pub fn heading(b: &mut Brush, s: &Style, r: Rect, title: &str, note: &str) -> f32 {
     let p = Pal::of(s);
     let k = s.tk();
@@ -175,12 +176,25 @@ pub fn heading(b: &mut Brush, s: &Style, r: Rect, title: &str, note: &str) -> f3
             note,
             room,
             Align2::RIGHT_CENTER,
-            10.5,
+            NOTE,
             crate::views::mixer::look::W::Regular,
             p.ink3,
         );
     }
     w
+}
+
+/// A heading's note, at 100 %.
+pub const NOTE: f32 = 11.0;
+
+/// Whether `note` fits beside the heading `title` in a row `room` wide (a Spanish group's
+/// note goes under its heading when not).
+pub fn note_fits(ui: &egui::Ui, s: &Style, title: &str, note: &str, room: f32) -> bool {
+    note.is_empty()
+        || heading_width(ui.ctx(), s, title)
+            + s.s(8.0)
+            + super::iu::width(ui, s, note, NOTE, crate::views::mixer::look::W::Regular)
+            <= room
 }
 
 /// The thin rule under a heading.
@@ -213,6 +227,11 @@ pub fn sags(r: Rect, k: f32) -> (f32, f32) {
 
 const STEPS: usize = 40;
 
+/// How far the lip runs past the picture at each side, at 100 %: to the brass moulding's
+/// outer edge (its stroke is 2.2 wide, centred on the picture's edge), so lip and frame meet
+/// flush at the corners.
+pub const LIP_OUT: f32 = 1.1;
+
 fn points(r: Rect, sags: (f32, f32), lip: bool, grow: f32) -> Vec<Pos2> {
     (0..=STEPS)
         .map(|i| {
@@ -231,14 +250,16 @@ pub fn arch(ui: &egui::Ui, s: &Style, r: Rect) {
     let sg = sags(r, s.k);
     let top = points(r, sg, false, 0.0);
     let lip = points(r, sg, true, 0.0);
-    // The wall: strips between the picture's edge and the curve (a concave shape).
-    let wall = s.t.device_ground;
+    // The wall: strips between the picture's edge and the curve (a concave shape), in the
+    // ground's own colour at each height (r51 faces8 fix: a flat `device_ground` showed as a
+    // pale box under the lip, ending straight at the picture's foot — the body's ground falls
+    // from top to foot).
     let mut mesh = egui::Mesh::default();
     for (curve, edge) in [(&top, r.top() - 1.0), (&lip, r.bottom() + 1.0)] {
         for w in curve.windows(2) {
             let i = mesh.vertices.len() as u32;
             for q in [pos2(w[0].x, edge), pos2(w[1].x, edge), w[1], w[0]] {
-                mesh.colored_vertex(q, wall);
+                mesh.colored_vertex(q, crate::kit::shell::ground_at(s, q.y));
             }
             mesh.add_triangle(i, i + 1, i + 2);
             mesh.add_triangle(i, i + 2, i + 3);
@@ -268,12 +289,15 @@ pub fn arch(ui: &egui::Ui, s: &Style, r: Rect) {
         frame.push(lip[STEPS]);
         b.polyline(&frame, s.s(7.0), crate::kit::color::with_alpha(shade, 0.35));
         b.polyline(&frame, s.s(2.2), brass);
-        // The lip, a touch wider than the arch, and its shadow.
+        // The lip and its shadow. r51 faces8 fix: the lip ends at the moulding's outer edge
+        // (the brass's half-width out from the picture), not 12 pt past it — a line that
+        // overshot (the coordinator's ruling over the board).
         let under: Vec<Pos2> = lip.iter().map(|q| pos2(q.x, q.y + s.s(4.0))).collect();
         b.polyline(&under, s.s(5.0), crate::kit::color::with_alpha(shade, 0.22));
-        let mut edge = vec![pos2(r.left() - s.s(12.0), lip[0].y)];
+        let out = s.s(LIP_OUT);
+        let mut edge = vec![pos2(r.left() - out, lip[0].y)];
         edge.extend(lip.iter().copied());
-        edge.push(pos2(r.right() + s.s(12.0), lip[STEPS].y));
+        edge.push(pos2(r.right() + out, lip[STEPS].y));
         b.polyline(&edge, s.s(3.0), p.accent);
         footlights(b, s, r);
     });
@@ -347,6 +371,37 @@ fn footlights(b: &mut Brush, s: &Style, r: Rect) {
     }
 }
 
+/// r51 faces8 — where the piece's *From centre* slider row stands (for the tests).
+pub fn struck_slider_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-struck-slider", track.0))
+}
+
+/// r51 faces8 — where the console stands (for the tests).
+pub fn console_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-console", track.0))
+}
+
+/// The console as last drawn on the new face.
+pub fn console_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
+    ctx.data(|d| d.get_temp::<Rect>(console_id(track)))
+}
+
+/// The piece's *From centre* slider row as last drawn on the new face.
+pub fn struck_slider_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
+    ctx.data(|d| d.get_temp::<Rect>(struck_slider_id(track)))
+}
+
+/// r51 faces8 — where the piece's struck head stands and its spot (for the tests).
+pub fn struck_head_id(track: TrackId) -> egui::Id {
+    egui::Id::new(("tymp-face-struck-head", track.0))
+}
+
+/// The piece's struck head as last drawn (either face), with its spot if one is drawn
+/// (the last hit's; none before the piece is hit).
+pub fn struck_head(ctx: &egui::Context, track: TrackId) -> Option<(Rect, Option<Pos2>)> {
+    ctx.data(|d| d.get_temp::<(Rect, Option<Pos2>)>(struck_head_id(track)))
+}
+
 /// The Kit view on the new face.
 /// `s` as the stage's parts paint with it: the choice marks (which the kit paints in the
 /// theme's highlight) in the sheet's brass, like every value on this face.
@@ -395,9 +450,11 @@ pub struct KitAreas {
     pub console: Rect,
 }
 
-/// The console's height and the piece row's, at 100 %.
-pub const CONSOLE: f32 = 67.0;
-pub const LIP_ROW: f32 = 128.0;
+/// The console's height and the piece row's, at 100 %. r51 faces8: the console 10 taller
+/// so its knobs stand at 41 with their values in wells under them; the row gives the 10
+/// (its discs keep their true sizes, on one line), the picture keeps its place.
+pub const CONSOLE: f32 = 77.0;
+pub const LIP_ROW: f32 = 118.0;
 
 /// The new Kit view laid out in `area` at style scale `k`.
 pub fn layout(area: Rect, k: f32) -> KitAreas {
@@ -441,8 +498,11 @@ mod tests {
         );
         assert!((a.kits.width() - 220.0).abs() < 1.0);
         assert!((a.piece.left() - 970.0).abs() < 1.5);
-        assert_eq!(a.console.top(), 592.0);
+        // r51 faces8: the console 10 taller, the row 10 shorter, the picture where it was.
+        assert_eq!(a.console.top(), 582.0);
         assert_eq!(a.picture.bottom(), 464.0);
+        assert_eq!(a.row.top(), 464.0);
+        assert_eq!(a.row.height(), 118.0);
         assert!((a.picture.width() - 744.0).abs() < 2.0);
     }
 

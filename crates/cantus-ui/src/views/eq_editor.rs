@@ -35,6 +35,11 @@
 //! plug-in's window. The curve is drawn from the same design the audio thread runs
 //! (`cantus_dsp::aequalis`), in the mode it runs; the spectra come from the analyser tap on
 //! this effect's input and output, and the key's from the unit's telemetry.
+//!
+//! Round 51 gave it a face of its own, «The tab» ([`tab`]): today's display whole over
+//! one strip, the selected band's editor, joined to its dot by a tab under the band's
+//! frequency. The display with its cards stays as *Classic* in the ⋯ menu (`unit_views`:
+//! `{"aequalis": "classic"}`).
 
 #[path = "eq_editor_display.rs"]
 mod display;
@@ -42,6 +47,13 @@ mod display;
 mod panel;
 #[path = "eq_editor_parse.rs"]
 pub mod parse;
+/// «The tab», the face of round 51.
+#[path = "eq_editor_tab.rs"]
+pub mod tab;
+#[path = "eq_editor_tab_deck.rs"]
+mod tab_deck;
+#[path = "eq_editor_tab_parts.rs"]
+mod tab_parts;
 
 use crate::app::CantusApp;
 use crate::i18n::{t, tf, Locale};
@@ -146,6 +158,12 @@ fn free_band(spec: &EffectSpec) -> Option<usize> {
 /// Anything a preset does not name goes back to its default, so each is a complete EQ.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[crate::views::fx::FactoryPreset] = &[];
+
+/// Its two faces: «The tab» (the default) and the display with its cards before it.
+pub const FACES: crate::views::fx::board::Faces = crate::views::fx::board::Faces {
+    unit: "aequalis",
+    own: ("tab", "face.aequalis.new"),
+};
 
 /// The analyser's settings. Kept by the editor, not by the project or its presets: the
 /// analyser is how you look, not what the EQ does.
@@ -435,6 +453,10 @@ pub struct EqEditor {
     pub chrome: frame::Chrome,
     chips: Chips,
     words: Words,
+    /// «The tab»'s memory (round 51's face).
+    pub tab: tab::Tab,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen_face: Option<&'static str>,
 }
 
 impl Default for EqEditor {
@@ -474,6 +496,8 @@ impl Default for EqEditor {
             chrome: frame::Chrome::default(),
             chips: Chips::default(),
             words: Words::default(),
+            tab: tab::Tab::default(),
+            chosen_face: None,
         }
     }
 }
@@ -1008,6 +1032,10 @@ pub fn framed(
     let mut st = std::mem::take(&mut app.eq_editor);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "eq"), &mut st, ui);
+    // The face chosen is the user's for every Aequalis, kept in the settings.
+    if let Some(id) = st.chosen_face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.eq_editor = st;
     out
 }
@@ -1043,19 +1071,31 @@ pub fn editor(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut egui::Ui) -> fr
             s.push_str(&tf("eq.bands", &[("n", &count), ("max", &EQ_BANDS)]))
         }),
     ];
-    let more = [
+    // The ⋯ menu: its two actions, then the faces (ADR 0190) when units wear their own.
+    let classic = FACES.classic();
+    let rows = FACES.rows();
+    let faces = !crate::views::fx::board::Faces::more(&rows).is_empty();
+    let all = [
         frame::action(Src::Key("eq.select_all")),
         frame::action(Src::Key("eq.reset_view")),
+        rows[0],
+        rows[1],
+        rows[2],
     ];
+    let more = if faces { &all[..] } else { &all[..2] };
     let look = frame::Look {
         kind: EffectKind::Eq,
         chips: &chip,
         meter: None,
-        more: &more,
+        more,
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, sr)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, sr)
+        } else {
+            tab::body_ui(host, st, ui, s, body, &tel, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
@@ -1066,9 +1106,21 @@ pub fn editor(host: &mut dyn FxHost, st: &mut EqEditor, ui: &mut egui::Ui) -> fr
             st.primary = st.selection.iter().next().copied();
         }
         Some(1) => st.view = VIEW,
-        _ => {}
+        Some(i) => {
+            if let Some(id) = FACES.picked(Some(i - 2)) {
+                st.chosen_face = Some(id);
+            }
+        }
+        None => {}
     }
-    out
+    // The tab moves only while something does (the spectra, the dynamics, a gesture):
+    // when all holds, the face rests and asks for no frame (ADR 0106). Classic draws
+    // as it always has.
+    let rest = !classic && !st.tab.live();
+    frame::Out {
+        at_rest: out.at_rest || rest,
+        ..out
+    }
 }
 
 /// The body: the display over most of it, then one row of cards — the selected band's
@@ -1090,7 +1142,17 @@ fn body_ui(
     let row_h = ROW_H * k;
     let disp = g.full((area.height() - row_h - gap).max(120.0 * k));
     let mut words = std::mem::take(&mut st.words);
-    display::show(host, st, ui, s, disp, tel, sr, &mut words);
+    display::show(
+        host,
+        st,
+        ui,
+        s,
+        disp,
+        tel,
+        sr,
+        &mut words,
+        display::Layout::CLASSIC,
+    );
     let row = g.full(row_h);
     // The row, left to right: the band (or EQ match in its place), its dynamics when it
     // has them, the analyser, the output. The dynamics and match cards take what is left;

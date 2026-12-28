@@ -22,7 +22,12 @@ use egui::{pos2, vec2, Align2, Rect, Sense};
 
 const ROW: f32 = 40.0;
 const RECORDED_ROW: f32 = 46.0;
+/// r51 faces8 — a recorded kit's row on the new face: two lines (its name; its licence and
+/// its *Get · size*), so every button says the same.
+const RECORDED_ROW_STAGE: f32 = 50.0;
 const SECTION: f32 = 28.0;
+/// r51 faces8 reading pass — on the new face the column's content 16 from both its sides.
+pub(super) const EDGE: f32 = 16.0;
 
 /// One recorded kit the list offers.
 struct Recorded {
@@ -127,13 +132,12 @@ pub fn list(
     if !stage {
         with_brush(ui.painter(), |b| iu::card(b, s, r));
     }
-    let pad = s.s(if stage { 14.0 } else { 12.0 });
+    // r51 faces8 reading pass — on the new face 16 from both sides of the column (was 14
+    // at the left, 8 at the right).
+    let pad = s.s(if stage { EDGE } else { 12.0 });
     let head = Rect::from_min_size(
         pos2(r.left() + pad, r.top() + s.s(8.0)),
-        vec2(
-            r.width() - pad - s.s(if stage { 8.0 } else { 12.0 }),
-            s.s(28.0),
-        ),
+        vec2(r.width() - pad * 2.0, s.s(28.0)),
     );
     with_brush(ui.painter(), |b| {
         words(
@@ -142,7 +146,7 @@ pub fn list(
             &t("tympanum.kits"),
             head,
             Align2::LEFT_CENTER,
-            if stage { 18.0 } else { 14.0 },
+            if stage { 19.0 } else { 14.0 },
             W::SemiBold,
             p.ink1,
         );
@@ -186,11 +190,19 @@ pub fn list(
         lk.filter = i as u8;
         lk.list_scroll = 0.0;
     }
-    // The foot: what is on disk, and the Content window.
-    let foot = Rect::from_min_max(
-        pos2(r.left() + pad, r.bottom() - s.s(30.0)),
-        pos2(r.right() - pad, r.bottom() - s.s(6.0)),
-    );
+    // The foot: what is on disk, and the Content window (r51 faces8: on the new face its
+    // baseline 11 over the console, the board's).
+    let foot = if stage {
+        Rect::from_min_max(
+            pos2(r.left() + pad, r.bottom() - s.s(26.0)),
+            pos2(r.right() - pad, r.bottom() - s.s(4.0)),
+        )
+    } else {
+        Rect::from_min_max(
+            pos2(r.left() + pad, r.bottom() - s.s(30.0)),
+            pos2(r.right() - pad, r.bottom() - s.s(6.0)),
+        )
+    };
     let rec = recorded(app);
     let on_disk: u64 = {
         let m = app.samples.content();
@@ -207,7 +219,13 @@ pub fn list(
             .sum()
     };
     let manage = t("tympanum.kits.manage");
-    let mw = iu::width(ui, s, &manage, 12.0, W::Medium) + s.s(4.0);
+    // r51 faces8 — on the new face *Manage…* in the board's weight, what is on disk at 11.5.
+    let (manage_w, disk_size) = if stage {
+        (W::SemiBold, 11.5)
+    } else {
+        (W::Medium, 11.0)
+    };
+    let mw = iu::width(ui, s, &manage, 12.0, manage_w) + s.s(4.0);
     let mr = Rect::from_min_max(pos2(foot.right() - mw, foot.top()), foot.max);
     let mresp = ui.interact(
         mr,
@@ -226,6 +244,16 @@ pub fn list(
             b.px(),
             p.line,
         );
+        if stage {
+            // And a rule over the experimental models, the board's.
+            b.hline(
+                r.left() + pad,
+                r.right() - pad,
+                b.snap(r.bottom() - s.s(84.0)),
+                b.px(),
+                p.line,
+            );
+        }
         let lw = foot.width() - mw - s.s(8.0);
         let lr = Rect::from_min_size(foot.min, vec2(lw, foot.height()));
         words(
@@ -234,59 +262,71 @@ pub fn list(
             &tf("tympanum.kits.on_disk", &[("size", &size_text(on_disk))]),
             lr,
             Align2::LEFT_CENTER,
-            11.0,
+            disk_size,
             W::Regular,
             p.ink3,
         );
-        let ink = if mresp.hovered() { p.ink1 } else { p.ink2 };
-        words(
-            b,
-            s,
-            &manage,
-            mr,
-            Align2::RIGHT_CENTER,
-            12.0,
-            W::Medium,
-            ink,
-        );
+        let ink = match (stage, mresp.hovered()) {
+            (true, true) => p.accent,
+            (true, false) | (false, true) => p.ink1,
+            (false, false) => p.ink2,
+        };
+        words(b, s, &manage, mr, Align2::RIGHT_CENTER, 12.0, manage_w, ink);
     });
     // r42 integration — model 6 (the drums' onset) only by choice, marked experimental, over
     // the foot: the owner heard it before beta.18, and a new kit plays model 5 until round 43
     // makes the modelled kits real.
-    let mr6 = Rect::from_min_max(
-        pos2(r.left() + pad, foot.top() - s.s(36.0)),
-        pos2(r.right() - pad, foot.top() - s.s(10.0)),
-    );
-    super::cards::switch_at(
+    // r51 faces8 — on the new face real switches, the rows 25 apart over the foot's rule.
+    let mr6 = if stage {
+        Rect::from_min_max(
+            pos2(r.left() + pad, r.bottom() - s.s(56.0)),
+            pos2(r.right() - pad, r.bottom() - s.s(31.0)),
+        )
+    } else {
+        Rect::from_min_max(
+            pos2(r.left() + pad, foot.top() - s.s(36.0)),
+            pos2(r.right() - pad, foot.top() - s.s(10.0)),
+        )
+    };
+    let model_row = |app: &mut CantusApp, rr: Rect, label: &str, tip: &'static str, on: f32| {
+        if stage {
+            super::face_parts::switch_row(
+                app,
+                ui,
+                track,
+                spec,
+                s,
+                rr,
+                "model",
+                label,
+                tip,
+                (1.0, on),
+                true,
+            );
+        } else {
+            super::cards::switch_at(app, ui, track, spec, s, rr, "model", label, tip, (1.0, on));
+        }
+    };
+    model_row(
         app,
-        ui,
-        track,
-        spec,
-        s,
         mr6,
-        "model",
         &t("tympanum.model_6"),
         "tympanum.model_6_tip",
-        (1.0, 2.0),
+        2.0,
     );
     ui.ctx()
         .data_mut(|d| d.insert_temp(model_switch_id(track), mr6));
     // r43 tympanum — model 7 (the struck drums: the kick, ADR 0168) over it, a choice too.
     let mr7 = Rect::from_min_max(
-        pos2(mr6.left(), mr6.top() - s.s(26.0)),
+        pos2(mr6.left(), mr6.top() - s.s(if stage { 25.0 } else { 26.0 })),
         pos2(mr6.right(), mr6.top()),
     );
-    super::cards::switch_at(
+    model_row(
         app,
-        ui,
-        track,
-        spec,
-        s,
         mr7,
-        "model",
         &t("tympanum.model_7"),
         "tympanum.model_7_tip",
-        (1.0, 3.0),
+        3.0,
     );
     ui.ctx()
         .data_mut(|d| d.insert_temp(model_switch_id(track).with(7), mr7));
@@ -296,7 +336,10 @@ pub fn list(
             r.left() + s.s(if stage { 0.0 } else { 4.0 }),
             fr.bottom() + s.s(if stage { 4.0 } else { 8.0 }),
         ),
-        pos2(r.right() - s.s(4.0), mr7.top() - s.s(6.0)),
+        pos2(
+            r.right() - s.s(4.0),
+            mr7.top() - s.s(if stage { 7.0 } else { 6.0 }),
+        ),
     );
     let current = KitRef::of(spec);
     let _ = def;
@@ -305,7 +348,10 @@ pub fn list(
             .max_rect(area)
             .id_salt(("tymp-kits-list", track.0)),
     );
-    child.set_clip_rect(area.intersect(ui.clip_rect()));
+    // What of the list shows: its area within the editor's own clip (at 200 % the body's
+    // clip ends above the area's foot, and rows that fit the area were cut there).
+    let view = area.intersect(ui.clip_rect());
+    child.set_clip_rect(view);
     let over = ui
         .ctx()
         .pointer_hover_pos()
@@ -321,8 +367,10 @@ pub fn list(
     // in whole. (r43: a second switch — model 7's — raised that edge by 26 px, the row that
     // then straddled it had its name and its button's size cut, and `instruments_scale_e2e`
     // said so in twelve places at once. The clip rect is the area's, so what must fit is the
-    // row's own rect.)
-    let whole = |row: Rect| row.bottom() <= area.bottom() + 0.5;
+    // row's own rect.) r51 faces8 fix: within what shows of the area — at 200 % Paper the
+    // editor's clip ended above the area's foot and «CC0-1.0», «On disk» and «Big Rusty
+    // Drums» were cut there.
+    let whole = |row: Rect| row.bottom() <= view.bottom() + 0.5;
     if lk.filter != 1 {
         y = section(&child, s, x0, y, w, Section::Modelled);
         for mk in modelled_kits() {
@@ -379,8 +427,14 @@ pub fn list(
                 }
             }
         }
-        y += s.s(8.0);
+        // r51 faces8 — the recorded heading 4 under the last modelled kit on the new face.
+        y += s.s(if stage { 4.0 } else { 8.0 });
     }
+    let rec_row = if stage {
+        RECORDED_ROW_STAGE
+    } else {
+        RECORDED_ROW
+    };
     if lk.filter != 2 {
         y = section(&child, s, x0, y, w, Section::Recorded);
         for k in rec.iter().filter(|k| !k.own) {
@@ -389,11 +443,11 @@ pub fn list(
                 kit: k.kit.clone(),
             };
             let lit = current == kit;
-            let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
+            let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(rec_row)));
             if whole(row) {
                 recorded_row(app, &child, track, s, row, k, lit, &kit);
             }
-            y += s.s(RECORDED_ROW);
+            y += s.s(rec_row);
         }
         y += s.s(8.0);
         y = section(&child, s, x0, y, w, Section::Own);
@@ -404,16 +458,24 @@ pub fn list(
                 kit: k.kit.clone(),
             };
             let lit = current == kit;
-            let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
+            let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(rec_row)));
             if whole(row) {
                 recorded_row(app, &child, track, s, row, k, lit, &kit);
             }
-            y += s.s(RECORDED_ROW);
+            y += s.s(rec_row);
         }
-        let box_r = Rect::from_min_size(
-            pos2(x0 + s.s(8.0), y + s.s(2.0)),
-            vec2(w - s.s(16.0), s.s(48.0)),
-        );
+        // On the new face 16 from both sides of the column, as everything in it.
+        let box_r = if stage {
+            Rect::from_min_max(
+                pos2(r.left() + s.s(EDGE), y + s.s(2.0)),
+                pos2(r.right() - s.s(EDGE), y + s.s(50.0)),
+            )
+        } else {
+            Rect::from_min_size(
+                pos2(x0 + s.s(8.0), y + s.s(2.0)),
+                vec2(w - s.s(16.0), s.s(48.0)),
+            )
+        };
         // r40:fix-f — while a kit installs from a file: its progress, a click cancels.
         if let Some((job, ph)) =
             super::super::chorda_source::install_under_way(app, Plays::Tympanum)
@@ -434,7 +496,7 @@ pub fn list(
     let content = y + lk.list_scroll - area.top();
     lk.list_scroll = lk
         .list_scroll
-        .clamp(0.0, (content - area.height()).max(0.0));
+        .clamp(0.0, (content - (view.bottom() - area.top())).max(0.0));
 }
 
 #[derive(Copy, Clone, PartialEq)]
@@ -516,19 +578,39 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
     };
     if stage {
         // A programme heading: brass, tracked, its note at the right.
+        // 16 from both sides of the column (the list's area stops 4 short of its right).
         let r = Rect::from_min_max(
-            pos2(x + s.s(14.0), y),
-            pos2(x + w - s.s(4.0), y + s.s(SECTION)),
+            pos2(x + s.s(EDGE), y),
+            pos2(x + w - s.s(EDGE - 4.0), y + s.s(SECTION)),
         );
         let note = if note.is_empty() {
             String::new()
         } else {
             t(note)
         };
+        let title = t(name);
+        // r51 faces8 — the note under its heading when the two do not fit side by side
+        // (Spanish), never dropped; the rows under it move down by its line. Its line 16
+        // under the heading's baseline (was 15): the cap gap 0.5 em, as the titles' rule.
+        let beside = super::face::note_fits(ui, s, &title, &note, r.width());
         with_brush(ui.painter(), |b| {
-            super::face::heading(b, s, r, &t(name), &note);
+            super::face::heading(b, s, r, &title, if beside { note.as_str() } else { "" });
+            if !beside {
+                crate::views::mixer::look::say(
+                    b,
+                    s,
+                    &note,
+                    r.left(),
+                    super::face_parts::baseline_in(s, r, 11.5) + s.s(16.0),
+                    Align2::LEFT_CENTER,
+                    r.width(),
+                    super::face::NOTE,
+                    W::Regular,
+                    p.ink3,
+                );
+            }
         });
-        return y + s.s(SECTION);
+        return y + s.s(if beside { SECTION } else { SECTION + 16.0 });
     }
     with_brush(ui.painter(), |b| {
         let g = Rect::from_center_size(
@@ -595,39 +677,72 @@ fn kit_row(
             );
         }
         if lit {
-            // On the wall, the brass bar stands at the column's very edge.
+            // On the wall, the brass bar stands at the column's very edge (r51 faces8: as
+            // tall as the name and its line, 34).
             let at = s.s(if stage { 4.0 } else { 2.0 });
-            let bar = Rect::from_min_size(
-                pos2(r.left() + at, r.top() + s.s(6.0)),
-                vec2(s.s(if stage { 3.0 } else { 2.5 }), r.height() - s.s(12.0)),
-            );
+            let bar = if stage {
+                Rect::from_min_size(
+                    pos2(r.left() + at, r.top() + s.s(1.0)),
+                    vec2(s.s(3.0), s.s(34.0)),
+                )
+            } else {
+                Rect::from_min_size(
+                    pos2(r.left() + at, r.top() + s.s(6.0)),
+                    vec2(s.s(2.5), r.height() - s.s(12.0)),
+                )
+            };
             b.rrect(b.snap_rect(bar), s.s(1.0), Fill::Solid(p.accent));
         }
-        let tx = r.left() + s.s(14.0);
-        let tw = (r.right() - s.s(8.0) - keep - tx).max(s.s(20.0));
-        let nr = Rect::from_min_size(pos2(tx, r.top() + s.s(5.0)), vec2(tw, s.s(16.0)));
-        let weight = if lit { W::SemiBold } else { W::Medium };
-        // A pack's long name ("Gogodze Phu Vol. II") steps down before it is ever cut.
-        let sizes: [f32; 3] = if stage && lit {
-            [14.0, 12.0, 10.0]
-        } else {
-            [12.0, 11.0, 10.0]
+        // On the new face 16 from both sides of the column (the row stops 4 short of it).
+        let tx = r.left() + s.s(if stage { EDGE } else { 14.0 });
+        let tw = (r.right() - s.s(if stage { EDGE - 4.0 } else { 8.0 }) - keep - tx).max(s.s(20.0));
+        let weight = if lit || stage { W::SemiBold } else { W::Medium };
+        // A pack's long name ("Gogodze Phu Vol. II") steps down before it is ever cut (r51
+        // faces8: on the new face from 14 lit and 13 unlit, never under 11).
+        let sizes: &[f32] = match (stage, lit) {
+            (true, true) => &[14.0, 13.0, 12.0, 11.0],
+            (true, false) => &[13.0, 12.0, 11.0],
+            _ => &[12.0, 11.0, 10.0],
         };
+        let least = sizes[sizes.len() - 1];
         let size = sizes
-            .into_iter()
+            .iter()
+            .copied()
             .find(|z| crate::views::mixer::look::width_of(b.ctx(), s, name, *z, weight) <= tw)
-            .unwrap_or(10.0);
+            .unwrap_or(least);
+        // The name's baseline 16 under the row's top and its line's 32 on the new face.
+        let nr = if stage {
+            Rect::from_center_size(
+                pos2(tx + tw * 0.5, r.top() + s.s(16.0) - size * 0.36 * s.k),
+                vec2(tw, s.s(18.0)),
+            )
+        } else {
+            Rect::from_min_size(pos2(tx, r.top() + s.s(5.0)), vec2(tw, s.s(16.0)))
+        };
         words(b, s, name, nr, Align2::LEFT_CENTER, size, weight, p.ink1);
         // Beside the control too: it stands as tall as both lines' tops (fx/final: the line
         // under "MuldjordKit" ran under its 2.7 GB button).
-        let ar = Rect::from_min_size(pos2(tx, nr.bottom() + s.s(1.0)), vec2(tw, s.s(14.0)));
+        let (ar, about_size) = if stage {
+            (
+                Rect::from_center_size(
+                    pos2(tx + tw * 0.5, r.top() + s.s(32.0) - 11.0 * 0.36 * s.k),
+                    vec2(tw, s.s(15.0)),
+                ),
+                11.0,
+            )
+        } else {
+            (
+                Rect::from_min_size(pos2(tx, nr.bottom() + s.s(1.0)), vec2(tw, s.s(14.0))),
+                10.0,
+            )
+        };
         words(
             b,
             s,
             about,
             ar,
             Align2::LEFT_CENTER,
-            10.0,
+            about_size,
             W::Regular,
             if lit { p.ink2 } else { p.ink3 },
         );
@@ -648,6 +763,10 @@ fn recorded_row(
     lit: bool,
     kit: &KitRef,
 ) {
+    if super::face::on() {
+        recorded_row_stage(app, ui, track, s, r, k, lit, kit);
+        return;
+    }
     let p = Pal::of(s);
     let busy = match &k.status {
         Status::Busy(ph) => Some(ph.clone()),
@@ -742,37 +861,7 @@ fn recorded_row(
         pos2(r.right() - s.s(8.0) - cw, r.top() + s.s(5.0)),
         vec2(cw, ctl_h),
     );
-    let id = ui.id().with(("tymp-kit-get", &k.pack, &k.kit));
-    let cresp = iu::button(ui, s, cr, id, &ctl_label, lead, false, !there);
-    // The help line says what the button does (round 40's close: the sweep found none).
-    let cresp = if busy.is_some() {
-        cresp
-    } else if there {
-        iu::hint(cresp, || t("tympanum.kits.tip_on_disk"))
-    } else if k.mode == PackMode::Manual {
-        iu::hint(cresp, || t("tympanum.kits.manual"))
-    } else {
-        iu::hint(cresp, || {
-            tf(
-                "tympanum.kits.tip_get",
-                &[("name", &k.name), ("size", &size_text(k.size))],
-            )
-        })
-    };
-    if busy.is_some() {
-        let cresp = iu::hint(cresp, || t("tympanum.kits.cancel"));
-        if cresp.clicked() {
-            app.samples.content().cancel(&k.pack);
-        }
-    } else if cresp.clicked() && !there {
-        if k.mode == PackMode::Manual {
-            if let Some(url) = &k.page {
-                crate::audio_setup::drivers::open_url(url);
-            }
-        } else {
-            app.samples.content().install(&k.pack);
-        }
-    }
+    control(app, ui, s, cr, k, (&ctl_label, lead), there, busy.is_some());
     // While it downloads: the bar and how far, under the name.
     if let Some(ph) = busy {
         let f = crate::views::samples_content::fraction(ph.as_ref());
@@ -814,6 +903,223 @@ fn recorded_row(
                 p.ink3,
             );
         });
+    }
+}
+
+/// r51 faces8 — a recorded kit's row on the new face, on two lines (the board's): its name
+/// (SemiBold from 12.5, never under 11) across the whole row; under it its licence and at
+/// its right *Get · size* (never shortened: every button says the same), *On disk*, *Open
+/// the page*, or while it downloads its bar, how far, and the cancel.
+#[allow(clippy::too_many_arguments)]
+fn recorded_row_stage(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    s: &Style,
+    r: Rect,
+    k: &Recorded,
+    lit: bool,
+    kit: &KitRef,
+) {
+    let p = Pal::of(s);
+    let busy = match &k.status {
+        Status::Busy(ph) => Some(ph.clone()),
+        _ => None,
+    };
+    let there = matches!(k.status, Status::Installed { .. } | Status::Update { .. });
+    let (ctl_label, lead) = if busy.is_some() {
+        (String::new(), iu::Lead::Glyph(Gb::Clear))
+    } else if there {
+        (t("tympanum.kits.downloaded"), iu::Lead::Glyph(Gb::Check))
+    } else if k.mode == PackMode::Manual {
+        (t("tympanum.kits.open_page"), iu::Lead::None)
+    } else {
+        (
+            tf("tympanum.kits.get", &[("size", &size_text(k.size))]),
+            iu::Lead::Glyph(Gb::Download),
+        )
+    };
+    let ctl_h = s.s(22.0);
+    let cw = if busy.is_some() {
+        ctl_h
+    } else {
+        let pad = if matches!(lead, iu::Lead::None) {
+            16.0
+        } else {
+            36.0
+        };
+        iu::width(ui, s, &ctl_label, 12.0, W::Medium) + s.s(pad)
+    };
+    // 16 from both sides of the column (the row stops 4 short of its right).
+    let tx = r.left() + s.s(EDGE);
+    let right = r.right() - s.s(EDGE - 4.0);
+    let cr = Rect::from_min_size(pos2(right - cw, r.top() + s.s(18.0)), vec2(cw, ctl_h));
+    // The name across the row, a size down before it is cut; past 11 what follows its comma
+    // ("CrocellKit, every microphone") leads the line under it.
+    let name_w = right - tx;
+    let fits = |z: f32| iu::width(ui, s, &k.name, z, W::SemiBold) <= name_w;
+    let (name, tail, size) = match [12.5, 12.0, 11.5, 11.0].into_iter().find(|z| fits(*z)) {
+        Some(z) => (k.name.clone(), None, z),
+        None => match k.name.split_once(", ") {
+            Some((head, tail)) => (head.to_string(), Some(tail.to_string()), 12.5),
+            None => (k.name.clone(), None, 11.0),
+        },
+    };
+    let line_w = cr.left() - s.s(8.0) - tx;
+    let line_fits = |l: &str| iu::width(ui, s, l, 11.0, W::Regular) <= line_w;
+    let about = if k.mode == PackMode::AuthorSite {
+        tf("tympanum.kits.from_author", &[("author", &k.author)])
+    } else if line_fits(&k.about) {
+        k.about.clone()
+    } else {
+        k.about.rsplit(" \u{b7} ").next().unwrap_or("").to_string()
+    };
+    let about = match tail {
+        Some(tail) => {
+            let both = format!("{tail} \u{b7} {about}");
+            if about.is_empty() || !line_fits(&both) {
+                tail
+            } else {
+                both
+            }
+        }
+        None => about,
+    };
+    let resp = ui.interact(
+        r,
+        ui.id().with(("tymp-kit-row", ("r", &k.pack, &k.kit))),
+        Sense::click(),
+    );
+    let tip = if k.mode == PackMode::Manual {
+        t("tympanum.kits.manual")
+    } else {
+        t("tympanum.kits.tip_recorded")
+    };
+    let resp = iu::hint(resp, || tip);
+    if resp.clicked() && there && !lit {
+        super::kit_change::change_kit(app, track, kit);
+    }
+    let say = crate::views::mixer::look::say;
+    with_brush(ui.painter(), |b| {
+        if lit {
+            let bar = Rect::from_min_size(
+                pos2(r.left() + s.s(4.0), r.top() + s.s(1.0)),
+                vec2(s.s(3.0), s.s(40.0)),
+            );
+            b.rrect(b.snap_rect(bar), s.s(1.0), Fill::Solid(p.accent));
+        }
+        say(
+            b,
+            s,
+            &name,
+            tx,
+            r.top() + s.s(12.0),
+            Align2::LEFT_CENTER,
+            name_w,
+            size,
+            W::SemiBold,
+            p.ink1,
+        );
+        if busy.is_none() {
+            say(
+                b,
+                s,
+                &about,
+                tx,
+                r.top() + s.s(33.0),
+                Align2::LEFT_CENTER,
+                line_w,
+                11.0,
+                W::Regular,
+                if lit { p.ink2 } else { p.ink3 },
+            );
+        }
+    });
+    control(app, ui, s, cr, k, (&ctl_label, lead), there, busy.is_some());
+    // While it downloads: the bar and how far, on the second line.
+    if let Some(ph) = busy {
+        let f = crate::views::samples_content::fraction(ph.as_ref());
+        let (done, total) = match ph {
+            Some(Phase::Downloading { done, total }) => (done, total),
+            _ => ((k.size as f64 * f64::from(f)) as u64, k.size),
+        };
+        with_brush(ui.painter(), |b| {
+            let bar = Rect::from_min_size(
+                pos2(tx, r.top() + s.s(20.0)),
+                vec2((line_w).max(s.s(20.0)), s.s(3.0)),
+            );
+            b.rrect(b.snap_rect(bar), s.s(1.5), Fill::Solid(p.bar_track));
+            let fill =
+                Rect::from_min_size(bar.min, vec2(bar.width() * f.clamp(0.0, 1.0), bar.height()));
+            b.rrect(b.snap_rect(fill), s.s(1.5), Fill::Solid(p.accent));
+            let pct = format!("{:.0}", f * 100.0);
+            let words_ = tf(
+                "tympanum.kits.progress",
+                &[
+                    ("pct", &pct),
+                    ("done", &size_text(done)),
+                    ("total", &size_text(total)),
+                ],
+            );
+            say(
+                b,
+                s,
+                &words_,
+                tx,
+                r.top() + s.s(36.0),
+                Align2::LEFT_CENTER,
+                line_w,
+                11.0,
+                W::Regular,
+                p.ink3,
+            );
+        });
+    }
+}
+
+/// A recorded kit's control in `cr`: *Get · size* (a click installs it), *On disk*, *Open the
+/// page* (Manual), or while it downloads the cancel; the help line says what it does.
+#[allow(clippy::too_many_arguments)]
+fn control(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    s: &Style,
+    cr: Rect,
+    k: &Recorded,
+    (ctl_label, lead): (&str, iu::Lead),
+    there: bool,
+    busy: bool,
+) {
+    let id = ui.id().with(("tymp-kit-get", &k.pack, &k.kit));
+    let cresp = iu::button(ui, s, cr, id, ctl_label, lead, false, !there);
+    // The help line says what the button does (round 40's close: the sweep found none).
+    let cresp = if busy {
+        cresp
+    } else if there {
+        iu::hint(cresp, || t("tympanum.kits.tip_on_disk"))
+    } else if k.mode == PackMode::Manual {
+        iu::hint(cresp, || t("tympanum.kits.manual"))
+    } else {
+        iu::hint(cresp, || {
+            tf(
+                "tympanum.kits.tip_get",
+                &[("name", &k.name), ("size", &size_text(k.size))],
+            )
+        })
+    };
+    if busy {
+        let cresp = iu::hint(cresp, || t("tympanum.kits.cancel"));
+        if cresp.clicked() {
+            app.samples.content().cancel(&k.pack);
+        }
+    } else if cresp.clicked() && !there {
+        if k.mode == PackMode::Manual {
+            if let Some(url) = &k.page {
+                crate::audio_setup::drivers::open_url(url);
+            }
+        } else {
+            app.samples.content().install(&k.pack);
+        }
     }
 }
 

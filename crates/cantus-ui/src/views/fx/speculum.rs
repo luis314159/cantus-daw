@@ -11,7 +11,14 @@
 //! menu docks it in the workspace as a tab of its own — resizable, split, torn out as a
 //! window — and any number of Speculums can be docked and watched at once (eight engine
 //! rings), each with its own measurements.
+//!
+//! **Its face** (round 51, ADR 0190's way): a meter bridge (`speculum_bridge.rs`,
+//! `speculum_glass.rs`) — the spectrum over the spectrogram as the hero, the loudness and
+//! stereo bridge beside it, the views as pill push-buttons, one settings row. The tabs and
+//! cards it wore before stay as *Classic* in the ⋯ menu (`unit_views`:
+//! `{"speculum": "classic"}`), floating or docked.
 
+use super::board::Faces;
 use super::canvas::Ink;
 use super::controls::{self, Size};
 use super::dynfx;
@@ -26,8 +33,24 @@ use cantus_dsp::speculum::{Analysis, SpeculumSettings};
 use egui::{pos2, vec2, Rect};
 use std::collections::VecDeque;
 
+/// The meter bridge, the face of round 51.
+#[path = "speculum_bridge.rs"]
+pub mod bridge;
+#[path = "speculum_demo.rs"]
+pub mod demo;
 #[path = "speculum_draw.rs"]
 mod draw;
+/// What its glass shows.
+#[path = "speculum_glass.rs"]
+pub mod glass;
+#[path = "speculum_smooth.rs"]
+pub mod smooth;
+
+/// Its two faces: the meter bridge (the default) and the tabs and cards before it.
+pub const FACES: Faces = Faces {
+    unit: "speculum",
+    own: ("bridge", "face.speculum.new"),
+};
 
 const KIND: EffectKind = EffectKind::Analyzer;
 
@@ -65,6 +88,9 @@ pub struct View {
     pub lost: u64,
     /// The host gives this Speculum's frames.
     pub stream: bool,
+    /// Frames measured when the last one above silence (−120 dBFS) came: a stopped strip
+    /// that still sends silence lets the meter bridge rest once its displays have fallen.
+    pub heard: u64,
 }
 
 impl std::fmt::Debug for View {
@@ -91,6 +117,7 @@ impl View {
             since: 0,
             stream: false,
             lost: 0,
+            heard: 0,
         }
     }
 
@@ -125,6 +152,9 @@ impl View {
             return;
         }
         self.analysis.push(l, r, clock);
+        if l.iter().chain(r).any(|x| x.abs() > 1e-6) {
+            self.heard = self.analysis.frames();
+        }
         self.since += l.len();
         let step = (0.1 * self.analysis.sample_rate()) as usize;
         if self.since >= step {
@@ -149,6 +179,8 @@ pub struct Docked {
     pub strip: StripId,
     pub effect: EffectId,
     view: Option<View>,
+    /// What its meter bridge remembers.
+    pub face: bridge::Face,
 }
 
 /// What the editor remembers between frames.
@@ -167,6 +199,10 @@ pub struct State {
     /// Where the views' tabs and the display were drawn last frame (tests point at them).
     pub tabs: Option<Rect>,
     pub display: Option<Rect>,
+    /// What the meter bridge remembers (round 51).
+    pub face: bridge::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    pick: Option<&'static str>,
 }
 
 impl State {
@@ -208,6 +244,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Speculum, kept in the settings.
+    if let Some(id) = st.pick.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.speculum = st;
     // ⋯ › Dock in the workspace: a tab of its own, and the floating editor closes.
     if out.more == Some(0) {
@@ -229,28 +269,65 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: lv.peak_db,
         hold: lv.peak_db,
     });
-    // Docking is Cantus's: a plug-in window has no workspace.
-    let dock = [frame::action(Src::Key("speculum.dock"))];
-    let more: &[crate::kit::menu::Item<'_>] = if host.daw().is_some() { &dock } else { &[] };
+    // Docking is Cantus's: a plug-in window has no workspace. The faces follow it in the
+    // ⋯ menu (ADR 0190), when units wear their own.
+    let docks = host.daw().is_some();
+    let rows = FACES.rows();
+    let faces = !Faces::more(&rows).is_empty();
+    let all = [
+        frame::action(Src::Key("speculum.dock")),
+        rows[0],
+        rows[1],
+        rows[2],
+    ];
+    let more: &[crate::kit::menu::Item<'_>] = match (docks, faces) {
+        (true, true) => &all,
+        (true, false) => &all[..1],
+        (false, true) => &all[1..],
+        (false, false) => &[],
+    };
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter,
         more,
     };
+    let classic = FACES.classic();
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
         let mut view = st.view.take();
         if let Some(v) = view.as_mut() {
-            let (tabs, display) = body_ui(host, v, ui, s, body.shrink(s.d(8.0)), &set);
-            st.tabs = Some(tabs);
-            st.display = Some(display);
+            if classic {
+                let (tabs, display) = body_ui(host, v, ui, s, body.shrink(s.d(8.0)), &set);
+                st.tabs = Some(tabs);
+                st.display = Some(display);
+            } else {
+                bridge::body_ui(host, &mut st.face, v, ui, s, body, &set);
+                let h = &st.face.hits;
+                st.tabs = Some(h.views[0].union(h.views[5]));
+                st.display = Some(h.hero);
+            }
         }
         st.view = view;
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    let face_row = if docks {
+        out.more.and_then(|i| i.checked_sub(1))
+    } else {
+        out.more
+    };
+    if faces {
+        if let Some(id) = FACES.picked(face_row) {
+            st.pick = Some(id);
+        }
+    }
+    // The meter bridge moves only with new frames: when they stop it rests and asks for
+    // no frame (ADR 0106). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.face.live(),
+        ..out
+    }
 }
 
 /// The tabs, the view and its settings in `area`: what the floating editor and a docked
@@ -531,6 +608,34 @@ const BEATS_KEYS: [&str; 6] = [
     "speculum.beats.5",
 ];
 
+/// A channel's index among `CHAN_KEYS`.
+fn chan_index(c: cantus_dsp::speculum::Channel) -> usize {
+    use cantus_dsp::speculum::Channel;
+    match c {
+        Channel::Mid => 0,
+        Channel::Side => 1,
+        Channel::Left => 2,
+        Channel::Right => 3,
+        Channel::Both => 4,
+    }
+}
+
+/// An FFT size's index among `FFT_KEYS`.
+fn fft_index(n: usize) -> usize {
+    cantus_dsp::speculum::FFT_SIZES
+        .iter()
+        .position(|x| *x == n)
+        .unwrap_or(3)
+}
+
+/// A scope length's index among `BEATS_KEYS`.
+fn beats_index(beats: f64) -> usize {
+    cantus_core::fx::speculum::SCOPE_BEATS
+        .iter()
+        .position(|x| *x == beats)
+        .unwrap_or(2)
+}
+
 fn slope_pill(v: f32, b: &mut String) {
     use std::fmt::Write as _;
     let _ = write!(b, "{v:.1} dB");
@@ -584,11 +689,16 @@ pub fn docked(app: &mut CantusApp, ctx: &egui::Context) {
                 .update(&mut host, &set);
             set
         };
-        let view = &mut d.view;
+        let (view, face) = (&mut d.view, &mut d.face);
+        let classic = FACES.classic();
         crate::views::workspace_device::DeviceWindow::new(title)
             .id(egui::Id::new(("speculum-dock", effect.0)))
             .open(&mut open)
-            .default_size([760.0, 460.0])
+            .default_size(if classic {
+                [760.0, 460.0]
+            } else {
+                [1000.0, 600.0]
+            })
             .min_size([560.0, 420.0])
             .hue(Function::Output)
             .show(ctx, |ui| {
@@ -597,9 +707,13 @@ pub fn docked(app: &mut CantusApp, ctx: &egui::Context) {
                 let Some(v) = view.as_mut() else {
                     return;
                 };
-                let area = ui.max_rect().shrink(s.d(6.0));
-                canvas_ground(ui, &s, ui.max_rect());
-                body_ui(&mut host, v, ui, &s, area, &set);
+                if classic {
+                    let area = ui.max_rect().shrink(s.d(6.0));
+                    canvas_ground(ui, &s, ui.max_rect());
+                    body_ui(&mut host, v, ui, &s, area, &set);
+                } else {
+                    bridge::body_ui(&mut host, face, v, ui, &s, ui.max_rect(), &set);
+                }
             });
         if !open {
             d.view = None;
@@ -666,41 +780,20 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
 
 /// The settings `--editor speculum` and the screenshot tool open it with.
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
-    DawHost::new(app, strip, effect, "speculum").set_many(&[("view", 0.0)], "cmd.fx_preset");
+    // The overview at the −72 dB floor the board chose: the spectrum fills its pane.
+    DawHost::new(app, strip, effect, "speculum")
+        .set_many(&[("view", 0.0), ("floor", 0.0)], "cmd.fx_preset");
 }
 
-/// A mix to look at: a kick on every beat, a bass, a chord and noise, the right channel
-/// a little different from the left, at 128 BPM.
-pub fn demo_signal(n: usize) -> (f32, f32) {
-    let sr = 48_000.0f32;
-    let t = n as f32 / sr;
-    let per_beat = (60.0 / 128.0 * sr) as usize;
-    let tb = (n % per_beat) as f32 / sr;
-    let kick = cantus_dsp::math::exp(-tb / 0.08)
-        * cantus_dsp::math::sin(
-            std::f32::consts::TAU * (50.0 + 90.0 * cantus_dsp::math::exp(-tb / 0.02)) * tb,
-        );
-    let bass = 0.18 * cantus_dsp::math::sin(std::f32::consts::TAU * 55.0 * t);
-    let chord = [220.0f32, 277.2, 329.6, 440.0]
-        .iter()
-        .map(|f| 0.05 * cantus_dsp::math::sin(std::f32::consts::TAU * f * t))
-        .sum::<f32>();
-    let hiss =
-        0.01 * cantus_dsp::math::sin(n as f32 * 2.7) * cantus_dsp::math::sin(n as f32 * 0.37);
-    let l = 0.5 * kick + bass + chord + hiss;
-    let r = 0.5 * kick + bass + 0.8 * chord - hiss;
-    (l, r)
-}
-
-/// What a playing engine would feed the editor: twelve seconds of [`demo_signal`] with the
-/// song's position, measured.
 /// The floating editor's measurements as [`demo_feed`] left them, taken (tests and
 /// screenshots of a docked tab).
 pub fn take_view(app: &mut CantusApp) -> Option<View> {
     app.fx.speculum.view.take()
 }
 
-pub fn demo_feed(app: &mut CantusApp) {
+/// Measure `l` and `r` in the floating editor's view as if the engine had sent them (tests:
+/// a known signal on the glass).
+pub fn feed(app: &mut CantusApp, l: &[f32], r: &[f32]) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
     };
@@ -709,19 +802,116 @@ pub fn demo_feed(app: &mut CantusApp) {
     st.effect = app.fx.open.map(|o| o.1);
     let v = st.view(48_000.0);
     v.analysis.set(&set);
+    v.feed(l, r, None);
+    app.fx.speculum = st;
+}
+
+/// What a playing engine would feed the editor: the 32-second [`demo::Song`] with the
+/// song's position, measured (the shots; the view only measures what it is fed).
+pub fn demo_feed(app: &mut CantusApp) {
+    let Some(spec) = super::modfx::open_spec(app) else {
+        return;
+    };
+    let set = cantus_engine::fx::speculum::settings(&spec);
+    let mut st = std::mem::take(&mut app.fx.speculum);
+    st.effect = app.fx.open.map(|o| o.1);
+    let v = st.view(demo::SR);
+    v.analysis.set(&set);
     let block = 800;
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    let per_beat = 60.0 / 128.0 * 48_000.0;
-    for blk in 0..720 {
-        for i in 0..block {
-            let (a, b) = demo_signal(blk * block + i);
-            l[i] = a;
-            r[i] = b;
+    let mut song = demo::Song::default();
+    for blk in 0..demo::LEN / block {
+        for (a, b) in l.iter_mut().zip(r.iter_mut()) {
+            (*a, *b) = song.frame();
         }
         let last = (blk * block + block - 1) as f64;
-        v.feed(&l, &r, Some((last / per_beat, 128.0)));
+        v.feed(&l, &r, Some((last / demo::BEAT as f64, 128.0)));
     }
     app.fx.speculum = st;
+}
+
+/// The demo song the master shot measures, and how much of it ends on the glass.
+pub const MASTER_SONG: &str = "heart";
+/// Seconds of the song fed (the loudness history's thirty and a little).
+const MASTER_SECONDS: f64 = 32.0;
+
+/// The shots' other state (round 51): Speculum on the master of a whole demo song, as a
+/// mastering engineer reads one. The song [`MASTER_SONG`] is rendered offline once per
+/// process (the export's render, latency compensated); the app becomes that project with a
+/// Speculum last on its master, editor open; the glass measures the 32 seconds that end two
+/// thirds into the song, block by block with the song's position. `false` when the song is
+/// missing or does not render.
+pub fn demo_master(app: &mut CantusApp) -> bool {
+    use std::sync::{Arc, OnceLock};
+    static RENDER: OnceLock<Option<(u32, Vec<f32>)>> = OnceLock::new();
+    let Some(demo) = crate::demos::find(MASTER_SONG) else {
+        return false;
+    };
+    let project = (demo.build)();
+    let bpm = project.tempo_bpm;
+    let render = RENDER.get_or_init(|| {
+        cantus_engine::render(
+            Arc::new(cantus_core::Snapshot::compile(&project, 0)),
+            &cantus_engine::RenderOptions {
+                start: cantus_core::Ticks::ZERO,
+                end: None,
+                tail_seconds: 0.0,
+                compensate_latency: true,
+                ..Default::default()
+            },
+        )
+        .ok()
+        .filter(|r| r.channels == 2)
+        .map(|r| (r.sample_rate, r.samples))
+    });
+    let Some((rate, samples)) = render.as_ref() else {
+        return false;
+    };
+    *app = CantusApp::from_parts(Some(project), cantus_engine::EngineHandle::dummy(), false);
+    app.add_effect(StripId::MASTER, EffectKind::Analyzer);
+    let Some(effect) = app
+        .project()
+        .effects_of(StripId::MASTER)
+        .and_then(|e| e.last())
+        .map(|e| e.id)
+    else {
+        return false;
+    };
+    demo_setup(app, StripId::MASTER, effect);
+    app.open_effect_editor(StripId::MASTER, effect);
+    app.fx.pos = Some(egui::pos2(0.0, 0.0));
+    // The master's own effects (`modfx::open_spec` reads a track's strip).
+    let Some(spec) = app
+        .project()
+        .effects_of(StripId::MASTER)
+        .and_then(|e| e.iter().find(|s| s.id == effect))
+        .map(|s| s.spec.clone())
+    else {
+        return false;
+    };
+    let set = cantus_engine::fx::speculum::settings(&spec);
+    let sr = *rate as f32;
+    let frames = samples.len() / 2;
+    let len = ((MASTER_SECONDS * f64::from(sr)) as usize).min(frames);
+    let end = (frames * 2 / 3).max(len);
+    let start = end - len;
+    let mut st = std::mem::take(&mut app.fx.speculum);
+    st.effect = Some(effect);
+    let v = st.view(sr);
+    v.analysis.set(&set);
+    let block = 800;
+    let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
+    let per_beat = 60.0 / bpm.max(1.0) * f64::from(sr);
+    let mut at = start;
+    while at + block <= end {
+        for (i, (a, b)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+            (*a, *b) = (samples[2 * (at + i)], samples[2 * (at + i) + 1]);
+        }
+        at += block;
+        v.feed(&l, &r, Some(((at - 1) as f64 / per_beat, bpm)));
+    }
+    app.fx.speculum = st;
+    true
 }
 
 /// Dock a Speculum in the workspace: a tab of its own from the next frame, with its own
@@ -740,6 +930,7 @@ pub fn dock(app: &mut CantusApp, strip: StripId, effect: EffectId) {
         strip,
         effect,
         view,
+        face: bridge::Face::default(),
     });
 }
 

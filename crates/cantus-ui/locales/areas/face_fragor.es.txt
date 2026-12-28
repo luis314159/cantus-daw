@@ -6,3 +6,4 @@ face.fragor.nickel = Níquel
 face.fragor.ends = Entrada y salida junto a los pedales
 face.fragor.end.in = Entra
 face.fragor.end.out = Sale
+face.fragor.shapes = dan forma al sonido

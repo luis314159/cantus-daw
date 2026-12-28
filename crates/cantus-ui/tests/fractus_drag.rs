@@ -27,6 +27,8 @@ fn ctx() -> egui::Context {
 
 fn open() -> (CantusApp, egui::Vec2) {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    // r51:faces4 — the display and pages of cards these tests drive are Classic's now.
+    views::fx::unit_view::set_view("fractus", views::fx::unit_view::face::CLASSIC);
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("fractus");
     app.fx.pos = Some(egui::pos2(0.0, 0.0));

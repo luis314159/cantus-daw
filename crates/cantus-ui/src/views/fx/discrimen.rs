@@ -6,7 +6,13 @@
 //! moment that is transient under them; beside it the parts' levels now and what each
 //! compressor takes. The detection mode says what it costs: zero latency, or a 2 ms
 //! look-ahead that catches every onset from its first sample.
+//!
+//! Since round 51 the window is **two lanes** (`discrimen_lanes.rs`, ADR 0190's way): a
+//! dual-beam scope of the split as the unit made it (`discrimen_beams.rs`), each lane's
+//! controls beside it, Detection and Output at the foot. The cards it wore before stay as
+//! *Classic* in the ⋯ menu (`unit_views`: `{"discrimen": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::dynfx::{self, ColumnHistory};
@@ -23,6 +29,19 @@ use cantus_dsp::discrimen::{latency_for, tel, Discrimen, DiscrimenSettings, List
 use egui::{pos2, vec2, Align2, Rect};
 
 const KIND: EffectKind = EffectKind::TransientSplit;
+
+/// The dual-beam scope: the split as the unit made it, a sweep at a time.
+#[path = "discrimen_beams.rs"]
+pub mod beams;
+/// The two lanes, the face of round 51.
+#[path = "discrimen_lanes.rs"]
+pub mod lanes;
+
+/// Its two faces: the two lanes (the default) and the cards before them.
+pub const FACES: Faces = Faces {
+    unit: "discrimen",
+    own: ("lanes", "face.discrimen.new"),
+};
 
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
@@ -47,6 +66,44 @@ pub struct State {
     pub display: Option<Rect>,
     pub mode_keys: Option<Rect>,
     pub listen_keys: Option<Rect>,
+    /// The classic history's last scope column seen, and the fine columns it is folding
+    /// into its next (four to one: 10.7 ms at 48 kHz, as before round 51).
+    classic_last: Option<u32>,
+    fold: [f32; 3],
+    /// What the two lanes remember (round 51).
+    pub lanes: lanes::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
+}
+
+/// The classic history's columns from the scope's, four fine ones to each.
+fn classic_history(st: &mut State, tel: &[f32; 64]) {
+    let (hist, fold) = (&mut st.history, &mut st.fold);
+    st.classic_last = Some(cantus_dsp::discrimen::scope::new_columns(
+        tel,
+        st.classic_last,
+        |i, c| {
+            let lin = |d: Option<f32>| d.map_or(0.0, cantus_dsp::math::db_to_gain);
+            let v = [lin(c.transient), lin(c.body), c.mask];
+            for (a, x) in fold.iter_mut().zip(v) {
+                *a = a.max(x);
+            }
+            if i % 4 == 3 {
+                hist.push(*fold);
+                *fold = [0.0; 3];
+            }
+        },
+    ));
+}
+
+/// A transient's length as the glass's chip writes it: «10 ms», «2.5 ms».
+pub fn length_words(ms: f32, buf: &mut String) {
+    use std::fmt::Write as _;
+    if ms >= 9.95 || (ms - ms.round()).abs() < 0.05 {
+        let _ = write!(buf, "{:.0} ms", ms);
+    } else {
+        let _ = write!(buf, "{:.1} ms", ms);
+    }
 }
 
 /// Discrimen's editor in Cantus's own window: the host is the project.
@@ -69,6 +126,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Discrimen, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.discrimen = st;
     out
 }
@@ -84,7 +145,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let ds = cantus_engine::fx::discrimen::settings(host.spec());
     let live = tel[tel::BLOCKS] > 0.0;
     if live {
-        st.history.update(&tel);
+        classic_history(st, &tel);
     }
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency_for(&ds, sr) as f32, sr)];
@@ -93,19 +154,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         level: [out_db; 2],
         hold: [out_db; 2],
     });
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &ds, sr, live)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &ds, sr, live)
+        } else {
+            lanes::body_ui(host, st, ui, s, body, &tel, &ds, sr)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // The lanes move only with the unit's sound: when it holds, the face rests and asks
+    // for no frame (ADR 0106). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.lanes.live(),
+        ..out
+    }
 }
 
 /// Whether nothing is processed: the two parts add up to the input.
@@ -585,14 +661,52 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
             ("t.gain", 3.0),
             ("t.tilt", 2.0),
             ("b.gain", -2.0),
-            ("b.comp", 0.4),
+            ("b.comp", 0.65),
         ],
         "cmd.fx_preset",
     );
 }
 
-/// What a playing engine would feed the editor: three seconds of Impetus's drum-like
-/// signal through the DSP, every column kept.
+/// The demo's hits (round 51's board): a bar of 320 ms at 48 kHz, three snare-like hits
+/// 80 ms apart and a ghost note over the last one's tail — its attack small against what
+/// still rings, so the default sensitivity leaves it to the body (the most sensitive takes
+/// it). Each is a noisy crack over a tone: a fast
+/// spike (4 ms) over a slower tail (55 ms).
+pub fn demo_signal(n: usize) -> f32 {
+    const BAR: usize = 15_360;
+    const HITS: [(usize, f32, f32); 4] = [
+        (0, 1.0, 0.02),
+        (3_840, 0.82, 0.02),
+        (7_680, 0.95, 0.02),
+        (11_232, 0.6, 0.5),
+    ];
+    let t = n % BAR;
+    let mut env = 0.004f32;
+    for (at, lev, rise_ms) in HITS {
+        if t < at {
+            continue;
+        }
+        let d = (t - at) as f32 / 48.0;
+        let att = (d / rise_ms).min(1.0);
+        env += lev
+            * att
+            * (0.62 * cantus_dsp::math::exp(-d / 4.0) + 0.38 * cantus_dsp::math::exp(-d / 55.0));
+    }
+    // A crack's noise and a drum's tone under it, fixed for every run.
+    let mut h = (n as u32).wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    let noise = (h & 0xffff) as f32 / 32_768.0 - 1.0;
+    let tone = cantus_dsp::math::sin(n as f32 * 0.025);
+    0.45 * env * (0.55 * noise + 0.45 * tone)
+}
+
+/// The demo's length in blocks of 512.
+pub const DEMO_BLOCKS: usize = (10 * 15_360 + 9_216) / 512;
+
+/// What a playing engine would feed the editor: the demo's bar through the DSP, a few
+/// times over, every column kept — by the classic history and the two lanes alike.
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
@@ -605,16 +719,19 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut t = [0.0f32; 64];
     let block = 512;
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    for blk in 0..300 {
+    // Ten bars and the next one's third hit (its meters read a hit): the last sweep is
+    // the tenth bar's.
+    let blocks = DEMO_BLOCKS;
+    for blk in 0..blocks {
         for i in 0..block {
-            let n = blk * block + i;
-            let v = super::impetus::demo_signal(n) + 0.08 * cantus_dsp::math::sin(n as f32 * 0.031);
+            let v = demo_signal(blk * block + i);
             l[i] = v;
             r[i] = v;
         }
         d.process(&mut l, &mut r);
         d.telemetry(&mut t);
-        st.history.update(&t);
+        classic_history(&mut st, &t);
+        st.lanes.beams.update(&t, 48_000.0);
     }
     app.fx.discrimen = st;
     app.fx.injected = Some(t);

@@ -156,7 +156,7 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut c = Culmen::new(sr);
     c.set(&cantus_engine::fx::maximizer::settings(&spec));
     c.reset();
-    let (l, r) = demo_signal(9.0, sr);
+    let (l, r) = demo_signal(10.5, sr);
     let st = &mut app.fx.maximizer;
     *st = State {
         effect: Some(effect),

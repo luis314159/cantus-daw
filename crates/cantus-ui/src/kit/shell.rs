@@ -55,7 +55,7 @@ pub const FOOTER_TOKENS: &[Tok] = &[
 pub const GROUND_TOKENS: &[Tok] = &[Tok::DeviceGround];
 /// The keyboard card.
 pub const KEYBOARD_TOKENS: &[Tok] = &[Tok::Deck, Tok::KeyWhite, Tok::KeyBlack];
-use egui::{Align2, Pos2, Rect, Vec2};
+use egui::{Align2, Color32, Pos2, Rect, Vec2};
 
 /// The header's height at 100 %.
 pub const HEADER: f32 = 28.0;
@@ -441,6 +441,26 @@ fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> Header
         r.preset = Some(well);
     }
     r
+}
+
+/// Where a header key takes the pointer: the key itself, but for the preset's ‹ and ›
+/// (r51 faces8 fix). Those are drawn 14 pt square and their targets reach wider into the free
+/// room beside them — ‹ 4 pt into the 6-pt gap to the name, › 3 pt towards the tools (8 pt or
+/// more away) — and each 1.5 pt towards the well, still clear of it: a key under 18 pt wide
+/// was missed by a pointer sweeping every 18 pt, and is a small target for a hand too.
+/// `the_preset_keys_targets_touch_nothing_else` holds them clear at every width.
+pub fn key_target(h: Hot, rr: Rect, k: f32) -> Rect {
+    match h {
+        Hot::PresetPrev => Rect::from_min_max(
+            Pos2::new(rr.left() - 4.0 * k, rr.top()),
+            Pos2::new(rr.right() + 1.5 * k, rr.bottom()),
+        ),
+        Hot::PresetNext => Rect::from_min_max(
+            Pos2::new(rr.left() - 1.5 * k, rr.top()),
+            Pos2::new(rr.right() + 3.0 * k, rr.bottom()),
+        ),
+        _ => rr,
+    }
 }
 
 /// Paint the header in `rect`; `hot` is the part under the pointer.
@@ -871,6 +891,27 @@ impl Grid {
         self.area.max.y -= h + self.gutter;
         r
     }
+}
+
+thread_local! {
+    /// r51 faces8 — the body whose ground is being painted under the unit drawing now, so a
+    /// part that must cover a picture with the ground (Tympanum's wall under the lip) paints
+    /// the same colour, not a flat one that shows as a box ([`ground_at`]).
+    static GROUND: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) };
+}
+
+/// The ground's colour at height `y` in the body being drawn now, as [`paint_ground`] paints
+/// it: its fall from the top to the foot (the plain material: nothing over it). Outside a
+/// shell's body, the ground's own colour.
+pub fn ground_at(s: &Style, y: f32) -> Color32 {
+    let t = &s.t;
+    let (top, foot) = (t.device_ground, shade(t.device_ground, -0.015));
+    let Some(r) = GROUND.with(|g| g.get()) else {
+        return top;
+    };
+    let f = ((y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0);
+    // As `Fill::V` ramps it (`Fill::at`).
+    top.lerp_to_gamma(foot, f)
 }
 
 /// The device ground behind the cards.
@@ -1421,7 +1462,8 @@ impl Shell {
         let mut hot = Hot::None;
         for (i, (rr, h, ev, key)) in parts.iter().enumerate() {
             let Some(rr) = rr else { continue };
-            let resp = ui.interact(*rr, self.id.with(("part", i)), Sense::click());
+            let target = key_target(*h, *rr, k);
+            let resp = ui.interact(target, self.id.with(("part", i)), Sense::click());
             if resp.hovered() {
                 hot = *h;
                 super::hint::set_text(&ctx, &crate::i18n::t(key), "", super::hint::Caps::NONE);
@@ -1498,7 +1540,9 @@ impl Shell {
                 .max_rect(br)
                 .id_salt(self.id.with("body")),
         );
+        let was_ground = GROUND.with(|g| g.replace(Some(br)));
         body(&mut child, &s, br);
+        GROUND.with(|g| g.set(was_ground));
 
         // The grip: resize freely, snap on release.
         let grip = sq(
@@ -1864,5 +1908,129 @@ mod tests {
                 "the name runs into the presets"
             );
         }
+    }
+
+    /// r51 faces8 fix — a part that covers a picture with the ground (Tympanum's wall under the
+    /// lip) takes the colour `paint_ground` ramps at its height in the body being drawn, not a
+    /// flat one; outside a body, the ground's own colour.
+    #[test]
+    fn the_ground_at_a_height_is_the_painted_ramps() {
+        let s = Style::new(super::super::Tokens::slate());
+        let t = &s.t;
+        assert_eq!(ground_at(&s, 300.0), t.device_ground, "outside a body");
+        let body = Rect::from_min_size(Pos2::new(0.0, 100.0), Vec2::new(800.0, 400.0));
+        let was = GROUND.with(|g| g.replace(Some(body)));
+        let foot = shade(t.device_ground, -0.015);
+        assert_eq!(ground_at(&s, 100.0), t.device_ground);
+        assert_eq!(ground_at(&s, 500.0), foot);
+        assert_eq!(
+            ground_at(&s, 300.0),
+            t.device_ground.lerp_to_gamma(foot, 0.5)
+        );
+        GROUND.with(|g| g.set(was));
+    }
+
+    /// r51 faces8 — the preset's ‹ › keys take the pointer wider than they are drawn
+    /// (`key_target`); every unit's header is this one, so here, at every width a unit can
+    /// have (from the smallest size's 0.75 × 880 pt up, the generic editor's 820 pt among
+    /// them), at 100 %, 125 % and 200 %, with a short name and the longest Spanish one,
+    /// neither target touches the title, the preset's well (its name), the star or any key.
+    #[test]
+    fn the_preset_keys_targets_touch_nothing_else() {
+        let base = Style::new(super::super::Tokens::slate());
+        let heads = [
+            ("Delay", "", 0.0, "Default", 50.0),
+            (
+                "Translatio desplazador de frecuencia",
+                "(Inserto 12 · Canal 1 · Bombo)",
+                430.0,
+                "Predeterminado",
+                76.0,
+            ),
+        ];
+        let solid = |r: Rect| r.width() > 0.0 && r.height() > 0.0;
+        let overlap = |a: Rect, b: Rect| solid(a) && solid(b) && solid(a.intersect(b));
+        let mut seen = 0;
+        for (name, context, name_w, preset, pw) in heads {
+            for window in [Some(WindowCtl::ALL), None] {
+                for calm in [false, true] {
+                    let h = Header {
+                        name,
+                        context,
+                        hue: Function::Mod,
+                        preset: Some(Preset {
+                            name: preset,
+                            modified: false,
+                            favourite: true,
+                            width: pw,
+                        }),
+                        ab: Some(Ab::A),
+                        undo: Some((true, true)),
+                        views: None,
+                        views_w: 0.0,
+                        bypassed: Some(false),
+                        help: true,
+                        name_w,
+                        window,
+                    };
+                    for k in [1.0, 1.25, 2.0] {
+                        let s = base.scaled(k);
+                        for w in (660..=1700).step_by(4) {
+                            let rect =
+                                Rect::from_min_size(Pos2::ZERO, Vec2::new(w as f32 * k, 36.0 * k));
+                            let r = with_quiet(calm, || header_rects(rect, &s, &h));
+                            let (Some(prev), Some(next)) = (r.preset_prev, r.preset_next) else {
+                                panic!("{name} at {w} pt, {k}: the preset keys");
+                            };
+                            let mut others = vec![("title", r.name), ("menu", r.menu)];
+                            others.push(("more", r.more));
+                            others.push(("size", r.size));
+                            for (what, part) in [
+                                ("preset", r.preset),
+                                ("star", r.star),
+                                ("A/B", r.ab),
+                                ("undo", r.undo),
+                                ("redo", r.redo),
+                                ("views", r.views),
+                                ("bypass", r.bypass),
+                                ("help", r.help),
+                            ] {
+                                if let Some(part) = part {
+                                    others.push((what, part));
+                                }
+                            }
+                            if let Some(win) = r.window {
+                                for (what, part) in [
+                                    ("swap", win.swap),
+                                    ("pin", win.pin),
+                                    ("minimise", win.minimise),
+                                    ("maximise", win.maximise),
+                                    ("close", win.close),
+                                ] {
+                                    if let Some(part) = part {
+                                        others.push((what, part));
+                                    }
+                                }
+                            }
+                            for (key, hot, drawn) in
+                                [("‹", Hot::PresetPrev, prev), ("›", Hot::PresetNext, next)]
+                            {
+                                let target = key_target(hot, drawn, k);
+                                assert!(target.contains_rect(drawn), "{key} holds its key");
+                                for (what, part) in &others {
+                                    assert!(
+                                        !overlap(target, *part),
+                                        "{name} at {w} pt, {k}, calm {calm}: {key}'s target \
+                                         {target:?} touches the {what} {part:?}"
+                                    );
+                                }
+                                seen += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen > 1000, "the sweep ran: {seen}");
     }
 }

@@ -126,6 +126,13 @@ impl Listener {
         }
     }
 
+    /// Whether [`Self::deliver`] would hand on a note now: one due before absolute sample
+    /// `end`, a late one too.
+    #[inline]
+    pub(crate) fn due_before(&self, outbox: &Outbox, end: u64) -> bool {
+        self.cursor < outbox.written && outbox.get(self.cursor).0 + self.delay < end
+    }
+
     /// Drop what is past due at `now` and was not delivered.
     pub(crate) fn prune(&mut self, outbox: &Outbox, now: u64) {
         // A note older than the ring's floor was overwritten; it is long past due anyway.

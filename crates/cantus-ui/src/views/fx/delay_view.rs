@@ -455,7 +455,7 @@ fn paint(
         if ds.sync {
             let _ = write!(time, " \u{b7} {}", note_name(ds.note));
         } else if let Some(i) = note_of(ds.time_ms, bpm) {
-            let _ = write!(time, " \u{b7} {}", frame::tr(DIV_KEYS[i]));
+            let _ = write!(time, " \u{b7} {}", super::super::modfx::div_word(i));
         }
         let side = frame::tr(if ds.ping_pong {
             "delay.side.ping_pong"
@@ -625,27 +625,6 @@ fn paint(
     live
 }
 
-/// The modulation family's names of the note values (`cantus_dsp::modfx_clock::DIVISIONS`).
-pub const DIV_KEYS: [&str; 17] = [
-    "modfx.div.0",
-    "modfx.div.1",
-    "modfx.div.2",
-    "modfx.div.3",
-    "modfx.div.4",
-    "modfx.div.5",
-    "modfx.div.6",
-    "modfx.div.7",
-    "modfx.div.8",
-    "modfx.div.9",
-    "modfx.div.10",
-    "modfx.div.11",
-    "modfx.div.12",
-    "modfx.div.13",
-    "modfx.div.14",
-    "modfx.div.15",
-    "modfx.div.16",
-];
-
 /// The inspector's picture: the repeats in a strip, with the time and the feedback.
 pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     let st = Style::current().function(frame::hue_of(EffectKind::Delay));
@@ -738,7 +717,8 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 
 /// What a playing engine would have fed the editor, for screenshots with no engine: a
 /// phrase's four eighth notes, the tap's batches as the window took them frame by frame,
-/// the last note a moment ago — so the repeats glow as they leave.
+/// the last note a moment ago — so the repeats glow as they leave. The tape echo is fed
+/// its telemetry ([`super::tape::demo_feed`]).
 pub fn demo_feed(app: &mut CantusApp) {
     let Some((_, effect, _)) = app.fx.open else {
         return;
@@ -765,6 +745,8 @@ pub fn demo_feed(app: &mut CantusApp) {
         }
     }
     st.heard.push(&pairs, SR);
+    // Round 51's tape echo reads the unit's telemetry instead.
+    super::tape::demo_feed(app);
 }
 
 #[cfg(test)]

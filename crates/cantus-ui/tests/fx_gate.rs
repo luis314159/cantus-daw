@@ -8,8 +8,12 @@ use cantus_ui::views::fx::gate::{self, State};
 use cantus_ui::CantusApp;
 use support::*;
 
-/// An app with a gate on the first strip, its editor open.
+/// An app with a gate on the first strip, its editor open — in its *Classic* face, the
+/// cards this file was written for (round 51: the door is the face with nothing chosen;
+/// `porta_face_e2e` holds it).
 fn with_gate() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("porta", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Gate);

@@ -6,7 +6,13 @@
 //! **what a 1 kHz tone becomes**: the input's line and every partial the carrier makes of
 //! it — two for a sine, the odd harmonics' pairs for a triangle or a square, at their real
 //! levels.
+//!
+//! Since round 51 the window is **a module** (`anulus_module.rs`, `anulus_scope.rs`, ADR
+//! 0190's way): a walnut modular case beside a lab scope that draws the mirror and the
+//! product from what the unit hears. The cards it wore before stay as *Classic* in the ⋯
+//! menu (`unit_views`: `{"anulus": "classic"}`).
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -25,6 +31,19 @@ use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::RingMod;
 
+/// The module, the face of round 51.
+#[path = "anulus_module.rs"]
+pub mod module;
+/// Its lab scope: the mirror and the product.
+#[path = "anulus_scope.rs"]
+pub mod scope;
+
+/// Its two faces: the module (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "anulus",
+    own: ("module", "face.anulus.new"),
+};
+
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -40,8 +59,12 @@ pub struct State {
     ends: (f32, f32, String, String),
     /// The carrier in hertz and as a note, formatted when it changes.
     note: (f32, String),
-    /// Where the carrier display was drawn last frame.
+    /// Where the carrier display was drawn last frame (the module's scope in its face).
     pub display: Option<Rect>,
+    /// What the module remembers (round 51).
+    pub module: module::Module,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 pub fn framed(
@@ -59,6 +82,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "anulus"), &mut st, ui);
+    // The face chosen is the user's for every Anulus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.anulus = st;
     out
 }
@@ -68,19 +95,29 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more: Faces::more(&rows),
     };
     let a = cantus_engine::fx::anulus::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &a)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &a)
+        } else {
+            module::body_ui(host, st, ui, s, body, &tel, &a)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 
@@ -421,13 +458,14 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     })
 }
 
-/// The settings `--editor anulus` and the screenshot tool open it with: a square carrier
-/// a fifth above A, swung by its LFO.
+/// The settings `--editor anulus` and the screenshot tool open it with: a sine carrier at
+/// E5 (+2 ct), swung ±5 st by its LFO, the right carrier a quarter turn ahead (the board's).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     DawHost::new(app, strip, effect, "anulus").set_many(
         &[
             ("freq", 660.0),
-            ("wave", 2.0),
+            ("wave", 0.0),
+            ("spread", 90.0),
             ("lfo", 5.0),
             ("rate", 0.5),
             ("mix", 0.7),
@@ -436,7 +474,9 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
     );
 }
 
-/// What a playing engine would feed the editor, for screenshots with no engine.
+/// What a playing engine would feed the editor, for screenshots with no engine: a held G3
+/// with its first six harmonics (the board's tone) through the real DSP, its input and
+/// output as the analyser's pairs and its telemetry.
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = modfx::open_spec(app) else {
         return;
@@ -444,13 +484,38 @@ pub fn demo_feed(app: &mut CantusApp) {
     let mut d = cantus_dsp::anulus::Anulus::new(48_000.0);
     d.set(&cantus_engine::fx::anulus::settings(&spec));
     d.reset();
+    const AMPS: [f32; 6] = [1.0, 0.62, 0.46, 0.34, 0.24, 0.17];
+    let mut at = 0usize;
+    let mut pairs = Vec::with_capacity(2 * 480);
+    let mut feed = Vec::new();
     modfx::demo_run(
         &mut |l, r, pos| {
+            for (i, (x, y)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+                let t = (at + i) as f64 / 48_000.0;
+                let mut v = 0.0f32;
+                for (h, amp) in AMPS.iter().enumerate() {
+                    let ph = std::f64::consts::TAU * 196.0 * (h + 1) as f64 * t;
+                    v += 0.15 * amp * cantus_dsp::math::sin(ph % std::f64::consts::TAU) as f32;
+                }
+                *x = v;
+                *y = v;
+            }
+            pairs.clear();
+            for i in 0..l.len() {
+                pairs.push(0.5 * (l[i] + r[i]));
+                pairs.push(0.0);
+            }
             d.set_transport(&pos);
             d.process(l, r);
+            for i in 0..l.len() {
+                pairs[2 * i + 1] = 0.5 * (l[i] + r[i]);
+            }
+            at += l.len();
+            feed.extend_from_slice(&pairs);
         },
         0.6,
     );
+    app.fx.feed(&feed);
     let mut t = [0.0f32; 64];
     d.telemetry(&mut t);
     app.fx.injected = Some(t);

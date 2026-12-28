@@ -3,8 +3,10 @@
 //! nickel) panel that carries every global control. The covering, piping and hardware are
 //! drawn here; the colours are `kit::skin::fragor_head`'s.
 //!
-//! Places are the approved board's, at 100 % (`docs/round49/design/fragor-A-calm.svg`):
-//! [`Map`] takes them to the window.
+//! Places are the approved board's, at 100 % (`docs/round49/design/fragor-A-calm.svg`;
+//! round 51's polish, `tools/design/r51faces8/fragor.py`: the panel 104 pt tall, the glass
+//! 22 pt shorter, the case 10 pt deeper over the rug's empty top edge): [`Map`] takes them
+//! to the window.
 
 use crate::kit::color::{mix, with_alpha, Hsl};
 use crate::kit::skin::fragor_head::{self as pal, Head, Panel};
@@ -58,7 +60,7 @@ impl Map {
     }
 }
 
-/// The three ways a word is set on the head and the rug.
+/// The ways a word is set on the head and the rug.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(super) enum Type {
     /// A screen-printed legend: condensed semibold.
@@ -67,6 +69,56 @@ pub(super) enum Type {
     Words,
     /// Digits: the mono face.
     Digits,
+    /// A value's figures: the mono face at the board's 600 (its unit, if it has one, a size
+    /// down after it — `kit::text`'s value and unit).
+    Value,
+    /// A scale's figures and an unchosen step: the mono face at the board's 500.
+    Scale,
+}
+
+/// The board point where the head's case ends (round 51: 10 pt deeper, 340 → 350), the
+/// panel's top and its height (104 pt: 258 … 332 before), and the glass's foot (252 → 228).
+pub(super) const CASE_BOTTOM: f32 = 350.0;
+pub(super) const PANEL_TOP: f32 = 236.0;
+pub(super) const PANEL_H: f32 = 104.0;
+pub(super) const GLASS_BOTTOM: f32 = 228.0;
+
+/// The role and lettering a [`Type`] is set in.
+fn lettering(kind: Type) -> (Role, Face) {
+    let mono = |w: Option<Weight>| Face {
+        letters: w.map(|w| (w, false)),
+        mono: true,
+        ..Face::ROLE
+    };
+    match kind {
+        Type::Legend => (
+            Role::Section,
+            Face {
+                letters: Some((Weight::SemiBold, true)),
+                ..Face::ROLE
+            },
+        ),
+        Type::Words => (
+            Role::Body,
+            Face {
+                letters: Some((Weight::Regular, true)),
+                ..Face::ROLE
+            },
+        ),
+        Type::Digits => (Role::Value, mono(None)),
+        Type::Value => (Role::Value, mono(Some(Weight::SemiBold))),
+        Type::Scale => (Role::Value, mono(Some(Weight::Medium))),
+    }
+}
+
+/// How wide `src` sets at `px` points (at 100 %), in the window's points.
+pub(super) fn width_of(b: &Brush, m: &Map, src: Src<'_>, px: f32, kind: Type) -> f32 {
+    let (role, face) = lettering(kind);
+    let t = Text {
+        src,
+        ..Text::new("", role, Color32::PLACEHOLDER)
+    };
+    ktext::measure_face(b.ctx(), &t, m.k * px / role.size(), face).x
 }
 
 /// `src` at `px` points (at 100 %) anchored at `at`; returns where it was set.
@@ -82,29 +134,7 @@ pub(super) fn word(
     color: Color32,
     caps: bool,
 ) -> Rect {
-    let (role, face) = match kind {
-        Type::Legend => (
-            Role::Section,
-            Face {
-                letters: Some((Weight::SemiBold, true)),
-                ..Face::ROLE
-            },
-        ),
-        Type::Words => (
-            Role::Body,
-            Face {
-                letters: Some((Weight::Regular, true)),
-                ..Face::ROLE
-            },
-        ),
-        Type::Digits => (
-            Role::Value,
-            Face {
-                mono: true,
-                ..Face::ROLE
-            },
-        ),
-    };
+    let (role, face) = lettering(kind);
     let t = Text {
         src,
         ..Text::new("", role, color)
@@ -258,7 +288,7 @@ pub(super) fn case(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
 }
 
 fn case_geometry(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
-    let r = m.r(16., 52., 1108., 288.);
+    let r = m.r(16., 52., 1108., CASE_BOTTOM - 52.);
     let shade = if dark { 0.55 } else { 0.30 };
     b.rrect_soft(
         r.translate(vec2(0.0, m.l(8.0))),
@@ -270,7 +300,7 @@ fn case_geometry(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     b.rrect(r, m.l(18.0), Fill::V(c(head.tolex[0]), c(head.tolex[1])));
     textures::lay_rounded(b, r, m.l(18.0), Tile::Tolex, c(head.grain), GRAIN);
     b.rrect_stroke(
-        m.r(26., 59., 1088., 275.),
+        m.r(26., 59., 1088., CASE_BOTTOM - 65.),
         m.l(12.0),
         m.l(2.4),
         c(head.pipe),
@@ -278,8 +308,8 @@ fn case_geometry(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     for (at, turn) in [
         ((16., 52.), (1., 1.)),
         ((1124., 52.), (-1., 1.)),
-        ((16., 340.), (1., -1.)),
-        ((1124., 340.), (-1., -1.)),
+        ((16., CASE_BOTTOM), (1., -1.)),
+        ((1124., CASE_BOTTOM), (-1., -1.)),
     ] {
         corner(b, m, at, turn);
     }

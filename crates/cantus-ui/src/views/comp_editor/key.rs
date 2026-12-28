@@ -40,7 +40,7 @@ pub(super) fn key_bands(spec: &EffectSpec) -> [KeyBandView; KEY_BANDS] {
 
 /// The key EQ's curve at its display points: every band in use and on, as the detector
 /// hears it — each band designed once.
-fn key_curve(bands: &[KeyBandView; KEY_BANDS], out: &mut [f32; KEY_POINTS]) {
+pub(super) fn key_curve(bands: &[KeyBandView; KEY_BANDS], out: &mut [f32; KEY_POINTS]) {
     let span = (KEY_HI_HZ / KEY_LO_HZ).ln();
     let mut coefs = [[Coefs::IDENTITY; MAX_SECTIONS]; KEY_BANDS];
     let mut n = [0usize; KEY_BANDS];
@@ -432,7 +432,7 @@ fn key_eq_display(
 
 /// The key EQ's gestures: select, Alt+click to bypass, double-click to add, drag, wheel,
 /// Delete, and the band's menu on a right-click.
-fn key_eq_gestures(
+pub(super) fn key_eq_gestures(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &mut egui::Ui,
@@ -761,7 +761,7 @@ fn band_row(
 }
 
 /// The selected band's menu: its shape, bypass, remove.
-fn band_menu(
+pub(super) fn band_menu(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &mut egui::Ui,

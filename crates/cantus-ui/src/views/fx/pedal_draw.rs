@@ -588,15 +588,26 @@ pub fn footswitch(b: &mut Brush, s: &Style, u: f32, p: Pos2, hot: bool) {
         &hex.map(|h| p + (h - p) * 0.9),
         mix(c(pal::NICKEL), c(pal::CHROME_DARK), 0.3),
     );
+    // The dome: chrome lit from above as a disc, its highlight a glow up and to the left
+    // that ends inside the disc. (An off-centre radial clipped to the dome's square once
+    // stood out of the nut in its corners: round 51.)
     let dome = 16.5 * u;
+    let body = [
+        (0.0, mix(c(pal::CHROME_LIGHT), c(pal::NICKEL), 0.6)),
+        (0.45, c(pal::NICKEL)),
+        (1.0, c(pal::CHROME_DARK)),
+    ];
+    b.circle(p, dome, Fill::Stops(&body));
+    let off = vec2(-5.0, -6.0) * u;
+    let glow = dome - off.length() - 0.5 * u;
     b.radial(
-        Rect::from_center_size(p, vec2(dome, dome) * 2.0),
-        p + vec2(-5.0, -6.0) * u,
-        vec2(dome * 1.45, dome * 1.45),
+        Rect::from_center_size(p + off, vec2(glow, glow) * 2.0),
+        p + off,
+        vec2(glow, glow),
         &[
             (0.0, c(pal::CHROME_LIGHT)),
-            (0.5, c(pal::NICKEL)),
-            (1.0, c(pal::CHROME_DARK)),
+            (0.55, with_alpha(c(pal::CHROME_LIGHT), 0.5)),
+            (1.0, with_alpha(c(pal::CHROME_LIGHT), 0.0)),
         ],
         8,
     );
@@ -862,7 +873,6 @@ fn word_room(
     k: f32,
     drop: &[bool; MAX_KNOBS],
 ) -> (f32, f32, f32) {
-    let (p, kr) = (lay.knobs[i], lay.radii[i]);
     let word_w = |q: usize| {
         let tq = Text {
             src: e.knobs[q].label,
@@ -876,22 +886,43 @@ fn word_room(
         )
         .x
     };
+    let widths: [f32; MAX_KNOBS] = std::array::from_fn(|q| if q < n { word_w(q) } else { 0.0 });
+    word_place(lay, n, i, r, u, k, &widths, drop)
+}
+
+/// Where knob `i`'s word stands, its words `widths` wide: its shift off the knob's centre,
+/// the width it may take and how far lower it goes (staggered). r51 faces8 fix: a word that
+/// fits on its knob's centre stands there on every case — Tabula's pedals (no print of their
+/// own) set theirs off towards the pedal's middle while they fitted (DRIVE 7 px, SIZE and MIX
+/// 18 px at 200 %); Fragor's, printed, were centred. Only a word too wide for its centre
+/// moves to the side with the room (never past the cap), or goes a line lower.
+#[allow(clippy::too_many_arguments)]
+fn word_place(
+    lay: &Layout,
+    n: usize,
+    i: usize,
+    r: Rect,
+    u: f32,
+    k: f32,
+    widths: &[f32; MAX_KNOBS],
+    drop: &[bool; MAX_KNOBS],
+) -> (f32, f32, f32) {
+    let (p, kr) = (lay.knobs[i], lay.radii[i]);
     let mut left = p.x - r.left() - 12.0 * u;
     let mut right = r.right() - p.x - 12.0 * u;
     for (j, q) in lay.knobs[..n].iter().enumerate() {
         if j == i || (q.y - p.y).abs() >= 1.0 || drop[j] != drop[i] {
             continue;
         }
-        let room = (q.x - p.x).abs() - word_w(j) * 0.5 - 4.0 * u;
+        let room = (q.x - p.x).abs() - widths[j] * 0.5 - 4.0 * u;
         if q.x < p.x {
             left = left.min(room);
         } else {
             right = right.min(room);
         }
     }
-    // The case's own letters stand on their knob's centre while they fit there (the board's).
     let centred = left.min(right);
-    if e.print.is_some() && drop.iter().all(|d| !*d) && word_w(i) * 0.5 <= centred {
+    if drop.iter().all(|d| !*d) && widths[i] * 0.5 <= centred {
         return (0.0, centred * 2.0, 0.0);
     }
     // Off its knob's centre a little where one side has the room (never past the cap).
@@ -901,4 +932,61 @@ fn word_room(
     let lw = (2.0 * (left + shift).min(right - shift)).max(kr * 2.0);
     let below = if drop[i] { 11.0 * k } else { 0.0 };
     (shift, lw, below)
+}
+
+#[cfg(test)]
+mod word_tests {
+    use super::*;
+
+    /// r51 faces8 fix — on every case, at every count of knobs it takes and at 100 % and
+    /// 200 %, a knob's word that fits on its centre stands on it (Tabula's DRIVE, SIZE and MIX
+    /// were set off towards the pedal's middle), and one that does not is never cut past its
+    /// neighbours' or the case's edge.
+    #[test]
+    fn a_word_that_fits_stands_on_its_knob_on_every_pedal() {
+        let shapes = [
+            (Shape::Mini, 3),
+            (Shape::Standard, MAX_KNOBS),
+            (Shape::Wide, MAX_KNOBS),
+            (Shape::Double, MAX_KNOBS),
+            (Shape::Round, 3),
+        ];
+        let flat = [false; MAX_KNOBS];
+        let mut centred = 0;
+        for (shape, most) in shapes {
+            for u in [1.0f32, 2.0] {
+                let r = Rect::from_min_size(pos2(10.0, 20.0), size_of(shape) * u);
+                for n in 1..=most {
+                    let lay = layout(r, shape, n, u);
+                    // Short words (MIX, SIZE, DRIVE in the kit's micro caps), then long ones.
+                    for word in [18.0f32, 24.0, 30.0, 70.0] {
+                        let widths = [word * u; MAX_KNOBS];
+                        for i in 0..n {
+                            let (shift, lw, below) =
+                                word_place(&lay, n, i, r, u, u, &widths, &flat);
+                            assert_eq!(below, 0.0);
+                            let p = lay.knobs[i];
+                            let mut room =
+                                (p.x - r.left() - 12.0 * u).min(r.right() - p.x - 12.0 * u);
+                            for (j, q) in lay.knobs[..n].iter().enumerate() {
+                                if j != i && (q.y - p.y).abs() < 1.0 {
+                                    room = room.min((q.x - p.x).abs() - widths[j] * 0.5 - 4.0 * u);
+                                }
+                            }
+                            if widths[i] * 0.5 <= room {
+                                assert_eq!(
+                                    shift, 0.0,
+                                    "{shape:?} {n} knobs at {u}: knob {i}'s {word}-pt word \
+                                     off its centre"
+                                );
+                                centred += 1;
+                            }
+                            assert!(lw > 0.0, "{shape:?} {n} at {u}: knob {i} has room");
+                        }
+                    }
+                }
+            }
+        }
+        assert!(centred > 50, "the sweep reached words that fit: {centred}");
+    }
 }

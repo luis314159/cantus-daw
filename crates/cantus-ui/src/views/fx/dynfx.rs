@@ -191,21 +191,34 @@ pub fn bar(b: &mut Brush, r: Rect, frac: f32, color: Color32, ink: &Ink, k: f32)
 
 /// A unit's columns (`cantus_dsp::dynfx_meter`) as the editor keeps them: every column the
 /// audio made, in order, whatever the frame rate — appended from the telemetry each frame.
+/// `R` readings a column: three (Discrimen's own), Impetus's four.
 #[derive(Clone, Debug)]
-pub struct ColumnHistory {
-    cols: VecDeque<[f32; 3]>,
+pub struct ColumnHistory<const R: usize = 3> {
+    cols: VecDeque<[f32; R]>,
     cap: usize,
     last: Option<u32>,
 }
 
-impl Default for ColumnHistory {
+impl<const R: usize> Default for ColumnHistory<R> {
     fn default() -> Self {
         ColumnHistory::new(320)
     }
 }
 
-impl ColumnHistory {
-    pub fn new(cap: usize) -> ColumnHistory {
+impl ColumnHistory<{ cantus_dsp::impetus::COL_READINGS }> {
+    /// Take the columns of Impetus's `tel` not seen yet.
+    pub fn update(&mut self, tel: &[f32; 64]) {
+        use cantus_dsp::dynfx_meter::new_columns;
+        use cantus_dsp::impetus::{COL_KEPT, COL_READINGS};
+        let last = self.last;
+        let push = |c| self.push(c);
+        let now = new_columns::<COL_READINGS, COL_KEPT>(tel, last, push);
+        self.last = Some(now);
+    }
+}
+
+impl<const R: usize> ColumnHistory<R> {
+    pub fn new(cap: usize) -> ColumnHistory<R> {
         ColumnHistory {
             cols: VecDeque::with_capacity(cap),
             cap,
@@ -213,20 +226,16 @@ impl ColumnHistory {
         }
     }
 
-    /// Take the columns of `tel` not seen yet.
-    pub fn update(&mut self, tel: &[f32; 64]) {
-        let cols = &mut self.cols;
-        let cap = self.cap;
-        self.last = Some(cantus_dsp::dynfx_meter::new_columns(tel, self.last, |c| {
-            if cols.len() == cap {
-                cols.pop_front();
-            }
-            cols.push_back(c);
-        }));
+    /// One column of the editor's own making (Discrimen folds its scope's into these).
+    pub fn push(&mut self, c: [f32; R]) {
+        if self.cols.len() == self.cap {
+            self.cols.pop_front();
+        }
+        self.cols.push_back(c);
     }
 
     /// The columns, oldest first.
-    pub fn iter(&self) -> impl Iterator<Item = &[f32; 3]> + '_ {
+    pub fn iter(&self) -> impl Iterator<Item = &[f32; R]> + '_ {
         self.cols.iter()
     }
 
@@ -243,16 +252,17 @@ impl ColumnHistory {
     }
 }
 
-/// A signed share as a percentage with its sign: `+80%`, `−35%`, `0%`.
+/// A signed share as a percentage with its sign: `+80 %`, `−35 %`, `0 %` (the unit apart,
+/// as every value in the kit, so the unit gap and its ink apply).
 pub fn signed_pct(v: f32, b: &mut String) {
     use std::fmt::Write as _;
     let p = (v * 100.0).round();
     if p > 0.0 {
-        let _ = write!(b, "+{p:.0}%");
+        let _ = write!(b, "+{p:.0} %");
     } else if p < 0.0 {
-        let _ = write!(b, "\u{2212}{:.0}%", -p);
+        let _ = write!(b, "\u{2212}{:.0} %", -p);
     } else {
-        b.push_str("0%");
+        b.push_str("0 %");
     }
 }
 

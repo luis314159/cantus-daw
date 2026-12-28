@@ -7,7 +7,15 @@ use cantus_core::*;
 use cantus_ui::views::fx::space::{band_used, Curve};
 use support::*;
 
+/// Spatium's editor in its *Classic* face, the cards this file was written for (round 51:
+/// the vault is the face with nothing chosen; `spatium_face_e2e` holds it).
+fn classic() {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("spatium", face::CLASSIC);
+}
+
 fn with_reverb() -> (cantus_ui::CantusApp, StripId, EffectId) {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Space);
@@ -54,6 +62,7 @@ fn the_editor_paints_its_displays_and_numbers() {
 
 #[test]
 fn the_demo_measures_a_tail_near_the_curve() {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     a.demo_editor("space");
     cantus_ui::views::fx::demo_feed(&mut a, EffectKind::Space);
@@ -130,6 +139,7 @@ fn a_band_made_and_removed_is_one_undo_step_each() {
 
 #[test]
 fn the_spectrum_view_draws_the_measured_tail() {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     a.demo_editor("space");
     cantus_ui::views::fx::demo_feed(&mut a, EffectKind::Space);

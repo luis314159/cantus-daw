@@ -1,0 +1,23 @@
+# Round 51's Spatium face (docs/round51/faces5.md).
+face.spatium.new = La bóveda
+face.spatium.title = Caída por frecuencia
+face.spatium.band = Banda de caída
+face.spatium.post_band = Banda de EQ
+face.spatium.band_empty = Añade una con doble clic
+face.spatium.down60 = 60 dB menos
+face.spatium.without = sin las bandas
+face.spatium.slice = cada capa, 10 dB
+face.spatium.time = Tiempo
+face.spatium.late = tardía
+face.spatium.auto = Auto
+face.spatium.badge_tip = Enciende o apaga esta banda. Clic derecho para aprenderla de un controlador.
+face.spatium.now_tip = La caída en la frecuencia de esta banda: sin la banda y luego con ella.
+face.spatium.taps_tip = Las reflexiones tempranas como las toca el motor: el tiempo y el nivel de cada una, la izquierda arriba y la derecha abajo, en la ventana que les da la sala.
+face.spatium.balance_tip = Con qué nivel llegan las reflexiones tempranas y el campo tardío, para esta distancia.
+face.spatium.handle_tip = Arrastra para mover la banda en frecuencia y caída; la rueda cambia su anchura; Alt+clic la apaga; Supr la quita.
+face.spatium.early_tip = La ventana de las reflexiones tempranas: arrastra a los lados para cambiar su tamaño.
+face.spatium.pre_tip = El pre-retardo: arrastra a los lados para cambiarlo.
+face.spatium.roof_tip = Arrastra arriba o abajo para cambiar la caída de todas las frecuencias a la vez.
+face.spatium.lane_tip = La EQ sobre el sonido de la reverberación. Clic cerca de una banda para elegirla; doble clic para añadir una.
+face.spatium.vault_tip = La caída de cada frecuencia; el techo es donde ha bajado 60 dB. Doble clic para añadir una banda de caída; arrastra el techo para cambiar la caída.
+face.spatium.early_word = refl.

@@ -29,6 +29,8 @@ pub struct Map {
     o: Pos2,
     /// The board's y where the body starts (its window's header above it).
     head: f32,
+    /// The board's body: its width and its height under the header.
+    size: Vec2,
     pub k: f32,
     /// The scale words are made at: `k` in eighths, so a window dragged to any size
     /// rasterises its text a few times, not at every pixel (the text cache keys on it).
@@ -47,6 +49,19 @@ impl Map {
         Map::sized(body, 38.0, vec2(1000.0, 578.0))
     }
 
+    /// A round-51 board drawn on a `w` × `h` window (the frame's 38-point header and
+    /// 24-point footer round its body): Aula's 1100 × 640, Phasis's 1240 × 640, Nitor's
+    /// 1320 × 690.
+    pub fn window_of(body: Rect, w: f32, h: f32) -> Map {
+        Map::sized(body, 38.0, vec2(w, h - 62.0))
+    }
+
+    /// r51:faces3 — an instrument's board drawn on a `w` × `h` window: the instrument
+    /// shell's 28-point header and 24-point footer round its body (Exemplar's 1040 × 680).
+    pub fn instrument(body: Rect, w: f32, h: f32) -> Map {
+        Map::sized(body, 28.0, vec2(w, h - 52.0))
+    }
+
     fn sized(body: Rect, head: f32, size: Vec2) -> Map {
         let k = (body.width() / size.x)
             .min(body.height() / size.y)
@@ -54,6 +69,7 @@ impl Map {
         Map {
             o: body.center() - size * (0.5 * k),
             head,
+            size,
             k,
             tk: ((k * 8.0).round() / 8.0).max(0.375),
         }
@@ -73,7 +89,10 @@ impl Map {
 
     /// The whole board on screen.
     pub fn board(&self) -> Rect {
-        Rect::from_min_max(self.p(0.0, self.head), self.p(1000.0, 616.0))
+        Rect::from_min_max(
+            self.p(0.0, self.head),
+            self.p(self.size.x, self.head + self.size.y),
+        )
     }
 }
 
@@ -117,6 +136,22 @@ impl Words {
     pub fn mono(mut self) -> Words {
         self.role = Role::Value;
         self.face = None;
+        self.mono = true;
+        self
+    }
+
+    /// The mono face of a readout in its medium weight (the boards' mono at 500).
+    pub fn mono_strong(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((Weight::Medium, false));
+        self.mono = true;
+        self
+    }
+
+    /// The mono face of a readout in its semi-bold (the boards' mono at 600).
+    pub fn mono_semibold(mut self) -> Words {
+        self.role = Role::Value;
+        self.face = Some((Weight::SemiBold, false));
         self.mono = true;
         self
     }
@@ -167,8 +202,19 @@ impl Words {
         align: egui::Align,
         src: Src<'_>,
     ) -> Rect {
+        let (t, k, face) = self.set(s, tk, align, src);
+        ktext::paint_face(b, rect, &t, k, face).map_or(Rect::NOTHING, |p| p.rect)
+    }
+
+    /// `src` as the kit sets it: the text, its scale, its face.
+    fn set<'a>(
+        &self,
+        s: &Style,
+        tk: f32,
+        align: egui::Align,
+        src: Src<'a>,
+    ) -> (Text<'a>, f32, Face) {
         let grow = self.size / self.role.size();
-        let k = tk * s.t.text_scale * grow;
         let extra = (self.spacing / self.size - self.role.tracking() / self.role.size()) * 1000.0;
         let face = Face {
             letters: self.face,
@@ -183,7 +229,20 @@ impl Words {
             policy: Policy::Elide(Elide::End),
             color: self.color,
         };
-        ktext::paint_face(b, rect, &t, k, face).map_or(Rect::NOTHING, |p| p.rect)
+        (t, tk * s.t.text_scale * grow, face)
+    }
+
+    /// `src`'s natural width on the board, in points, as [`Words::put`] sets it.
+    pub fn width(&self, b: &Brush, s: &Style, m: &Map, src: Src<'_>) -> f32 {
+        let (t, k, face) = self.set(s, m.tk, egui::Align::Min, src);
+        ktext::measure_face(b.ctx(), &t, k, face).x / m.k
+    }
+
+    /// `src` on the baseline `y` from `x`, as wide as it is; where the next may start.
+    pub fn run(&self, b: &mut Brush, s: &Style, m: &Map, (x, y): (f32, f32), src: Src<'_>) -> f32 {
+        let w = self.width(b, s, m, src);
+        self.put(b, s, m, (x, y), w + 4.0, Align2::LEFT_CENTER, src);
+        x + w
     }
 }
 
@@ -238,6 +297,15 @@ impl Faces {
         unit_view::set_view(self.unit, id);
         Some(id)
     }
+}
+
+/// The board rect `Words::put_in` centres a `size`-point word in so it sits on the board's
+/// baseline `y` from `x`, `w` wide — as `Words::put` places it (its middle 0.36 of its size
+/// over the baseline). For a value a cell paints in a rect of its own (r51 faces5: the
+/// macros' readings of Calor, Gravis and Unda each sat on their own guess of it).
+pub fn on_baseline(m: &Map, (x, y): (f32, f32), w: f32, size: f32) -> Rect {
+    let h = size * 1.7;
+    m.r(x, y - size * 0.36 - h * 0.5, w, h)
 }
 
 /// A child area for a control at `r`, laid out from its top left.
@@ -372,121 +440,6 @@ pub fn readout(
     );
 }
 
-#[cfg(test)]
-mod tests {
-    use super::split;
-
-    #[test]
-    fn readouts_split_at_their_unit() {
-        assert_eq!(split("6.20 Hz"), ("6.20", "Hz"));
-        assert_eq!(split("75%"), ("75", "%"));
-        assert_eq!(split("90\u{b0}"), ("90", "\u{b0}"));
-        assert_eq!(split("+3.3 dB"), ("+3.3", "dB"));
-        assert_eq!(split("1/8T"), ("1/8T", ""));
-        assert_eq!(split("1/8"), ("1/8", ""));
-        assert_eq!(split("\u{2212}12 dB"), ("\u{2212}12", "dB"));
-        assert_eq!(split("Off"), ("Off", ""));
-    }
-}
-
-/// The colours of a Δ key (ADR 0195) on its board: lit in the unit's accent, its words in
-/// the ink that reads on it; dark, a key of the plate.
-#[derive(Copy, Clone, Debug)]
-pub struct DeltaInk {
-    pub acc: Color32,
-    pub on_ink: Color32,
-    pub ground: Color32,
-    pub ink: Color32,
-    pub edge: Color32,
-    pub white: Color32,
-    pub black: Color32,
-}
-
-/// r51 (ADR 0195): the «Δ Listen to difference» key at `r` (board), bound to the unit's
-/// `delta`: a click turns it on and off (one undo step each), right-click learns it, the
-/// hint says what it does. Returns its rect on screen.
-pub fn delta_key(
-    ui: &mut egui::Ui,
-    s: &Style,
-    host: &mut dyn FxHost,
-    m: &Map,
-    r: (f32, f32, f32, f32),
-    ink: &DeltaInk,
-    tip: &'static str,
-) -> Rect {
-    use crate::kit::color::mix;
-    use crate::kit::hint::{self, Caps};
-    use crate::kit::Fill;
-    let rect = m.r(r.0, r.1, r.2, r.3);
-    let spec = host.spec();
-    let on = spec.get("delta") >= 0.5;
-    let name = spec
-        .param("delta")
-        .map_or("", |i| super::frame::tr(i.label_key));
-    let resp = ui.interact(rect, ui.id().with("fx-delta-key"), egui::Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, on, name));
-    let st = State::of(&resp, false).lit(on);
-    let k = m.k;
-    crate::kit::with_brush(ui.painter(), |b| {
-        let (top, bottom) = if on {
-            (mix(ink.acc, ink.white, 0.12), ink.acc)
-        } else if st.hovered {
-            (
-                mix(ink.ground, ink.white, 0.16),
-                mix(ink.ground, ink.black, 0.15),
-            )
-        } else {
-            (
-                mix(ink.ground, ink.white, 0.10),
-                mix(ink.ground, ink.black, 0.25),
-            )
-        };
-        b.rrect(rect, 4.0 * k, Fill::V(top, bottom));
-        b.rrect_stroke(rect, 4.0 * k, 0.8 * k, ink.edge);
-        let c = if on { ink.on_ink } else { ink.ink };
-        let (x, y, h) = (r.0, r.1, r.3);
-        Words::new(17.0, c).strong().put(
-            b,
-            s,
-            m,
-            (x + 15.0, y + h * 0.5),
-            20.0,
-            Align2::CENTER_CENTER,
-            Src::Str("\u{394}"),
-        );
-        let words = Words::new(10.0, c).weight(Weight::Medium);
-        words.put(
-            b,
-            s,
-            m,
-            (x + 28.0, y + h * 0.5 - 6.0),
-            r.2 - 31.0,
-            Align2::LEFT_CENTER,
-            Src::Key("face.delta.a"),
-        );
-        words.put(
-            b,
-            s,
-            m,
-            (x + 28.0, y + h * 0.5 + 6.0),
-            r.2 - 31.0,
-            Align2::LEFT_CENTER,
-            Src::Key("face.delta.b"),
-        );
-        if st.focused {
-            focus_ring(b, rect, 4.0 * k, s);
-        }
-    });
-    let learnt = controls::stepped_offer(ui, s, host, "delta", name, &resp);
-    if resp.clicked() && !learnt {
-        host.set("delta", if on { 0.0 } else { 1.0 }, None);
-    }
-    if resp.hovered() {
-        hint::set_text(ui.ctx(), name, super::frame::tr(tip), Caps::NONE);
-    }
-    rect
-}
-
 /// r51 (ADR 0195): the display's word while Δ is on — «Δ You hear what is taken off» — a
 /// dark tag in its corner, right-aligned at `(right, y)` (board), so a thin sound is
 /// explained where the eye already is.
@@ -523,4 +476,21 @@ pub fn delta_badge(
         Align2::LEFT_CENTER,
         Src::Key(key),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    #[test]
+    fn readouts_split_at_their_unit() {
+        assert_eq!(split("6.20 Hz"), ("6.20", "Hz"));
+        assert_eq!(split("75%"), ("75", "%"));
+        assert_eq!(split("90\u{b0}"), ("90", "\u{b0}"));
+        assert_eq!(split("+3.3 dB"), ("+3.3", "dB"));
+        assert_eq!(split("1/8T"), ("1/8T", ""));
+        assert_eq!(split("1/8"), ("1/8", ""));
+        assert_eq!(split("\u{2212}12 dB"), ("\u{2212}12", "dB"));
+        assert_eq!(split("Off"), ("Off", ""));
+    }
 }

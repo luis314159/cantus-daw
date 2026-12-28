@@ -1,0 +1,20 @@
+# Round 51's Purus face (docs/round51/faces6.md).
+face.purus.new = Drawers
+face.purus.notches = The notches
+face.purus.as = As
+face.purus.heard = heard
+face.purus.width = width {hz} Hz
+face.purus.depth = depth {db} dB
+face.purus.last_six = The last six seconds
+face.purus.loupe1 = Each click rebuilt
+face.purus.loupe2 = from the music around it
+face.purus.before = before
+face.purus.after = after
+face.purus.when_on = when on
+face.purus.early_kept = early kept
+face.purus.would = Off: would take the tail down {db} dB
+face.purus.hum_st = {hz} Hz, {mode}
+face.purus.off = Off
+face.purus.clicks_n = {n} rebuilt in all
+face.purus.decay_set = Decay {s} s, set by hand
+face.purus.hear_short = Hear removed

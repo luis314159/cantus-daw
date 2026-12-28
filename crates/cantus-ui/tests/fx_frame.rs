@@ -174,6 +174,10 @@ fn the_device_header_steps_presets_undoes_bypasses_and_compares() {
 /// The size menu scales the window; the scale is kept for the kind.
 #[test]
 fn the_size_menu_scales_the_window() {
+    // Porta's Classic cards publish their displays' geometry (round 51: the door is its
+    // face with nothing chosen).
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("porta", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Gate);

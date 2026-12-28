@@ -397,9 +397,15 @@ impl Phasis {
         }
         self.clock.advance(n);
         self.blocks = (self.blocks + 1) % (1 << 24);
+        // r51 faces2: the LFO's phase, as the classic sends it (the face's playhead).
+        let cycles = self.lfo.cycles(&self.clock, 0);
+        let (pl, _) = self.lfo.phase_at(cycles);
+        let (pr, _) = self.lfo.phase_at(cycles + f64::from(self.spread.value));
         self.tel[tel::SAMPLE_RATE] = self.sr;
         self.tel[tel::TEMPO] = self.clock.tempo() as f32;
         self.tel[tel::PLAYING] = if self.clock.playing() { 1.0 } else { 0.0 };
+        self.tel[tel::PHASE_L] = pl as f32;
+        self.tel[tel::PHASE_R] = pr as f32;
         self.tel[tel::MOD_L] = ml;
         self.tel[tel::MOD_R] = mr;
         self.tel[tel::IN_PEAK] = peak_db(in_peak);

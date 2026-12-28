@@ -116,7 +116,40 @@ const UNITS: &[(&str, What)] = &[
 
 /// Every mesh vertex of `shapes` inside `rect`, with its colour.
 /// The units whose face with nothing chosen is a composition of their own (round 51).
-const COMPOSED: [&str; 5] = ["tonsor", "impetus", "tremor", "vibrans", "fluctus"];
+const COMPOSED: &[&str] = &[
+    "tonsor",
+    "impetus",
+    "tremor",
+    "vibrans",
+    "fluctus",
+    "anulus",
+    "translatio",
+    "phasis",
+    "speculum",
+    "discrimen",
+    "nitor",
+    "aula",
+    "flexus",
+    "saltus",
+    "gate",
+    "tonus",
+    "culmen",
+    "multiband",
+    "comp",
+    "lamina",
+    "rota",
+    "pulsus",
+    "eq",
+    "deesser",
+    "limiter",
+    "space",
+    "latitudo",
+    "calor",
+    "gravis",
+    "modulus",
+    "unda",
+    "fervor",
+];
 
 fn vertices_in(
     shapes: &[egui::epaint::ClippedShape],
@@ -190,7 +223,18 @@ fn every_units_body_paints_in_its_face_never_with_the_plain_tokens() {
         // hsl(328°, 0.22).)
         if COMPOSED.contains(name) {
             use cantus_ui::views::fx::unit_view::{face, set_view};
-            set_view(name, face::CLASSIC);
+            // Porta's unit is «porta»; its demo is the gate's (Multiplex's the multiband's).
+            let unit = match *name {
+                "gate" => "porta",
+                "multiband" => "multiplex",
+                "comp" => "comprimo",
+                "deesser" => "sibilus",
+                "limiter" => "terminus",
+                "space" => "spatium",
+                "eq" => "aequalis",
+                n => n,
+            };
+            set_view(unit, face::CLASSIC);
         }
         let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
         app.demo_editor(name);

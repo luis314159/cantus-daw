@@ -217,8 +217,13 @@ impl Unit {
             .position(|f| f.key == key)
             .unwrap_or(0);
         let ir = cantus_dsp::aula_gen::factory(index, u.fs);
-        let (_, kernel) =
-            cantus_dsp::aula::prepare(&ir, u.fs, &cantus_dsp::aula_shape::Shape::default(), None);
+        let (_, kernel) = cantus_dsp::aula::prepare_at(
+            &ir,
+            u.fs,
+            &cantus_dsp::aula_shape::Shape::default(),
+            None,
+            cantus_dsp::aula_gen::trim(index),
+        );
         let mut aula = cantus_dsp::aula::Aula::with_kernel(u.fs, std::sync::Arc::new(kernel));
         aula.set(&cantus_dsp::aula::AulaSettings {
             predelay_ms: 0.0,

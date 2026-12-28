@@ -900,3 +900,185 @@ pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
     // Last, so its list drops over the cards below it.
     tools(app, ui, track, spec, tools_r, s);
 }
+
+/// r51:faces — the instrument's own cards and the zone table, as the Edit view lays them
+/// under its zone (amplitude, filter, output; modulation envelope, vibrato, LFO 2, voice; the
+/// selected zone's group; legato and keyswitches; every zone as a row), for the station face's
+/// second screen: their height in `w`.
+pub(super) fn instrument_cards_height(ctx: &egui::Context, s: &Style, w: f32, zones: usize) -> f32 {
+    let gut = parts::GAP * s.k;
+    let row_h = parts::card_for(s, KnobSize::M, 1, 1).y;
+    let rows = |secs: &[Section<'_>]| rows_height(ctx, s, secs, KnobSize::M, w, row_h);
+    rows(&[AMP, FILTER, OUTPUT])
+        + rows(&[MOD_ENV, VIBRATO, LFO2, VOICE])
+        + row_h
+        + rows(&[LEGATO, KEYSWITCH])
+        + map::table_height(s, zones)
+        + 4.0 * gut
+}
+
+/// [`instrument_cards_height`]'s cards drawn from `area`'s top.
+pub(super) fn instrument_cards(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    s: &Style,
+    area: Rect,
+) {
+    let gut = parts::GAP * s.k;
+    let w = area.width();
+    let row_h = parts::card_for(s, KnobSize::M, 1, 1).y;
+    let ctx = ui.ctx().clone();
+    let rows = |secs: &[Section<'_>]| rows_height(&ctx, s, secs, KnobSize::M, w, row_h);
+    let mut y = area.top();
+    let mut take = |h: f32| {
+        let r = Rect::from_min_size(pos2(area.left(), y), vec2(w, h));
+        y += h + gut;
+        r
+    };
+    let a = take(rows(&[AMP, FILTER, OUTPUT]));
+    section_row(
+        app,
+        ui,
+        track,
+        spec,
+        a,
+        s,
+        &[AMP, FILTER, OUTPUT],
+        KnobSize::M,
+        row_h,
+    );
+    let b = take(rows(&[MOD_ENV, VIBRATO, LFO2, VOICE]));
+    section_row(
+        app,
+        ui,
+        track,
+        spec,
+        b,
+        s,
+        &[MOD_ENV, VIBRATO, LFO2, VOICE],
+        KnobSize::M,
+        row_h,
+    );
+    let e = take(row_h);
+    group_card(app, ui, track, spec, e, s, KnobSize::M);
+    let l = take(rows(&[LEGATO, KEYSWITCH]));
+    section_row(
+        app,
+        ui,
+        track,
+        spec,
+        l,
+        s,
+        &[LEGATO, KEYSWITCH],
+        KnobSize::M,
+        row_h,
+    );
+    let zones = model::zones(spec).len();
+    let t = take(map::table_height(s, zones));
+    map::table(app, ui, track, spec, t, s);
+}
+
+/// r51:faces — the import notes as a card in `rect` (the station face's map shows it).
+pub(super) fn notes_card(app: &CantusApp, ui: &mut egui::Ui, rect: Rect, s: &Style) {
+    log_card(app, ui, rect, s);
+}
+
+/// r51:faces — the import notes card's height.
+pub(super) fn notes_height(app: &CantusApp, s: &Style) -> f32 {
+    log_height(app, s)
+}
+
+/// r51:faces — what [`tools`] does with the files: `i` of Import's menu (samples, a folder,
+/// an instrument, a loop to slice), as the station face's Import menu asks.
+pub(super) fn import_pick(app: &mut CantusApp, track: TrackId, i: usize) {
+    match i {
+        0 => {
+            if let Some(files) = rfd::FileDialog::new()
+                .add_filter(t("smp.audio_files"), &["wav", "aif", "aiff", "flac", "ogg"])
+                .pick_files()
+            {
+                drop_files(app, track, &files, 60);
+            }
+        }
+        1 => {
+            if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                drop_files(app, track, &[dir], 60);
+            }
+        }
+        3 => {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter(t("smp.audio_files"), &["wav", "aif", "aiff", "flac", "ogg"])
+                .pick_file()
+            {
+                app.slice_into_track(track, &path, cantus_core::sectio::SliceMode::Markers);
+            }
+        }
+        _ => {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter(
+                    t("smp.instrument_files"),
+                    &["sfz", "dspreset", "sf2", "sf3"],
+                )
+                .pick_file()
+            {
+                open_instrument(app, track, &path);
+            }
+        }
+    }
+}
+
+/// r51:faces — Export SFZ…: the file asked for, written, said on the status line.
+pub(super) fn export_sfz(app: &mut CantusApp, spec: &NativeSpec) {
+    if let Some(path) = rfd::FileDialog::new()
+        .add_filter("SFZ", &["sfz"])
+        .set_file_name("exemplar.sfz")
+        .save_file()
+    {
+        let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let rel = |p: &str| relative(Path::new(p), &base);
+        match std::fs::write(&path, sfz::export(spec, &rel)) {
+            Ok(()) => app.set_status(tf("smp.exported", &[("path", &path.display().to_string())])),
+            Err(e) => app.set_error(e.to_string()),
+        }
+    }
+}
+
+/// r51:faces — a SoundFont waiting for its preset: the list of its presets dropped from
+/// `anchor` (opened the first frame it waits), the chosen one loaded.
+pub(super) fn sf2_chooser(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    anchor: Rect,
+    s: &Style,
+) {
+    let Some((path, sf)) = app.inst.sampler.pending_sf2.take() else {
+        return;
+    };
+    let names: Vec<String> = sf
+        .presets
+        .iter()
+        .take(256)
+        .map(|p| format!("{:03}:{:03} {}", p.bank, p.program, p.name))
+        .collect();
+    let mut labels: Vec<Src<'_>> = names.iter().map(|n| Src::Str(n)).collect();
+    labels.push(Src::Key("smp.sf2_cancel"));
+    let items = parts::radio_items(&labels, None);
+    let id = egui::Id::new(("smp-sf2", track.0));
+    let first = !ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
+    let mut keep = true;
+    if let Some(i) = parts::dropdown(ui, id, anchor, s, &items, first) {
+        keep = false;
+        if i < names.len() {
+            match super::sf2::to_import(&sf, i, &super::sf2_dir(&path)) {
+                Ok(imp) => super::apply_import(app, track, imp),
+                Err(e) => app.set_error(e),
+            }
+        }
+    }
+    if keep {
+        app.inst.sampler.pending_sf2 = Some((path, sf));
+    }
+}

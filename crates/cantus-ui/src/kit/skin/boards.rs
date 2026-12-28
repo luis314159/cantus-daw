@@ -85,6 +85,130 @@ pub use vibrans::*;
 mod fluctus;
 pub use fluctus::*;
 
+// Round 51's second batch (docs/round51/faces2.md).
+#[path = "boards_aula.rs"]
+mod aula;
+pub use aula::*;
+#[path = "boards_anulus.rs"]
+mod anulus;
+pub use anulus::*;
+#[path = "boards_translatio.rs"]
+mod translatio;
+pub use translatio::*;
+#[path = "boards_phasis.rs"]
+mod phasis;
+pub use phasis::*;
+#[path = "boards_delay.rs"]
+mod delay;
+pub use delay::*;
+#[path = "boards_speculum.rs"]
+mod speculum;
+pub use speculum::*;
+#[path = "boards_discrimen.rs"]
+mod discrimen;
+pub use discrimen::*;
+#[path = "boards_nitor.rs"]
+mod nitor;
+pub use nitor::*;
+
+// The third batch (docs/round51/faces3.md).
+#[path = "boards_flexus.rs"]
+mod flexus;
+pub use flexus::*;
+#[path = "boards_saltus.rs"]
+mod saltus;
+pub use saltus::*;
+#[path = "boards_exemplar.rs"]
+mod exemplar;
+pub use exemplar::*;
+#[path = "boards_porta.rs"]
+mod porta;
+pub use porta::*;
+#[path = "boards_tonus.rs"]
+mod tonus;
+pub use tonus::*;
+#[path = "boards_culmen.rs"]
+mod culmen;
+pub use culmen::*;
+
+// The fourth batch (docs/round51/faces4.md).
+#[path = "boards_comprimo.rs"]
+mod comprimo;
+pub use comprimo::*;
+#[path = "boards_multiplex.rs"]
+mod multiplex;
+pub use multiplex::*;
+#[path = "boards_comparatio.rs"]
+mod comparatio;
+pub use comparatio::*;
+#[path = "boards_fides.rs"]
+mod fides;
+pub use fides::*;
+#[path = "boards_fractus.rs"]
+mod fractus;
+pub use fractus::*;
+#[path = "boards_lamina.rs"]
+mod lamina;
+pub use lamina::*;
+#[path = "boards_pulsus.rs"]
+mod pulsus;
+pub use pulsus::*;
+#[path = "boards_rota.rs"]
+mod rota;
+pub use rota::*;
+
+// The fifth batch (docs/round51/faces5.md).
+#[path = "boards_sibilus.rs"]
+mod sibilus;
+pub use sibilus::*;
+#[path = "boards_terminus.rs"]
+mod terminus;
+pub use terminus::*;
+#[path = "boards_spatium.rs"]
+mod spatium;
+pub use spatium::*;
+#[path = "boards_latitudo.rs"]
+mod latitudo;
+pub use latitudo::*;
+#[path = "boards_calor.rs"]
+mod calor;
+pub use calor::*;
+#[path = "boards_gravis.rs"]
+mod gravis;
+pub use gravis::*;
+#[path = "boards_modulus.rs"]
+mod modulus;
+pub use modulus::*;
+#[path = "boards_unda.rs"]
+mod unda;
+pub use unda::*;
+
+// The sixth batch (docs/round51/faces6.md).
+#[path = "boards_cribrum.rs"]
+mod cribrum;
+pub use cribrum::*;
+#[path = "boards_fervor.rs"]
+mod fervor;
+pub use fervor::*;
+#[path = "boards_lapsus.rs"]
+mod lapsus;
+pub use lapsus::*;
+#[path = "boards_lenis.rs"]
+mod lenis;
+pub use lenis::*;
+#[path = "boards_loquax.rs"]
+mod loquax;
+pub use loquax::*;
+#[path = "boards_purus.rs"]
+mod purus;
+pub use purus::*;
+#[path = "boards_aequalis.rs"]
+mod aequalis;
+pub use aequalis::*;
+#[path = "boards_libra.rs"]
+mod libra;
+pub use libra::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

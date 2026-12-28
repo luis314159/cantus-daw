@@ -1,0 +1,21 @@
+# Round 51's Comprimo face (docs/round51/faces4.md).
+face.comprimo.new = Paper and needle
+face.comprimo.curve = {ratio} · knee {knee} dB
+face.comprimo.legend.out = Output
+face.comprimo.legend.in = Input
+face.comprimo.legend.gr = Reduction
+face.comprimo.legend.thr = Threshold
+face.comprimo.in_axis = in →
+face.comprimo.vu_scale = GAIN REDUCTION dB
+face.comprimo.vu_tip = The gain reduction on a backlit VU: the needle rests at 0 and falls left by the decibels taken away, with a VU's rise time. The red tick is the deepest of the last ten seconds; the lamp lights after an over at the output.
+face.comprimo.gr = GR
+face.comprimo.gr_line = now {now} · 10 s avg {avg} · peak {peak} dB
+face.comprimo.crest = Crest
+face.comprimo.crest_line = in → out {inp} → {out} dB
+face.comprimo.lines_tip = What the needle shows, in numbers: the reduction now, its average and its peak over the last ten seconds; and the crest factor (peak over loudness) of the input and of the output.
+face.comprimo.bars_tip = IN, GR and OUT on the chart's dB scale: the bars now, the marks their held peaks. The green mark on OUT is the output's short-term loudness.
+face.comprimo.measured = {db} dB measured
+face.comprimo.compare = compare {db} dB
+face.comprimo.key_eq_empty = Double-click to add a band
+face.comprimo.band_none = Click a band's dot to see its numbers here
+face.comprimo.engine_tip = The style's engine: the five numbers it is. Flip the lever to make them your own — the style becomes Custom and keeps its name as where it came from.

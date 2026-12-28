@@ -461,3 +461,33 @@ fn cpu_per_voice_at_each_quality() {
 /// The reference's window for Calor's: a thousand units (4.8 ms on the owner's machine;
 /// four blocks of eight Good voices take 5.7).
 const CALOR_REFERENCE_UNITS: usize = 1_000;
+
+/// r51:faces5 — the editor is told the newest voice's amplifier stage (the face's dot on its
+/// envelope): idle before a note, the attack at once, the sustain once the decay is done,
+/// the release when the key is let go, idle again when it has rung out.
+#[test]
+fn telemetry_tells_the_newest_voice_s_amplifier_stage() {
+    let mut s = calibrated();
+    s.env[1].attack = 0.01;
+    s.env[1].decay = 0.05;
+    s.env[1].sustain = 0.5;
+    s.env[1].release = 0.05;
+    let mut c = Calor::new(FS);
+    c.set(&s);
+    let (mut l, mut r) = (vec![0.0; 9600], vec![0.0; 9600]);
+    let mut t = [0f32; 64];
+    let mut stage = |c: &mut Calor, n: usize, l: &mut [f32], r: &mut [f32]| {
+        l.iter_mut().for_each(|x| *x = 0.0);
+        r.iter_mut().for_each(|x| *x = 0.0);
+        c.process(&mut l[..n], &mut r[..n]);
+        c.telemetry(&mut t);
+        t[tel::ENV2_STAGE]
+    };
+    assert_eq!(stage(&mut c, 16, &mut l, &mut r), 0.0, "idle before a note");
+    c.note_on(60, 1.0, 1);
+    assert_eq!(stage(&mut c, 16, &mut l, &mut r), 1.0, "the attack");
+    assert_eq!(stage(&mut c, 9600, &mut l, &mut r), 3.0, "the sustain");
+    c.note_off(60, 1, 0.5);
+    assert_eq!(stage(&mut c, 16, &mut l, &mut r), 4.0, "the release");
+    assert_eq!(stage(&mut c, 9600, &mut l, &mut r), 0.0, "rung out");
+}

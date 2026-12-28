@@ -1,0 +1,23 @@
+# Round 51's Spatium face (docs/round51/faces5.md).
+face.spatium.new = The vault
+face.spatium.title = Decay by frequency
+face.spatium.band = Decay band
+face.spatium.post_band = EQ band
+face.spatium.band_empty = Add one with a double-click
+face.spatium.down60 = 60 dB down
+face.spatium.without = without the bands
+face.spatium.slice = each slice, 10 dB
+face.spatium.time = Time
+face.spatium.late = late
+face.spatium.auto = Auto gain
+face.spatium.badge_tip = Turns this band on or off. Right-click to learn it from a controller.
+face.spatium.now_tip = The decay at this band's frequency: without the band, then with it.
+face.spatium.taps_tip = The early reflections as the engine plays them: each tap's time and level, left above and right below, in the window the room gives them.
+face.spatium.balance_tip = How loud the early reflections and the late field arrive, for this distance.
+face.spatium.handle_tip = Drag to move the band in frequency and decay; the wheel changes its width; Alt+click turns it off; Delete removes it.
+face.spatium.early_tip = The early reflections' window: drag sideways to change their size.
+face.spatium.pre_tip = The pre-delay: drag sideways to change it.
+face.spatium.roof_tip = Drag up or down to change the decay of every frequency at once.
+face.spatium.lane_tip = The EQ on the reverb's sound. Click near a band to choose it; double-click to add one.
+face.spatium.vault_tip = Each frequency's decay, the roof where it has fallen 60 dB. Double-click to add a decay band; drag the roof to change the decay.
+face.spatium.early_word = early

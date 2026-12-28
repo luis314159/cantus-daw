@@ -21,7 +21,7 @@
 //! section at its default does not run and holds nothing: switched off, it is emptied.
 
 use crate::dynfx_follow::{sane, Follower, Quiet, Times, SETTLE};
-use crate::dynfx_meter::{Columns, Fold, Hold};
+use crate::dynfx_meter::Hold;
 use crate::dynfx_transient::{Diff, DiffTimes, RunMax};
 use crate::math;
 use crate::modfx_line::{Glide, OnePole};
@@ -212,8 +212,12 @@ impl Section {
     }
 }
 
-/// The telemetry's layout; columns (`dynfx_meter`) of the transient part's peak, the body's
-/// and the mask from index 16.
+/// The face's scope (round 51): the split in fine columns and the onsets heard.
+#[path = "discrimen_scope.rs"]
+pub mod scope;
+
+/// The telemetry's layout; the scope's columns (the parts' and the input's peaks and the
+/// mask, one packed number each) from index 16, its onsets from 12 ([`scope`]).
 pub mod tel {
     pub const SAMPLE_RATE: usize = 0;
     pub const BLOCKS: usize = 1;
@@ -227,6 +231,8 @@ pub mod tel {
     pub const T_GR: usize = 7;
     pub const B_GR: usize = 8;
     pub const LATENCY: usize = 9;
+    /// The input's peak, held about 50 ms, dB (round 51).
+    pub const IN_PEAK: usize = 10;
 }
 
 #[derive(Clone, Debug)]
@@ -246,8 +252,8 @@ pub struct Discrimen {
     g_lp: f32,
     out: Glide,
     // ---- the meter ----
-    holds: [Hold; 6],
-    cols: Columns,
+    holds: [Hold; 7],
+    scope: scope::Scope,
     blocks: u32,
 }
 
@@ -278,8 +284,8 @@ impl Discrimen {
             b: Section::new(10.0, 150.0, sample_rate),
             g_lp: OnePole::coef(TILT_HZ, sample_rate),
             out: Glide::new(1.0, 10.0, sample_rate, SNAP),
-            holds: [Hold::default(); 6],
-            cols: Columns::new([Fold::Max; 3]),
+            holds: [Hold::default(); 7],
+            scope: scope::Scope::new(sample_rate),
             blocks: 0,
         }
     }
@@ -331,8 +337,8 @@ impl Discrimen {
             sec.gr = 0.0;
         }
         self.out.jump(self.out.target);
-        self.holds = [Hold::default(); 6];
-        self.cols.reset();
+        self.holds = [Hold::default(); 7];
+        self.scope.reset();
         self.blocks = 0;
     }
 
@@ -371,13 +377,13 @@ impl Discrimen {
         self.zrun = self
             .zrun
             .saturating_add(frames.min(u32::MAX as usize) as u32);
-        self.cols.skip(frames, [0.0; 3]);
+        self.scope.skip(frames);
     }
 
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32]) {
         let n = l.len().min(r.len());
         let s = self.set;
-        let (mut t_pk, mut b_pk, mut o_pk, mut m_pk) = (0f32, 0f32, 0f32, 0f32);
+        let (mut t_pk, mut b_pk, mut o_pk, mut m_pk, mut i_pk) = (0f32, 0f32, 0f32, 0f32, 0f32);
         self.t.gr = 0.0;
         self.b.gr = 0.0;
         for i in 0..n {
@@ -434,14 +440,16 @@ impl Discrimen {
             b_pk = b_pk.max(bk);
             o_pk = o_pk.max(o[0].abs().max(o[1].abs()));
             m_pk = m_pk.max(m);
-            self.cols.push([tk, bk, m]);
+            i_pk = i_pk.max(level);
+            let ak = a[0].abs().max(a[1].abs());
+            self.scope.push(ad, level, m0, self.look, tk, bk, ak, m);
         }
         self.blocks = (self.blocks + 1) % crate::dynfx_meter::WRAP;
         let window = (0.05 * self.sr) as u32;
         for (h, v) in self
             .holds
             .iter_mut()
-            .zip([t_pk, b_pk, o_pk, m_pk, self.t.gr, self.b.gr])
+            .zip([t_pk, b_pk, o_pk, m_pk, self.t.gr, self.b.gr, i_pk])
         {
             h.push(v, n, window);
         }
@@ -459,7 +467,8 @@ impl Discrimen {
         out[tel::T_GR] = self.holds[4].get();
         out[tel::B_GR] = self.holds[5].get();
         out[tel::LATENCY] = self.look as f32;
-        self.cols.write(out);
+        out[tel::IN_PEAK] = to_db(self.holds[6].get());
+        self.scope.write(out);
     }
 }
 

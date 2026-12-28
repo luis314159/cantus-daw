@@ -15,8 +15,14 @@
 //! the note nearest the time it was playing, and turning it off keeps the time it was
 //! playing in milliseconds — so the old *set once* is *Sync, then Free* and nothing is lost.
 //!
+//! **The tape echo** (round 51, ADR 0190's way): the window is a phosphor tube over an
+//! engraved deck (`delay_tape.rs`, its boards `docs/round51/polish/delay-*.png`).
+//! The cards it wore before stay as *Classic* in the ⋯ menu (`unit_views`:
+//! `{"delay": "classic"}`).
+//!
 //! Nothing here touches the sound: the unit is `cantus_dsp::delay::StereoDelay`.
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -30,13 +36,22 @@ use cantus_core::{EffectId, EffectKind, StripId};
 use egui::{Align2, Rect, Vec2};
 use std::fmt::Write as _;
 
+/// The tape echo, the face of round 51.
+#[path = "delay_tape.rs"]
+pub mod tape;
 #[path = "delay_view.rs"]
 mod view;
+
+/// Its two faces: the tape echo (the default) and the one before it.
+pub const FACES: Faces = Faces {
+    unit: "delay",
+    own: ("tape", "face.delay.new"),
+};
 use cantus_dsp::delay::sync;
 pub use view::{
     bpm_of, demo_feed, demo_setup, dragged_to, echoes, heard_at, held, nearest_note, note_name,
     note_of, note_pill, pass_gain, preview, repeats_heard, settings, span_for, synced_ms, Echo,
-    Heard, Plot, Side, DIV_KEYS, NOTE_KEYS, REF_HZ,
+    Heard, Plot, Side, NOTE_KEYS, REF_HZ,
 };
 
 pub(crate) const KIND: EffectKind = EffectKind::Delay;
@@ -45,7 +60,8 @@ pub(crate) const KIND: EffectKind = EffectKind::Delay;
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
 /// After this long with nothing from the tap, what was heard is forgotten: the repeats stop
-/// glowing (the strip went quiet and rests).
+/// glowing (the strip went quiet and rests). Five of the longest buffers the settings offer
+/// (4096 samples, 93 ms at 44.1 kHz): between two of them nothing has gone quiet.
 const STALE_S: f64 = 0.5;
 
 /// What the editor remembers between frames.
@@ -72,10 +88,27 @@ pub struct State {
     pairs: Vec<(f32, f32)>,
     /// Whether the window moved with the sound last frame (it then asks for the next).
     pub live: bool,
+    /// What the tape echo remembers (round 51).
+    pub tape: tape::Tape,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 type WordsKey = (u32, u64, bool, crate::i18n::Locale, Option<usize>);
 type HeardKey = (u32, u32, u32, bool, crate::i18n::Locale);
+
+impl State {
+    /// This state for `effect`: a new one when it was another's.
+    fn held_by(self, effect: EffectId) -> State {
+        if self.effect == Some(effect) {
+            return self;
+        }
+        State {
+            effect: Some(effect),
+            ..State::default()
+        }
+    }
+}
 
 pub fn framed(
     app: &mut CantusApp,
@@ -83,15 +116,13 @@ pub fn framed(
     strip: StripId,
     effect: EffectId,
 ) -> frame::Out {
-    let mut st = std::mem::take(&mut app.fx.delay);
-    if st.effect != Some(effect) {
-        st = State {
-            effect: Some(effect),
-            ..State::default()
-        };
-    }
+    let mut st = std::mem::take(&mut app.fx.delay).held_by(effect);
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "delay"), &mut st, ui);
+    // The face chosen is the user's for every Delay, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.delay = st;
     out
 }
@@ -114,21 +145,41 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     st.pairs = pairs;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
+    let tel = host.telemetry();
     let mut chrome = std::mem::take(&mut st.chrome);
     let mut glowing = false;
+    let mut moving = false;
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        glowing = body_ui(host, st, ui, s, body);
+        if classic {
+            glowing = body_ui(host, st, ui, s, body);
+        } else {
+            moving = tape::body_ui(host, st, ui, s, body, &tel);
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    // Moving with the sound: only while the tap brings it (ADR 0106 — at rest, no frame).
-    st.live = came && (sounding || glowing);
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
+    // Moving with the sound: only while the tap (Classic) or the unit's telemetry (the tape
+    // echo) brings it (ADR 0106 — at rest, no frame). A frame with nothing from the tap
+    // is no news — a long buffer spans several: what was so stays so until it is stale.
+    st.live = if !classic {
+        moving
+    } else if came {
+        sounding || glowing
+    } else {
+        st.live && st.last_seen.is_some()
+    };
     frame::Out {
         at_rest: !st.live,
         ..out

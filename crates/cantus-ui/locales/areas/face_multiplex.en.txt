@@ -1,0 +1,10 @@
+# Round 51's Multiplex face (docs/round51/faces4.md).
+face.multiplex.new = The curtains
+face.multiplex.curtain = curtain: gain now
+face.multiplex.deepest = deepest, last 2 s
+face.multiplex.range = range
+face.multiplex.own = own gain
+face.multiplex.in = in →
+face.multiplex.solo = Solo
+face.multiplex.mute = Mute
+face.multiplex.remove_tip = Take this band away: its range goes to its neighbour. One undo step brings it back.

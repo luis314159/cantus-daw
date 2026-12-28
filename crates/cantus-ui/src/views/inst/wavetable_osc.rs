@@ -141,7 +141,13 @@ fn import_dialog(app: &mut CantusApp, track: TrackId, o: usize) {
 }
 
 /// Back to a factory table: one undo step that forgets the imported file.
-fn pick_factory(app: &mut CantusApp, track: TrackId, spec: &NativeSpec, o: usize, i: usize) {
+pub(super) fn pick_factory(
+    app: &mut CantusApp,
+    track: TrackId,
+    spec: &NativeSpec,
+    o: usize,
+    i: usize,
+) {
     let mut commands = vec![Command::SetInstrumentValue {
         track,
         key: key(o, "wt"),
@@ -179,7 +185,7 @@ pub fn table_name(spec: &NativeSpec, o: usize) -> String {
 
 /// The table list: the factory tables, then Import…; `Some(i)` when one is chosen (the
 /// last index is Import).
-fn tables_menu(
+pub(super) fn tables_menu(
     ui: &egui::Ui,
     id: egui::Id,
     anchor: Rect,
@@ -210,7 +216,13 @@ fn tables_menu(
 }
 
 /// Act on a table pick: a factory table, or Import….
-fn apply_table_pick(app: &mut CantusApp, track: TrackId, spec: &NativeSpec, o: usize, i: usize) {
+pub(super) fn apply_table_pick(
+    app: &mut CantusApp,
+    track: TrackId,
+    spec: &NativeSpec,
+    o: usize,
+    i: usize,
+) {
     if i >= model::TABLES.len() {
         import_dialog(app, track, o);
     } else {
@@ -219,7 +231,7 @@ fn apply_table_pick(app: &mut CantusApp, track: TrackId, spec: &NativeSpec, o: u
 }
 
 /// The warp slots as the audio sees them (for drawing the flat view).
-fn warps(spec: &NativeSpec, o: usize) -> [WarpSlot; 2] {
+pub(super) fn warps(spec: &NativeSpec, o: usize) -> [WarpSlot; 2] {
     let slot = |k: usize| WarpSlot {
         mode: Warp::from_index(spec.get(&key(o, &format!("warp{k}")))),
         amt: spec.get(&key(o, &format!("warp{k}.amt"))),

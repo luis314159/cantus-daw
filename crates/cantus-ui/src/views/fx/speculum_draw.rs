@@ -440,9 +440,11 @@ fn vector(b: &mut Brush, r: Rect, ink: &Ink, k: f32, v: &View) {
     }
     let dot = (1.4 * k).max(b.px());
     let col = Ink::a(ink.hue, 0.55);
+    // Left alone (side = mid) goes up the left diagonal, under its name (round 51: it
+    // went up the right one).
     for (m, s) in v.analysis.vector_points() {
         let p = pos2(
-            c.x + s.clamp(-1.0, 1.0) * rad,
+            c.x - s.clamp(-1.0, 1.0) * rad,
             c.y - m.clamp(-1.0, 1.0) * rad,
         );
         b.rect(Rect::from_center_size(p, vec2(dot, dot)), Fill::Solid(col));

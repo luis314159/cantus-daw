@@ -378,10 +378,141 @@ fn a_hit_in_the_key_starts_the_cycle_where_it_rises() {
     );
 }
 
-/// r51 (ADR 0196): a retriggered cycle is never at rest (it runs free of the song).
+/// r51 polish (ADR 0196 §4 as amended, ADR 0106): a retriggered cycle runs while it
+/// sounds and parks after a whole cycle of silence — at rest, as a new unit is.
 #[test]
-fn a_retriggered_cycle_is_never_at_rest() {
-    let f = unit(&retrig(Trigger::Notes));
-    assert!(!f.at_rest());
+fn a_retriggered_cycle_rests_after_a_cycle_of_silence() {
+    for trigger in [Trigger::Notes, Trigger::Audio] {
+        let mut f = unit(&retrig(trigger));
+        assert!(f.at_rest(), "{trigger:?}: a new unit waits at its start");
+        // Sounding: it runs, not at rest.
+        let _ = steady(&mut f, 3_000, &[512], None, |f, at, _| {
+            if at == 0 {
+                f.note_on(10);
+            }
+        });
+        assert!(!f.at_rest(), "{trigger:?}: sounding, it runs");
+        // A cycle (one beat at 128 BPM: 22 500 samples) of silence, less a little: still
+        // running; then over the cycle: parked and at rest.
+        let quiet = |f: &mut Fluctus, n: usize| {
+            let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+            f.set_transport(&playing(0));
+            f.process(&mut l, &mut r);
+            assert!(l.iter().chain(&r).all(|v| *v == 0.0));
+        };
+        quiet(&mut f, 22_000);
+        assert!(!f.at_rest(), "{trigger:?}: not yet a whole cycle");
+        quiet(&mut f, 1_000);
+        assert!(f.at_rest(), "{trigger:?}: {:?}", f.rest_blocker());
+        quiet(&mut f, 5_000);
+        assert!(f.at_rest(), "{trigger:?}: silence leaves it at rest");
+    }
     assert!(unit(&FluctusSettings::default()).at_rest());
+}
+
+/// r51 polish: at rest a retriggered unit is as good as new, and skipping its silence is
+/// processing it — to the bit, for notes and for sound that comes back without one.
+#[test]
+fn a_parked_cycle_is_a_new_one_and_skipping_is_silence() {
+    for trigger in [Trigger::Notes, Trigger::Audio] {
+        let s = retrig(trigger);
+        let mut a = unit(&s);
+        let history = noise(9_000, 7);
+        let (mut l, mut r) = (history.clone(), history.clone());
+        a.note_on(300);
+        a.process(&mut l, &mut r);
+        let (mut l, mut r) = (vec![0.0f32; 30_000], vec![0.0f32; 30_000]);
+        a.process(&mut l, &mut r);
+        assert!(a.at_rest(), "{trigger:?}: {:?}", a.rest_blocker());
+        let mut d = a.clone();
+        d.skip(4_321);
+        let (mut l, mut r) = (vec![0.0f32; 4_321], vec![0.0f32; 4_321]);
+        a.process(&mut l, &mut r);
+        let mut c = unit(&s);
+        c.skip(43_321);
+        let back = noise(20_000, 11);
+        let render = |f: &mut Fluctus| {
+            let (mut l, mut r) = (back.clone(), back.clone());
+            let mut at = 0;
+            while at < l.len() {
+                let b = 333.min(l.len() - at);
+                if (at..at + b).contains(&6_000) {
+                    f.note_on(6_000 - at);
+                }
+                f.process(&mut l[at..at + b], &mut r[at..at + b]);
+                at += b;
+            }
+            l
+        };
+        let out = render(&mut a);
+        assert!(same(&out, &render(&mut d)), "{trigger:?}: skipped");
+        assert!(same(&out, &render(&mut c)), "{trigger:?}: new");
+    }
+}
+
+/// r51 polish: a gap shorter than a cycle parks nothing — the cycle runs on through it
+/// as it always did (the level after the gap is the curve's where the cycle has run to).
+#[test]
+fn a_short_gap_keeps_the_cycle_running() {
+    let n = 30_000;
+    let render = |gap: bool| {
+        let mut f = unit(&retrig(Trigger::Notes));
+        let (mut l, mut r) = (vec![1.0f32; n], vec![1.0f32; n]);
+        if gap {
+            l[2_000..12_000].fill(0.0);
+            r[2_000..12_000].fill(0.0);
+        }
+        f.note_on(0);
+        f.process(&mut l, &mut r);
+        l
+    };
+    let (open, gapped) = (render(false), render(true));
+    assert!(same(&open[12_000..], &gapped[12_000..]));
+    assert!(gapped[2_000..12_000].iter().all(|v| *v == 0.0));
+}
+
+/// r51 polish: more notes in one block than the old list held (32) each start the cycle
+/// on its own sample, whatever the blocks — nothing dropped, nothing allocated (a bit per
+/// sample); a chord's notes on one sample are one start; a note past the block plays on
+/// its last bit and panics nothing.
+#[test]
+fn any_number_of_notes_in_a_block_start_the_cycle() {
+    let n = 8_192;
+    // 100 notes, 40 to 80 samples apart, three on each sample (a chord).
+    let mut notes = Vec::new();
+    let mut t = 37usize;
+    for i in 0..100 {
+        notes.push(t);
+        t += 40 + (i * 13) % 41;
+    }
+    let render = |sizes: &[usize]| {
+        steady(
+            &mut unit(&retrig(Trigger::Notes)),
+            n,
+            sizes,
+            None,
+            |f, at, b| {
+                for &t in &notes {
+                    if t >= at && t < at + b {
+                        for _ in 0..3 {
+                            f.note_on(t - at);
+                        }
+                    }
+                }
+            },
+        )
+    };
+    let a = render(&[8_192]);
+    for &t in &notes {
+        assert_eq!(a[t], 0.0, "the note at {t} starts the cycle");
+        assert!(a[t - 1] > 0.0, "and not before it");
+    }
+    for sizes in [&[1usize, 7, 333][..], &[512], &[4096]] {
+        assert!(same(&render(sizes), &a), "{sizes:?}");
+    }
+    let mut f = unit(&retrig(Trigger::Notes));
+    f.note_on(MAX_FRAMES * 3);
+    let (mut l, mut r) = (vec![1.0f32; 64], vec![1.0f32; 64]);
+    f.process(&mut l, &mut r);
+    assert!(l.iter().all(|v| v.is_finite()));
 }

@@ -40,7 +40,7 @@ mod voice;
 #[path = "unda_tests.rs"]
 mod tests;
 
-pub use synth::{Meter, Unda, MAX_VOICES};
+pub use synth::{Meter, Unda, MAX_VOICES, METER_KEYS};
 pub use table::Table;
 
 use crate::modmatrix::ModMatrix;

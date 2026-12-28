@@ -141,6 +141,12 @@ pub struct InstEditors {
     pub organ: organ::State,
     pub chorda: chorda::State,
     pub dancer: dancer::State, // r35:dancer
+    /// r51:faces4 — what Fides's plan face keeps between frames.
+    pub fides: fides::plan::Face,
+    /// r51:faces4 — what Lamina's tine face keeps between frames.
+    pub lamina: epiano::tine::Face,
+    /// r51:faces5 — what Gravis's bass face keeps between frames.
+    pub gravis: bass::amp::Face,
     /// r40:integration — Tympanum's scenes (ADR 0126) by track and place: 0 the Kit view's
     /// picture, 1 the Mixer view's band. Each keeps its own build, so a frame at rest
     /// rebuilds nothing.

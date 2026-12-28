@@ -25,6 +25,9 @@
 mod keys;
 #[path = "epiano_pickup.rs"]
 mod pickup;
+/// r51:faces4 — the tine and its pickup, Lamina's face of its own (ADR 0190).
+#[path = "epiano_tine.rs"]
+pub mod tine;
 
 use super::face;
 use super::organ::parts::{self, cells, paint_card, switch, tail_rect, Card, Rows};
@@ -639,8 +642,8 @@ pub fn demo_feed(app: &mut CantusApp) {
     t[tel::KEY] = 60.0;
     t[tel::VELOCITY] = 0.9;
     t[tel::X] = 0.7;
-    t[tel::SWING_LO] = -1.5;
-    t[tel::SWING_HI] = 1.7;
+    t[tel::SWING_LO] = -1.6;
+    t[tel::SWING_HI] = 1.6;
     t[tel::PEDAL] = 0.38;
     t[tel::ENGAGEMENT] = engagement(0.38, 0.35);
     t[tel::TREM] = 0.3;

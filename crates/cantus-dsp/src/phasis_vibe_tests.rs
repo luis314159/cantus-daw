@@ -178,3 +178,34 @@ fn the_vibe_at_mix_zero_is_a_null() {
     p.process(&mut l, &mut r);
     assert!(l.iter().zip(&x).all(|(a, b)| a.to_bits() == b.to_bits()));
 }
+
+/// r51 faces2: the lamp vibe sends the LFO's phase as the classic does (the face's
+/// playhead), left and right, the same numbers for the same LFO.
+#[test]
+fn the_vibe_sends_the_lfos_phase_as_the_classic_does() {
+    let mut v = vibe(0.3, 0.5);
+    v.spread = 0.25;
+    let mut c = v;
+    c.style = PhasisStyle::Classic;
+    let (mut pv, mut pc) = (fresh(&v), fresh(&c));
+    let x = noise(480);
+    let (mut tv, mut tc) = ([0.0f32; 64], [0.0f32; 64]);
+    for block in 1..=100usize {
+        let (mut l, mut r) = (x.clone(), x.clone());
+        pv.process(&mut l, &mut r);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        pc.process(&mut l, &mut r);
+        pv.telemetry(&mut tv);
+        pc.telemetry(&mut tc);
+        assert_eq!(tv[tel::PHASE_L].to_bits(), tc[tel::PHASE_L].to_bits());
+        assert_eq!(tv[tel::PHASE_R].to_bits(), tc[tel::PHASE_R].to_bits());
+        let want = (0.3 * (block * 480) as f64 / f64::from(SR)).fract();
+        assert!(
+            (f64::from(tv[tel::PHASE_L]) - want).abs() < 1e-4,
+            "block {block}: {} for {want}",
+            tv[tel::PHASE_L]
+        );
+        let right = (want + 0.25).fract();
+        assert!((f64::from(tv[tel::PHASE_R]) - right).abs() < 1e-4);
+    }
+}

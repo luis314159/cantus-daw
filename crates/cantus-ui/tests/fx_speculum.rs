@@ -7,13 +7,23 @@ use cantus_ui::views::fx::speculum;
 use cantus_ui::CantusApp;
 use support::*;
 
+/// The app with Speculum on the first track and its editor open — in its *Classic* face,
+/// the tabs and cards this file was written for (round 51: the meter bridge is the face
+/// with nothing chosen; `speculum_face_e2e` holds it).
 fn with_speculum() -> (CantusApp, StripId, EffectId) {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Analyzer);
     let fx = a.project().strip(s0).unwrap().effects[0].id;
     a.open_effect_editor(s0, fx);
     (a, s0, fx)
+}
+
+/// Classic on this thread.
+fn classic() {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("speculum", face::CLASSIC);
 }
 
 fn frame(a: &mut CantusApp, ctx: &egui::Context, events: Vec<egui::Event>) {

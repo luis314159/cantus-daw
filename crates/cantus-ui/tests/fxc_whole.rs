@@ -47,6 +47,18 @@ fn probe_window(app: &mut CantusApp, kind: EffectKind, k: f32, dark: bool) -> Ve
 }
 
 fn open(unit: &'static str, kind: EffectKind, kv: &[(&str, f32)]) -> CantusApp {
+    // Comparatio's console of before (round 51: «La diferencia» is its face with nothing
+    // chosen; its own tests are `comparatio_face_e2e.rs` and `faces_words_fit.rs`).
+    cantus_ui::views::fx::unit_view::set_view(
+        "comparatio",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Purus's bench and cards of before (round 51: «Cajones» is its face with nothing
+    // chosen; its own tests are `purus_face_e2e.rs` and `faces_words_fit.rs`).
+    cantus_ui::views::fx::unit_view::set_view(
+        "purus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor(unit);
     let (strip, effect, _) = app.fx.open.expect("the unit is open");

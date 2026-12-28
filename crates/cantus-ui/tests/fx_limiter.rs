@@ -9,13 +9,23 @@ use cantus_ui::views::fx::limiter::{profile_of, verdict, State, View, PROFILES};
 use cantus_ui::CantusApp;
 use support::*;
 
+/// The app with Terminus on the first track and its editor open — in its *Classic* face, the
+/// cards this file was written for (round 51: the unit's own face is the one with nothing
+/// chosen; `terminus_face_e2e` holds it).
 fn with_limiter() -> (CantusApp, StripId, EffectId) {
+    classic();
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Limiter);
     let fx = a.project().strip(s0).unwrap().effects[0].id;
     a.open_effect_editor(s0, fx);
     (a, s0, fx)
+}
+
+/// Terminus wears its *Classic* face in this file.
+fn classic() {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("terminus", face::CLASSIC);
 }
 
 fn spec(a: &CantusApp, s: StripId) -> EffectSpec {
@@ -399,6 +409,7 @@ fn the_factory_presets_are_valid() {
 fn the_demo_paints_labels_and_loudness_in_both_themes() {
     let _theme_turn = theme_turn();
     for dark in [false, true] {
+        classic();
         let mut a = app(cantus_ui::welcome_project());
         let theme = if dark {
             cantus_ui::theme::ink_and_gold()

@@ -9,7 +9,13 @@
 //! thrown, its dot travelling up the curve as it spins up. The speed switch — Stop, Slow,
 //! Fast — is lit along the display's top. Under it the horn's and the drum's speeds, the
 //! ramp and the notes that throw the switch, the microphones, the cabinet and the mix.
+//!
+//! Since round 51 the window is **«Media luna»** (`rota_moon.rs`, `rota_glass.rs`, ADR
+//! 0190's way): the organist's half-moon switch over two rev counters, the cabinet from
+//! above, the ramps and one deck. The display it wore before stays as *Classic* in the ⋯
+//! menu (`unit_views`: `{"rota": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -25,6 +31,18 @@ use egui::Rect;
 pub mod art;
 #[path = "rota_display.rs"]
 mod display;
+/// Its three glasses.
+#[path = "rota_glass.rs"]
+pub mod glass;
+/// The half-moon face, the default since round 51.
+#[path = "rota_moon.rs"]
+pub mod moon;
+
+/// Its two faces: the half-moon (the default) and the display before it.
+pub const FACES: Faces = Faces {
+    unit: "rota",
+    own: ("moon", "face.rota.new"),
+};
 
 const KIND: EffectKind = EffectKind::Rotary;
 
@@ -40,8 +58,13 @@ pub struct State {
     pub chrome: frame::Chrome,
     chips: frame::ChipText,
     view: display::View,
-    /// Where the display was drawn last frame (tests point at it).
+    /// Where the display was drawn last frame (tests point at it): Classic's display, or
+    /// the half-moon's glass from above.
     pub display: Option<Rect>,
+    /// What the half-moon face remembers (round 51).
+    pub moon: moon::Face,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen: Option<&'static str>,
 }
 
 /// Rota's editor in Cantus's own window: the host is the project.
@@ -60,6 +83,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "rota"), &mut st, ui);
+    // The face chosen is the user's for every Rota, kept in the settings.
+    if let Some(id) = st.chosen.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.rota = st;
     out
 }
@@ -71,19 +98,35 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            moon::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.chosen = Some(id);
+    }
+    // The half-moon moves only while the rotors turn in the engine (or a microphone is
+    // held): stopped, it rests and asks for no frame (ADR 0106, 0115). Classic draws as it
+    // always has.
+    frame::Out {
+        at_rest: !classic && !st.moon.live(),
+        ..out
+    }
 }
 
 /// The display over a row of cards.
@@ -269,13 +312,14 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
 pub const DEMO: &[(&str, f32)] = &[("mix", 1.0), ("out", 3.6)];
 
 /// What a playing engine would feed the editor, for screenshots with no engine: the real
-/// unit at the editor's settings, its switch thrown from slow to the setting's speed 0.9 s
-/// ago (the horn nearly there, the drum on its way), its telemetry as the engine sends it.
+/// unit at the editor's settings, its switch thrown 1.5 s ago from the other speed (Fast,
+/// for a setting of Slow or the brake) to the setting's (the board's moment: the horn
+/// nearly there, the drum on its way), its telemetry as the engine sends it.
 pub fn demo_feed(app: &mut CantusApp) {
     let Some(spec) = super::modfx::open_spec(app) else {
         return;
     };
-    let tel = demo_telemetry(&spec, 0.9);
+    let tel = demo_telemetry(&spec, 1.5);
     app.fx.injected = Some(tel);
     if let Some((_, effect, _)) = app.fx.open {
         if app.fx.rota.effect != Some(effect) {
@@ -285,20 +329,22 @@ pub fn demo_feed(app: &mut CantusApp) {
             };
         }
         app.fx.rota.view.seed(&display::Reading::of(&tel), &spec);
+        app.fx.rota.moon.seed(&display::Reading::of(&tel));
     }
 }
 
-/// The telemetry of Rota at `spec`, two seconds at slow and then `since` seconds at the
-/// spec's speed, a held organ chord playing through it.
+/// The telemetry of Rota at `spec`, twenty seconds at the other speed (Fast, for a setting
+/// of Slow or the brake; Slow for Fast) — both rotors settled there — and then `since`
+/// seconds at the spec's speed, a held organ chord playing through it.
 pub fn demo_telemetry(spec: &EffectSpec, since: f32) -> [f32; 64] {
     use cantus_engine::FxUnit as _;
     let sr = 48_000.0f32;
     let mut u = cantus_engine::fx::rota::Unit::new(sr);
-    let mut slow = spec.clone();
-    slow.set("speed", 1.0);
-    u.configure(&slow);
+    let mut other = spec.clone();
+    other.set("speed", if spec.get("speed") >= 1.5 { 1.0 } else { 2.0 });
+    u.configure(&other);
     let n = 480;
-    let blocks_slow = (2.0 * sr) as usize / n;
+    let blocks_slow = (20.0 * sr) as usize / n;
     let blocks = blocks_slow + (since * sr) as usize / n;
     for blk in 0..blocks {
         if blk == blocks_slow {
@@ -325,6 +371,12 @@ fn rpm_pill(v: f32, b: &mut String) {
     let _ = write!(b, "{v:.0} rpm");
 }
 
+/// The ramps' scale: "1.00 ×".
+fn ramp_pill(v: f32, b: &mut String) {
+    use std::fmt::Write as _;
+    let _ = write!(b, "{v:.2} \u{d7}");
+}
+
 /// The microphones' angle, whole: "120°".
 fn deg_pill(v: f32, b: &mut String) {
     use std::fmt::Write as _;
@@ -338,13 +390,24 @@ fn cm_pill(v: f32, b: &mut String) {
 }
 
 impl State {
-    /// Where the switch's three places (stop, slow, fast) were drawn last frame.
+    /// Where the switch's three places (stop, slow, fast) were drawn last frame, on the
+    /// face shown.
     pub fn speed_rects(&self) -> [Rect; 3] {
-        self.view.speeds
+        if FACES.classic() {
+            self.view.speeds
+        } else {
+            self.moon.hits.moon
+        }
     }
 
-    /// Where the two microphones were drawn last frame in the view from above.
+    /// Where the two microphones were drawn last frame in the view from above (left,
+    /// right), on the face shown.
     pub fn mics(&self) -> [egui::Pos2; 2] {
-        self.view.mics
+        if FACES.classic() {
+            self.view.mics
+        } else {
+            let [right, left] = self.moon.hits.mics;
+            [left, right]
+        }
     }
 }

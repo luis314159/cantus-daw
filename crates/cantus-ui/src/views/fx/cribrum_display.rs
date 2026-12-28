@@ -22,7 +22,7 @@ use cantus_dsp::SpectrumAnalyser;
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Sense};
 
 /// The spectrum's columns.
-const BINS: usize = 72;
+pub(super) const BINS: usize = 72;
 /// The response's scale, dB.
 const TOP_DB: f32 = 24.0;
 const BOT_DB: f32 = -36.0;
@@ -47,10 +47,10 @@ struct Drag {
 /// The display's own memory: the analyser and the columns it last measured.
 pub struct View {
     analyser: Option<SpectrumAnalyser>,
-    analysed: Option<(usize, u64)>,
+    pub(super) analysed: Option<(usize, u64)>,
     scratch: Vec<f32>,
-    spec_in: [f32; BINS],
-    spec_out: [f32; BINS],
+    pub(super) spec_in: [f32; BINS],
+    pub(super) spec_out: [f32; BINS],
     drag: Option<Drag>,
 }
 
@@ -102,6 +102,13 @@ fn bin_hz(i: usize) -> f32 {
     LO * (HI / LO).powf((i as f32 + 0.5) / BINS as f32)
 }
 
+/// The spectrum's bins as drawn: (frequency, input, output), dB, low to high.
+pub(super) fn bins(v: &View) -> Vec<(f32, f32, f32)> {
+    (0..BINS)
+        .map(|i| (bin_hz(i), v.spec_in[i], v.spec_out[i]))
+        .collect()
+}
+
 /// A filter's settings as a voice at a cutoff, resonance and vowel.
 fn voice(p: &FilterParams, cut: f32, res: f32, vowel: f32) -> Voice {
     Voice {
@@ -117,7 +124,7 @@ fn voice(p: &FilterParams, cut: f32, res: f32, vowel: f32) -> Voice {
 
 /// The two voices as the display draws them now: moved (from the telemetry) while the
 /// unit plays, as set otherwise.
-fn voices(cs: &CribrumSettings, tel: &[f32; 64], live: bool) -> [Voice; 2] {
+pub(super) fn voices(cs: &CribrumSettings, tel: &[f32; 64], live: bool) -> [Voice; 2] {
     if live {
         [
             voice(&cs.a, tel[t::CUT_A_L], tel[t::RES_A], tel[t::VOWEL_A]),
@@ -132,7 +139,7 @@ fn voices(cs: &CribrumSettings, tel: &[f32; 64], live: bool) -> [Voice; 2] {
 }
 
 /// The reach of filter `f`'s movement, octaves below and above its cutoff.
-fn reach(cs: &CribrumSettings, f: usize) -> (f32, f32) {
+pub(super) fn reach(cs: &CribrumSettings, f: usize) -> (f32, f32) {
     let (mut lo, mut hi) = (0.0f32, 0.0f32);
     let l = cs.lfo_depth.cut.abs();
     lo -= l;
@@ -202,7 +209,11 @@ pub fn card(
 
 /// The spectrum of what the analyser tap brought: the input (first of each pair) and the
 /// output, falling slowly. Only when the tap brought something new.
-fn update_spectrum(v: &mut View, pairs: &std::collections::VecDeque<(f32, f32)>, sr: f32) {
+pub(super) fn update_spectrum(
+    v: &mut View,
+    pairs: &std::collections::VecDeque<(f32, f32)>,
+    sr: f32,
+) {
     let a = v
         .analyser
         .get_or_insert_with(|| SpectrumAnalyser::new(4096));

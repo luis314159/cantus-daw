@@ -61,12 +61,22 @@ const SANS: &str = "cantus-sans";
 const SANS_STRONG: &str = "cantus-sans-strong";
 const MONO: &str = "cantus-mono";
 const MONO_STRONG: &str = "cantus-mono-strong";
+/// IBM Plex Mono SemiBold (round 51): the boards' mono at 600, a unit's readout set in
+/// [`Weight::SemiBold`](crate::kit::skin::Weight::SemiBold). Medium stays the 500.
+const MONO_SEMIBOLD: &str = "cantus-mono-semibold";
+/// IBM Plex Sans SemiBold Italic (round 51): the units' lettering's one italic of the sans,
+/// for a word set apart as the kit sets an edited preset's name (Comprimo's edited style).
+const SANS_STRONG_ITALIC: &str = "cantus-sans-strong-italic";
 /// The music font: Bravura (SMuFL, SIL OFL 1.1), the score's (ADR 0075).
 const MUSIC: &str = "cantus-music";
 
 static PLEX_SANS: &[u8] = include_bytes!("../assets/fonts/IBMPlexSans-Regular.ttf");
 static PLEX_SANS_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/IBMPlexSans-SemiBold.ttf");
 static PLEX_COND_ITALIC: &[u8] = include_bytes!("../assets/fonts/IBMPlexSansCondensed-Italic.ttf");
+/// As IBM publishes it (IBM Plex 6.4.0, Plex Sans 3.005), unmodified: "Plex" is a Reserved
+/// Font Name, so a subset — a Modified Version under the OFL — could not keep the name.
+static PLEX_SANS_SEMIBOLD_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/IBMPlexSans-SemiBoldItalic.ttf");
 
 /// The family the score's music glyphs are drawn in.
 pub fn family_music() -> FontFamily {
@@ -127,6 +137,12 @@ pub fn family_mono_light() -> FontFamily {
     static F: OnceLock<FontFamily> = OnceLock::new();
     F.get_or_init(|| FontFamily::Name("mono-light".into()))
         .clone()
+}
+
+/// The [`FontFamily`] of IBM Plex Sans SemiBold Italic (round 51): what a unit's lettering
+/// in [`Weight::SemiBoldItalic`](crate::kit::skin::Weight::SemiBoldItalic) is set in.
+pub fn family_sans_strong_italic() -> FontFamily {
+    FontFamily::Name(role::PLEX_SANS_STRONG_ITALIC.into())
 }
 
 /// Named [`FontFamily`] for medium mono — numeric readouts that must carry weight.
@@ -267,6 +283,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
     };
     add(SANS, PLEX_SANS);
     add(SANS_STRONG, PLEX_SANS_SEMIBOLD);
+    add(SANS_STRONG_ITALIC, PLEX_SANS_SEMIBOLD_ITALIC);
     add(
         MONO,
         include_bytes!("../assets/fonts/IBMPlexMono-Regular.ttf"),
@@ -274,6 +291,13 @@ pub fn font_definitions() -> egui::FontDefinitions {
     add(
         MONO_STRONG,
         include_bytes!("../assets/fonts/IBMPlexMono-Medium.ttf"),
+    );
+    // As IBM publishes it, unmodified ("Plex" is a Reserved Font Name): IBM/plex at commit
+    // 73100777cf169aeaf7a71a2648dbc936d1defbaf, packages/plex-mono/fonts/complete/ttf,
+    // Version 2.005 — the build of the Medium beside it. sha256 f04d7c48…0c96a172.
+    add(
+        MONO_SEMIBOLD,
+        include_bytes!("../assets/fonts/IBMPlexMono-SemiBold.ttf"),
     );
     add(
         "mono-light",
@@ -318,7 +342,10 @@ pub fn font_definitions() -> egui::FontDefinitions {
     for (name, key) in [
         (role::PLEX_SANS, SANS),
         (role::PLEX_SANS_STRONG, SANS_STRONG),
+        (role::PLEX_SANS_STRONG_ITALIC, SANS_STRONG_ITALIC),
         (role::PLEX_MONO, MONO),
+        (role::PLEX_MONO_STRONG, MONO_STRONG),
+        (role::PLEX_MONO_SEMIBOLD, MONO_SEMIBOLD),
         (role::PLEX_COND, role::COND),
         (role::PLEX_COND_MEDIUM, role::COND_MEDIUM),
         (role::PLEX_COND_SEMIBOLD, role::COND_SEMIBOLD),
@@ -454,7 +481,14 @@ pub mod role {
     /// Families that are IBM Plex whatever the theme's face: the units' lettering.
     pub(super) const PLEX_SANS: &str = "plex:sans";
     pub(super) const PLEX_SANS_STRONG: &str = "plex:sans-strong";
+    /// IBM Plex Sans SemiBold Italic: [`Weight::SemiBoldItalic`] in a unit's lettering.
+    pub(super) const PLEX_SANS_STRONG_ITALIC: &str = "plex:sans-strong-italic";
     pub(super) const PLEX_MONO: &str = "plex:mono";
+    /// The plain mono's medium weight (IBM Plex Mono Medium): a unit's readout set strong
+    /// (round 51's faces: the boards' mono at 500).
+    pub(super) const PLEX_MONO_STRONG: &str = "plex:mono-strong";
+    /// The plain mono's semi-bold (IBM Plex Mono SemiBold): the boards' mono at 600.
+    pub(super) const PLEX_MONO_SEMIBOLD: &str = "plex:mono-semibold";
     pub(super) const PLEX_COND: &str = "plex:cond";
     pub(super) const PLEX_COND_MEDIUM: &str = "plex:cond-medium";
     pub(super) const PLEX_COND_SEMIBOLD: &str = "plex:cond-semibold";
@@ -561,10 +595,12 @@ pub mod role {
         /// The font of a role in a unit's own lettering (round 32, ADR 0074): its size, in
         /// the face `weight` and `condensed` name — IBM Plex Sans Condensed Regular, Medium
         /// or SemiBold, or IBM Plex Sans (whose Medium is set in its SemiBold, the bundled
-        /// face nearest to it).
+        /// face nearest to it). [`Weight::SemiBoldItalic`] is IBM Plex Sans SemiBold Italic,
+        /// condensed or not (the condensed family bundles no semi-bold italic).
         pub fn lettered(self, weight: Weight, condensed: bool, k: f32) -> FontId {
             let name = |n: &str| FontFamily::Name(n.into());
             let family = match (condensed, weight) {
+                (_, Weight::SemiBoldItalic) => name(PLEX_SANS_STRONG_ITALIC),
                 (true, Weight::Regular) => name(PLEX_COND),
                 (true, Weight::Medium) => name(PLEX_COND_MEDIUM),
                 (true, Weight::SemiBold) => name(PLEX_COND_SEMIBOLD),
@@ -578,6 +614,17 @@ pub mod role {
         /// lettering asks for `mono_values`).
         pub fn mono_plain(self, k: f32) -> FontId {
             FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO.into()))
+        }
+
+        /// [`Self::mono_plain`] in its medium weight, whatever the theme's face.
+        pub fn mono_strong(self, k: f32) -> FontId {
+            FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO_STRONG.into()))
+        }
+
+        /// [`Self::mono_plain`] in its semi-bold, whatever the theme's face (the boards'
+        /// mono at 600).
+        pub fn mono_semibold(self, k: f32) -> FontId {
+            FontId::new(self.size() * k, FontFamily::Name(PLEX_MONO_SEMIBOLD.into()))
         }
 
         /// Extra space between letters, in points at 100 %: for roles set in caps, and

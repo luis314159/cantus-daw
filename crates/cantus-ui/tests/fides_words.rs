@@ -120,16 +120,18 @@ fn the_presets_macro_names_are_said_in_the_window_s_language() {
         let mut r = Rig::new(look);
         show(&mut r, Case::Play(3));
         let painted: Vec<String> = r.frame(None).into_iter().map(|t| t.text).collect();
+        // In capitals on the classic face, as the board sets them on the plan (round 51:
+        // «Hardness»): the word, in either lettering.
         for word in said {
             assert!(
-                painted.iter().any(|t| t == word),
+                painted.iter().any(|t| t.to_uppercase() == word),
                 "{locale:?}: the macro {word} is not painted ({painted:?})"
             );
         }
         assert!(
             !painted
                 .iter()
-                .any(|t| t == not || t.starts_with("FIDES.MACRO")),
+                .any(|t| t.to_uppercase() == not || t.to_uppercase().starts_with("FIDES.MACRO")),
             "{locale:?}: a macro named in the other language or by its key"
         );
     }

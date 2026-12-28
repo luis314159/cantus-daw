@@ -1,0 +1,20 @@
+# Round 51's Sibilus face (docs/round51/faces5.md).
+face.sibilus.new = The s-window
+face.sibilus.band = Band
+face.sibilus.cut = Cut
+face.sibilus.input = input
+face.sibilus.output = output
+face.sibilus.taken = taken
+face.sibilus.hears = what the detector hears
+face.sibilus.peaked = where the s’s peaked
+face.sibilus.signal = signal
+face.sibilus.lane_cut = cut
+face.sibilus.level = band level
+face.sibilus.threshold = threshold
+face.sibilus.sibilance = sibilance
+face.sibilus.turned_down = What is turned down
+face.sibilus.hear = Hear
+face.sibilus.learning = Click to set · {n} heard
+face.sibilus.bridge_tip = The band’s level now against the threshold (the gold mark), and the cut now against the Range (the pale mark), each on its own scale
+face.sibilus.glass_tip = The spectrum of the last “s”: the lit window is what the detector hears, the hatch what was taken. Drag a grip, or the window’s middle to move both; a double-click resets the band
+face.sibilus.edge_tip = Where the band the detector hears starts or ends. Drag, scroll or double-click to type

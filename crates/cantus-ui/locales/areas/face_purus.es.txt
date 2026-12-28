@@ -1,0 +1,20 @@
+# Round 51's Purus face (docs/round51/faces6.md).
+face.purus.new = Cajones
+face.purus.notches = Las muescas
+face.purus.as = Lo
+face.purus.heard = oído
+face.purus.width = anchura {hz} Hz
+face.purus.depth = profundidad {db} dB
+face.purus.last_six = Los últimos seis segundos
+face.purus.loupe1 = Cada clic rehecho
+face.purus.loupe2 = con la música vecina
+face.purus.before = antes
+face.purus.after = después
+face.purus.when_on = al encender
+face.purus.early_kept = tempranas
+face.purus.would = Apagado: bajaría la cola {db} dB
+face.purus.hum_st = {hz} Hz, {mode}
+face.purus.off = Apagado
+face.purus.clicks_n = {n} rehechos en total
+face.purus.decay_set = Caída {s} s, a mano
+face.purus.hear_short = Oír lo quitado

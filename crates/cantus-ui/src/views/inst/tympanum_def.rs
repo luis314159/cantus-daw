@@ -11,7 +11,8 @@
 
 use cantus_core::inst::tympanum::{KitRef, MicPattern, RoomChoice};
 use cantus_core::inst::tympanum_kit::{
-    is_recorded, modelled_kit, recorded, KitDef, MicDef, PieceDef, PieceKind, Place,
+    is_recorded, measured_set, modelled_kit, piece_measured, recorded, KitDef, MicDef, PieceDef,
+    PieceKind, Place,
 };
 use cantus_core::{NativeSpec, OutputFamily};
 use std::sync::Arc;
@@ -37,6 +38,96 @@ pub fn def_of(spec: &NativeSpec) -> Arc<KitDef> {
         *l = Some((kit, stand_in, d.clone()));
         d
     })
+}
+
+/// r51 faces8 — why the engine does not hear `key` in the kit's present state (its tip says
+/// so, in the locale key returned), or `None` when it does. Read off the engine; the table,
+/// with its lines, is in `docs/round51/faces8-tympanum-build.md` («What the engine ignores»):
+/// - `ring`: a modelled kit's decays only (`tympanum_unit.rs` `pads_of_keys`); a recorded
+///   kit's configure never reads it.
+/// - `vary`: a recorded kit's takes only (`configure_recorded`); a modelled kit never reads it.
+/// - `p{n}.wires` (r51, ADR 0200): the jazz kit's snare (the measured table whose wires were
+///   measured, `pulsus_measured_wires.rs`); not the studio kit's (recorded with its wires on
+///   only), not a struck snare's under model 7, not a recorded kit's.
+/// - `p{n}.spread` (r51, ADR 0200): a measured drum's scatter — the kick, the snare, the toms
+///   of a modelled kit (`pulsus_measured.rs` `strike`: a table that is a drum); not a cymbal's,
+///   a hat's or a percussion voice's, not a struck drum's under model 7, not a recorded kit's.
+/// - `p{n}.pos`: a modelled kit's tilt (model 5's strike), not a recorded kit's, and not a
+///   struck drum's under model 7 (its strike carries ratio, decay and gain only).
+pub fn idle_key(spec: &NativeSpec, key: &str) -> Option<&'static str> {
+    let def = def_of(spec);
+    let field = key.strip_prefix('p').and_then(|r| {
+        let (n, f) = r.split_once('.')?;
+        Some((n.parse::<u16>().ok()?, f))
+    });
+    match (key, field) {
+        ("ring", _) if !def.modelled => Some("tympanum.idle.ring_recorded"),
+        ("vary", _) if def.modelled => Some("tympanum.idle.vary_modelled"),
+        (_, Some((_, "wires"))) if !def.modelled => Some("tympanum.idle.wires_recorded"),
+        (_, Some((n, "wires"))) if struck(spec, &def, n) => Some("tympanum.idle.wires_struck"),
+        (_, Some((n, "wires"))) if !has_wires(&def, n) => Some("tympanum.idle.wires"),
+        (_, Some((_, "spread"))) if !def.modelled => Some("tympanum.idle.pos_recorded"),
+        (_, Some((n, "spread"))) if !is_drum(&def, n) => Some("tympanum.idle.spread_cymbal"),
+        (_, Some((n, "spread"))) if struck(spec, &def, n) => Some("tympanum.idle.spread_struck"),
+        (_, Some((_, "pos"))) if !def.modelled => Some("tympanum.idle.pos_recorded"),
+        (_, Some((n, "pos"))) if struck(spec, &def, n) => Some("tympanum.idle.pos_struck"),
+        _ => None,
+    }
+}
+
+/// r51 (ADR 0200) — what a control does, in a musician's words, for the tip when the kit
+/// hears it (`None`: its name and value say it).
+pub fn what_key(key: &str) -> Option<&'static str> {
+    match key.split_once('.') {
+        Some((p, "spread")) if p.starts_with('p') => Some("tympanum.what.spread"),
+        Some((p, "wires")) if p.starts_with('p') => Some("tympanum.what.wires"),
+        _ => None,
+    }
+}
+
+/// Whether piece `n` is a snare whose wires the engine has measured: the jazz kit's (table
+/// 21, `pulsus_measured_wires.rs`; ADR 0200). The studio kit's snare was recorded with its
+/// wires on only, and a transfer from the jazz one failed its bar (`study.md`).
+fn has_wires(def: &KitDef, n: u16) -> bool {
+    let KitRef::Modelled(id) = &def.kit else {
+        return false;
+    };
+    let set = measured_set(id);
+    def.pieces
+        .iter()
+        .filter(|p| p.index == n)
+        .flat_map(|p| p.articulations.iter().filter_map(|a| piece_measured(p, a)))
+        .any(|m| m.table + set == 21)
+}
+
+/// Whether piece `n` is a drum a stick or a beater lands on — the kick, the snare, a tom.
+fn is_drum(def: &KitDef, n: u16) -> bool {
+    def.pieces.iter().filter(|p| p.index == n).any(|p| {
+        matches!(
+            p.kind,
+            PieceKind::Kick | PieceKind::Snare | PieceKind::RackTom | PieceKind::FloorTom
+        )
+    })
+}
+
+/// Whether piece `n` plays a struck drum: model 3 on the song's switch (the engine's model
+/// 7, `tympanum_unit.rs` `configure_modelled`: 2.5 and up), and a table the struck bank
+/// stands in for — the kick 4, the snare 5, the toms 6–8 of the studio's set
+/// (`pulsus_struck_kit.rs` `KICK_TABLE`…`TOM_TABLES`; the plates are off, so a cymbal keeps
+/// its table; the jazz kit's tables, 16 on, have no struck drum).
+fn struck(spec: &NativeSpec, def: &KitDef, n: u16) -> bool {
+    if !def.modelled || spec.get("model") < 2.5 {
+        return false;
+    }
+    let KitRef::Modelled(id) = KitRef::of(spec) else {
+        return false;
+    };
+    let set = measured_set(&id);
+    def.pieces
+        .iter()
+        .filter(|p| p.index == n)
+        .flat_map(|p| p.articulations.iter().filter_map(|a| piece_measured(p, a)))
+        .any(|m| !m.foot && (4..=8).contains(&(m.table + set)))
 }
 
 /// The engine's studio kit, the stand-in for a kit not read yet.

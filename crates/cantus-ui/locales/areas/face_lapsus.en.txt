@@ -1,0 +1,15 @@
+# Round 51's Lapsus face (docs/round51/faces6.md).
+face.lapsus.new = The tape
+face.lapsus.in = In
+face.lapsus.out = Out
+face.lapsus.slip = Slip
+face.lapsus.as_it_comes = Read as it comes
+face.lapsus.read_late = Read late: the tape slows
+face.lapsus.strips = The song and what you hear
+face.lapsus.strips_how = Above, the song as it comes (the cycle's input); below, what you hear: the song read through the time curve and faded by the level. Between them the slip joins each moment you hear to the moment of the song it is read from: straight as it comes, slanted when it is read late.
+face.lapsus.hold = Hold
+face.lapsus.back.0 = ¼ bar
+face.lapsus.back.1 = ½ bar
+face.lapsus.back.2 = 1 bar
+face.lapsus.back.3 = 2 bars
+face.lapsus.back.4 = 4 bars

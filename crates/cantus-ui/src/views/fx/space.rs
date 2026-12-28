@@ -28,7 +28,13 @@
 mod curve;
 #[path = "space_tail.rs"]
 mod tail;
+/// The vault, the face of round 51.
+#[path = "space_vault.rs"]
+pub mod vault;
+#[path = "space_vault_glass.rs"]
+mod vault_glass;
 
+use super::board::Faces;
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
@@ -101,7 +107,17 @@ pub struct State {
     /// A band's menu on the curve display, opened with a right-click.
     menu: Option<(Curve, usize, egui::Pos2)>,
     words: Words,
+    /// What the vault remembers (round 51).
+    pub vault: vault::Vault,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
+
+/// Its two faces: the vault (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "spatium",
+    own: ("vault", "face.spatium.new"),
+};
 
 impl State {
     /// Another effect's editor: its own capture, history and selection.
@@ -470,6 +486,10 @@ pub fn framed(
     let mut st = std::mem::take(&mut app.fx.space);
     st.start_for(effect);
     let out = editor(&mut DawHost::new(app, strip, effect, "space"), &mut st, ui);
+    // The face chosen is the user's for every Spatium, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.space = st;
     out
 }
@@ -512,6 +532,9 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let rho = view.tel[tel::CORRELATION];
     let trouble = view.s.width > 1.0 && rho < MONO_TROUBLE;
     let with_warning = [latency, frame::tr("space.mono_warning")];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: EffectKind::Space,
         chips: if trouble {
@@ -520,14 +543,21 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
             &with_warning[..1]
         },
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, sty, body, host| {
-        body_ui(host, st, ui, sty, body, &view)
+        if classic {
+            body_ui(host, st, ui, sty, body, &view);
+        } else {
+            vault::body_ui(host, st, ui, sty, body, &view);
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 

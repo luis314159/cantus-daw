@@ -11,7 +11,13 @@
 //! spectrogram live from the slot's analyser tap (`picture::Live`). The comb's needles and
 //! the room's tail answer a drag (the fundamental; the reduction and the early mark), each
 //! drag one step of undo (phase B).
+//!
+//! Round 51 gave it a face of its own, «Cajones» ([`cajones`]): the spectrogram across
+//! the top and a drawer for each repair, its own picture and every knob of its card in
+//! one row. The bench and cards of before stay as *Classic* in the ⋯ menu
+//! (`unit_views`: `{"purus": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::fxa_cells::{self as cells, Item};
@@ -27,6 +33,13 @@ use egui::{pos2, vec2, Align2, Pos2, Rect, Sense, Vec2};
 
 #[path = "purus_art.rs"]
 mod art;
+/// «Cajones», the face of round 51.
+#[path = "purus_cajones.rs"]
+pub mod cajones;
+#[path = "purus_cajones_glass.rs"]
+mod cajones_glass;
+#[path = "purus_cajones_parts.rs"]
+mod cajones_parts;
 #[path = "purus_demo.rs"]
 mod demo;
 #[path = "purus_parts.rs"]
@@ -37,6 +50,12 @@ pub mod picture;
 pub mod screen;
 
 const KIND: EffectKind = EffectKind::Repair;
+
+/// Its two faces: «Drawers» (the default) and the bench and cards before it.
+pub const FACES: Faces = Faces {
+    unit: "purus",
+    own: ("cajones", "face.purus.new"),
+};
 
 /// Factory presets: data (`presets/effects/repair.toml`, ADR 0101) — sixteen.
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
@@ -53,6 +72,10 @@ pub fn card_rows(lang: crate::i18n::Locale) -> usize {
 /// The designed size at 100 % in this thread's language: 1340 wide; 940 tall with two rows
 /// of cards, a row taller for each more.
 pub fn designed_size() -> Vec2 {
+    // The drawers are drawn for 1340 × 940 in every language.
+    if !FACES.classic() {
+        return Vec2::new(cajones::WINDOW.0, cajones::WINDOW.1);
+    }
     let rows = card_rows(crate::i18n::locale()) as f32;
     let row = controls::card_height(Size::M) + 4.0;
     Vec2::new(1340.0, 940.0 + (rows - 2.0) * row)
@@ -121,6 +144,10 @@ pub struct State {
     pub tail: Option<screen::TailGeom>,
     /// The live spectrogram's analysis (made at the first frame: its rings are large).
     live: Option<Box<picture::Live>>,
+    /// The drawers' memory (round 51's face).
+    pub cajones: cajones::Cajones,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    chosen_face: Option<&'static str>,
 }
 
 /// The picture, boxed (it is large).
@@ -137,6 +164,8 @@ struct Words {
     clicks: String,
     room: String,
     latency: String,
+    /// The drawers' status lines (Cajones), under each drawer's name: hum, clicks, room.
+    drawer: [String; 3],
 }
 
 impl Words {
@@ -179,6 +208,21 @@ impl Words {
         self.room = crate::i18n::tf("purus.d.room_cut", &[("db", &cut)]);
         let ms = format!("{:.1}", pic.latency / pic.sample_rate.max(1.0) * 1000.0);
         self.latency = crate::i18n::tf("purus.d.latency", &[("ms", &ms)]);
+        // Under its drawer's name, which already says what it is: no «Hum» again, and every
+        // line fits the drawer's 156 points at full size in both languages.
+        self.drawer = [
+            if spec.get("hon") >= 0.5 {
+                crate::i18n::tf("face.purus.hum_st", &[("hz", &hz_s), ("mode", &mode_s)])
+            } else {
+                frame::tr("face.purus.off").to_string()
+            },
+            crate::i18n::tf("face.purus.clicks_n", &[("n", &clicks)]),
+            if spec.get("vdecay") >= 0.5 {
+                crate::i18n::tf("purus.d.decay_est", &[("s", &s)])
+            } else {
+                crate::i18n::tf("face.purus.decay_set", &[("s", &s)])
+            },
+        ];
     }
 }
 
@@ -198,6 +242,10 @@ pub fn framed(
     }
     st.chrome.reset_for(effect.0);
     let out = editor(&mut DawHost::new(app, strip, effect, "purus"), &mut st, ui);
+    // The face chosen is the user's for every Purus, kept in the settings.
+    if let Some(id) = st.chosen_face.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     app.fx.purus = st;
     out
 }
@@ -211,19 +259,34 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let latency = cantus_dsp::purus::latency_for(&set, sr.max(1.0)) as f32;
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(latency, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190).
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            cajones::body_ui(host, st, ui, s, body, &tel)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
-    out
+    if let Some(id) = FACES.picked(out.more) {
+        st.chosen_face = Some(id);
+    }
+    // The drawers move only while the meters do: when they hold, the face rests and asks
+    // for no frame (ADR 0106). Classic draws as it always has.
+    frame::Out {
+        at_rest: !classic && !st.cajones.live(),
+        ..out
+    }
 }
 
 const MODES: &[&str] = &["fx.purus.hmode.0", "fx.purus.hmode.1", "fx.purus.hmode.2"];
@@ -579,12 +642,20 @@ fn drag_comb(host: &mut dyn FxHost, st: &State, ui: &mut egui::Ui, plot: &screen
     let resp = ui.interact(plot.rail, id, Sense::click_and_drag());
     let on = host.spec().get("hon") >= 0.5;
     let harmonics = host.spec().get("hharm").round().clamp(1.0, 16.0) as usize;
+    // The fundamental the marks stand at: the one the unit follows once it reports, the
+    // one set until then (a hum at 0 Hz before the first report left the drawn marks
+    // ungrippable).
+    let f0 = if st.pic.0.hum_hz > 1.0 {
+        st.pic.0.hum_hz
+    } else {
+        host.spec().get("hhz")
+    };
     if (resp.drag_started() || resp.clicked()) && on {
         let origin = ui.input(|i| i.pointer.press_origin());
         if let Some(p) = origin.or(resp.interact_pointer_pos()) {
             let tol = 10.0 * plot.spec.height() / 400.0;
             let near = (1..=harmonics)
-                .map(|n| (n, (plot.y_of(st.pic.0.hum_hz * n as f32) - p.y).abs()))
+                .map(|n| (n, (plot.y_of(f0 * n as f32) - p.y).abs()))
                 .filter(|(_, d)| *d <= tol.max(6.0))
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(n, _)| Grip::Comb(n));

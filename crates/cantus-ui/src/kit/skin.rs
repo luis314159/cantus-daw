@@ -293,6 +293,9 @@ pub enum Weight {
     Regular,
     Medium,
     SemiBold,
+    /// IBM Plex Sans SemiBold Italic (round 51), condensed or not: a word set apart as the
+    /// kit sets an edited preset's name — Comprimo's edited style.
+    SemiBoldItalic,
 }
 
 /// How the unit sets its words: a typography accent over the kit's roles.

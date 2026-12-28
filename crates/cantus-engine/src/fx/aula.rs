@@ -234,4 +234,50 @@ mod tests {
         u.configure(&spec);
         assert!(u.memory_need().is_some());
     }
+
+    /// Round 51: the response a unit had built is the editor's to read — its lows and
+    /// highs measured at the rate it plays at, the same as measuring the shaped response.
+    #[test]
+    fn a_built_response_keeps_its_lows_and_highs_at_its_rate() {
+        use super::super::aula_store;
+        let rate = 44_100.0;
+        let mut spec = EffectSpec::new(EffectKind::Aula);
+        spec.set("ir", 6.0);
+        spec.set("damp", 0.8);
+        spec.set("decay", 0.83);
+        let (source, bits) = want(&spec);
+        assert!(
+            aula_store::built(source, bits, rate).is_none(),
+            "nothing built yet"
+        );
+        let mut u = Unit::new(rate);
+        u.configure(&spec);
+        let Some(need) = u.memory_need() else {
+            panic!("no need");
+        };
+        let _ = u.supply(EffectMemory::build(need, rate));
+        let b = aula_store::built(source, bits, rate).expect("built");
+        let src = cantus_dsp::aula_gen::factory(6, rate);
+        let mut ir = cantus_dsp::aula_shape::shape(&src, rate, &shape(&spec), true);
+        let gain = cantus_dsp::aula_gen::trim(6);
+        ir.channels.iter_mut().flatten().for_each(|v| *v *= gain);
+        let (lows, highs) = cantus_dsp::aula_shape::bands(&ir, aula_store::OUTLINE);
+        assert_eq!((&*b.lows, &*b.highs), (&lows[..], &highs[..]));
+        assert!(
+            aula_store::built(source, bits, 48_000.0).is_none(),
+            "another rate"
+        );
+        // With damping, the highs at the full rate die well before the lows: their last
+        // tenth is far under the lows' against their first tenth.
+        let fall = |v: &[f32]| {
+            let n = v.len();
+            v[n * 8 / 10..n * 9 / 10].iter().sum::<f32>() / v[..n / 10].iter().sum::<f32>()
+        };
+        assert!(
+            fall(&highs) < 0.25 * fall(&lows),
+            "{} against {}",
+            fall(&highs),
+            fall(&lows)
+        );
+    }
 }

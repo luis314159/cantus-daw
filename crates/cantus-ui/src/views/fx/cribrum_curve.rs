@@ -269,7 +269,7 @@ pub fn shape_keys(
     }
 }
 
-const SEGMENT_KEYS: [&str; 6] = [
+pub(super) const SEGMENT_KEYS: [&str; 6] = [
     "fluctus.shape.0",
     "fluctus.shape.1",
     "fluctus.shape.2",
@@ -279,7 +279,7 @@ const SEGMENT_KEYS: [&str; 6] = [
 ];
 
 /// A segment of `shape` rising across a small box.
-fn glyph(b: &mut Brush, r: Rect, shape: u8, ink: egui::Color32, k: f32) {
+pub(super) fn glyph(b: &mut Brush, r: Rect, shape: u8, ink: egui::Color32, k: f32) {
     const M: usize = 25;
     let pts: Vec<Pos2> = (0..M)
         .map(|j| {

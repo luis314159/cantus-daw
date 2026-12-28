@@ -1,0 +1,21 @@
+# Round 51's Comprimo face (docs/round51/faces4.md).
+face.comprimo.new = Papel y aguja
+face.comprimo.curve = {ratio} · transición {knee} dB
+face.comprimo.legend.out = Salida
+face.comprimo.legend.in = Entrada
+face.comprimo.legend.gr = Reducción
+face.comprimo.legend.thr = Umbral
+face.comprimo.in_axis = ent. →
+face.comprimo.vu_scale = REDUCCIÓN DE GANANCIA dB
+face.comprimo.vu_tip = La reducción de ganancia en un VU retroiluminado: la aguja descansa en 0 y cae a la izquierda los decibelios que quita, con el tiempo de subida de un VU. La marca roja es la más honda de los últimos diez segundos; la lámpara se enciende tras una saturación a la salida.
+face.comprimo.gr = RG
+face.comprimo.gr_line = ahora {now} · 10 s media {avg} · pico {peak} dB
+face.comprimo.crest = Cresta
+face.comprimo.crest_line = ent. → sal. {inp} → {out} dB
+face.comprimo.lines_tip = Lo que muestra la aguja, en números: la reducción ahora, su media y su pico en los últimos diez segundos; y el factor de cresta (pico sobre sonoridad) de la entrada y de la salida.
+face.comprimo.bars_tip = ENT, RG y SAL en la escala de dB del papel: las barras ahora, las marcas sus picos retenidos. La marca verde en SAL es la sonoridad a corto plazo de la salida.
+face.comprimo.measured = {db} dB medidos
+face.comprimo.compare = comparar {db} dB
+face.comprimo.key_eq_empty = Doble clic para añadir una banda
+face.comprimo.band_none = Clic en el punto de una banda para ver aquí sus números
+face.comprimo.engine_tip = El motor del estilo: los cinco números que lo forman. Sube la palanca para hacerlos tuyos — el estilo pasa a Propio y conserva su nombre como origen.

@@ -45,6 +45,37 @@ fn every_tone_unit_paints_its_second_voice() {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     skin::set_override(None);
     skin::set_enabled(true);
+    // Speculum's second voice is its Classic face's (round 51's meter bridge paints its own
+    // palette, ADR 0190): this thread's Speculum wears Classic.
+    cantus_ui::views::fx::unit_view::set_view(
+        "speculum",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // So is Tonus's sung pitch (the booth draws it in its own palette's deep teal).
+    cantus_ui::views::fx::unit_view::set_view(
+        "tonus",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Aequalis's analyser too (round 51's «The tab» lays its display out anew).
+    cantus_ui::views::fx::unit_view::set_view(
+        "aequalis",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // Spatium's early reflections too (round 51's vault draws them in its board's cyan).
+    cantus_ui::views::fx::unit_view::set_view(
+        "spatium",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // And Latitudo's side (round 51's river draws it in its board's orange).
+    cantus_ui::views::fx::unit_view::set_view(
+        "latitudo",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
+    // And Fervor's odd harmonics (round 51's projection draws them in its board's yellow).
+    cantus_ui::views::fx::unit_view::set_view(
+        "fervor",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut missing = Vec::new();
     for (theme_name, theme) in [
         ("slate", cantus_ui::theme::slate()),

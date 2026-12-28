@@ -604,5 +604,11 @@ fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
         &cantus_ui::theme::default_theme(),
         &egui::Context::default(),
     );
+    // Unda's classic Play view of cards (round 51: the frame is its default face,
+    // `unda_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "unda",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     turn
 }

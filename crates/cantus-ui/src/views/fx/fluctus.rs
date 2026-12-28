@@ -104,24 +104,31 @@ pub fn framed(
 pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame::Out {
     let tel = host.telemetry();
     let sr = host.sample_rate();
+    let fs = cantus_engine::fx::fluctus::settings(host.spec());
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
     let classic = FACES.classic();
+    if !classic {
+        let now = ui.input(|i| i.time);
+        st.face.hear(host, &tel, &fs, now);
+    }
+    // The editor at rest leaves its frame's meter empty too: no old level, nothing moving.
+    let rests = !classic && !st.face.now.fresh;
+    let meter = modfx::out_meter(&tel).map(|now| if rests { frame::Levels::SILENT } else { now });
     // The ⋯ menu's faces (ADR 0190), when units wear their own.
     let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
-        meter: modfx::out_meter(&tel),
+        meter,
         more: Faces::more(&rows),
     };
-    let fs = cantus_engine::fx::fluctus::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
         if classic {
             body_ui(host, st, ui, s, body, &tel, &fs)
         } else {
-            editor::body_ui(host, st, ui, s, body, &tel, &fs)
+            editor::body_ui(host, st, ui, s, body, &fs)
         }
     });
     st.chrome = chrome;
@@ -129,7 +136,10 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     if let Some(id) = FACES.picked(out.more) {
         st.view = Some(id);
     }
-    out
+    frame::Out {
+        at_rest: !classic && !st.face.live(),
+        ..out
+    }
 }
 
 const SHAPE_W: f32 = 300.0;
@@ -211,12 +221,11 @@ pub fn level_at(fs: &FluctusSettings, curve: &Curve, phase: f32) -> f32 {
 pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     let fs = cantus_engine::fx::fluctus::settings(spec);
     let c = Curve::new(&fs.points, cantus_engine::fx::fluctus::shape_at);
-    let i = (spec.get("div").round().max(0.0) as usize).min(modfx::DIV_NAMES.len() - 1);
     // The cycle's note value is its rate: named once, as the amount.
     let words = modfx::PreviewWords {
         mode: frame::tr("fluctus.preview"),
         rate: modfx::PreviewRate::Off,
-        amount: &DivWords(modfx::DIV_NAMES[i]),
+        amount: &DivWords(modfx::div_word_of(spec.get("div"))),
     };
     modfx::preview_strip(ui, spec, &words, &|cyc| {
         2.0 * c.at((cyc - cyc.floor()) as f32) - 1.0
@@ -277,8 +286,9 @@ pub fn demo_feed(app: &mut CantusApp) {
             dry[..n].copy_from_slice(&l[..n]);
             d.set_transport(&pos);
             d.process(l, r);
+            let gain = cantus_dsp::math::db_to_gain(fs.out_db);
             for i in 0..n {
-                sound.mark((at + i) % span, span, dry[i], l[i]);
+                sound.mark((at + i) % span, span, dry[i], l[i], gain);
             }
             at += n;
         },
@@ -301,6 +311,6 @@ pub fn demo_feed(app: &mut CantusApp) {
 
 /// "1/4 · 128 BPM" into `out`.
 fn title_words(fs_div: f32, tempo: f32, out: &mut String) {
-    let i = (fs_div.round().max(0.0) as usize).min(modfx::DIV_NAMES.len() - 1);
-    let _ = write!(out, "{} \u{b7} {:.0} BPM", modfx::DIV_NAMES[i], tempo);
+    let note = modfx::div_word_of(fs_div);
+    let _ = write!(out, "{note} \u{b7} {tempo:.0} BPM");
 }

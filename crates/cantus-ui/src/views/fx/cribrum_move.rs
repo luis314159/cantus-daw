@@ -23,11 +23,11 @@ use std::collections::VecDeque;
 /// The follower's recent movement, one value a block.
 #[derive(Debug, Default)]
 pub struct Trail {
-    v: VecDeque<f32>,
+    pub(super) v: VecDeque<f32>,
     last: f32,
 }
 
-const TRAIL: usize = 240;
+pub(super) const TRAIL: usize = 240;
 
 impl Trail {
     /// Fill it from a run (the screenshots' demo).
@@ -38,7 +38,7 @@ impl Trail {
         }
     }
 
-    fn push(&mut self, t: &[f32; 64]) {
+    pub(super) fn push(&mut self, t: &[f32; 64]) {
         let blocks = t[tel::BLOCKS];
         if blocks > 0.0 && blocks != self.last {
             self.last = blocks;
@@ -55,14 +55,14 @@ const SRC_W: f32 = 168.0;
 const SW_W: f32 = 152.0;
 
 /// The sources' names (`cribrum.source.{i}`) and their parameters' prefixes.
-const SOURCES: [(&str, &str); 3] = [
+pub(super) const SOURCES: [(&str, &str); 3] = [
     ("cribrum.source.0", "lfo"),
     ("cribrum.source.1", "env"),
     ("cribrum.source.2", "cur"),
 ];
 
 /// Each source's depth keys: cutoff, resonance, vowel.
-const DEPTHS: [[&str; 3]; 3] = [
+pub(super) const DEPTHS: [[&str; 3]; 3] = [
     ["lfo.cut", "lfo.res", "lfo.vowel"],
     ["env.cut", "env.res", "env.vowel"],
     ["cur.cut", "cur.res", "cur.vowel"],
@@ -364,7 +364,7 @@ fn lane_paint(ui: &egui::Ui, s: &Style, r: Rect, st: &State, tl: &[f32; 64], cs:
                     let i = cs_div_index(cs.lfo.beats);
                     let _ = std::fmt::Write::write_fmt(
                         &mut words,
-                        format_args!("{} \u{b7} {:.0} BPM", super::DIV_NAMES[i], tempo),
+                        format_args!("{} \u{b7} {:.0} BPM", super::div_word(i), tempo),
                     );
                 } else {
                     controls::write_readout(l.rate_hz, "Hz", &mut words);
@@ -433,7 +433,7 @@ fn lane_paint(ui: &egui::Ui, s: &Style, r: Rect, st: &State, tl: &[f32; 64], cs:
                 let i = cs_div_index(cs.curve.beats);
                 let _ = std::fmt::Write::write_fmt(
                     &mut words,
-                    format_args!("{} \u{b7} {:.0} BPM", super::DIV_NAMES[i], tempo),
+                    format_args!("{} \u{b7} {:.0} BPM", super::div_word(i), tempo),
                 );
             }
         }
@@ -468,7 +468,7 @@ fn lane_map(r: Rect, k: f32) -> super::curve::Map {
 }
 
 /// The index of a synced length by its beats.
-fn cs_div_index(beats: f64) -> usize {
+pub(super) fn cs_div_index(beats: f64) -> usize {
     cantus_dsp::cribrum::modulation::DIVISIONS
         .iter()
         .position(|d| (d - beats).abs() < 1e-9)
@@ -586,7 +586,7 @@ fn shape_keys(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, width: f32) {
 }
 
 /// The waves' names (`cribrum.shape.{i}`).
-const WAVE_KEYS: [&str; 7] = [
+pub(super) const WAVE_KEYS: [&str; 7] = [
     "cribrum.shape.0",
     "cribrum.shape.1",
     "cribrum.shape.2",
@@ -597,7 +597,7 @@ const WAVE_KEYS: [&str; 7] = [
 ];
 
 /// One cycle of a wave (two for the random ones) in a small box.
-fn wave_glyph(b: &mut Brush, r: Rect, w: Wave, ink: egui::Color32, k: f32) {
+pub(super) fn wave_glyph(b: &mut Brush, r: Rect, w: Wave, ink: egui::Color32, k: f32) {
     const M: usize = 25;
     let cycles = if matches!(w, Wave::Hold | Wave::Drift) {
         3.0

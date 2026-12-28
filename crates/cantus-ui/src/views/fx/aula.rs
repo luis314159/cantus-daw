@@ -7,7 +7,14 @@
 //! Cantus's own rooms, halls, plates and springs, a file (loaded, or dropped on the
 //! editor), and a pack's credit when the file is one. Under them, four cards: length and
 //! time, the envelope, the tone, the output.
+//!
+//! Since round 51 the window is **a hall plaque** (`aula_plaque.rs`, `aula_glass.rs`, ADR
+//! 0190's way), 1100 wide: the response as an envelope editor whose handles are the time
+//! controls, its lows and highs drawn apart, a Tone inset, the rooms as engraved name plates
+//! and one row of knobs on brushed brass. The cards it wore before stay as *Classic* in the
+//! ⋯ menu (`unit_views`: `{"aula": "classic"}`).
 
+use super::board::Faces;
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
@@ -24,6 +31,19 @@ use std::fmt::Write as _;
 #[path = "aula_view.rs"]
 mod view;
 pub use view::{demo_feed, demo_setup, preview};
+
+/// Its glass: the response as an envelope editor.
+#[path = "aula_glass.rs"]
+pub mod glass;
+/// The hall plaque, the face of round 51.
+#[path = "aula_plaque.rs"]
+pub mod plaque;
+
+/// Its two faces: the hall plaque (the default) and the cards before it.
+pub const FACES: Faces = Faces {
+    unit: "aula",
+    own: ("plaque", "face.aula.new"),
+};
 
 pub(crate) const KIND: EffectKind = EffectKind::Aula;
 
@@ -62,8 +82,12 @@ pub struct State {
     outline: Option<((u64, [u32; 9]), cantus_engine::fx::aula_store::Outline)>,
     /// The words over the display and what they were made from.
     words: Option<(WordsKey, String)>,
-    /// Where the display was drawn last frame.
+    /// Where the display was drawn last frame (the plaque's glass in its face).
     pub display: Option<Rect>,
+    /// What the plaque remembers (round 51).
+    pub plaque: plaque::Plaque,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 type WordsKey = (u64, u32, usize, crate::i18n::Locale);
@@ -87,6 +111,10 @@ pub fn framed(
         set_file(app, strip, effect, Some(path));
     }
     let out = editor(&mut DawHost::new(app, strip, effect, "aula"), &mut st, ui);
+    // The face chosen is the user's for every Aula, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(FACES.unit, id);
+    }
     // The browser's files land on the editor too (`samples::drop`).
     crate::samples::drop::publish(
         ui.ctx(),
@@ -187,18 +215,28 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = FACES.classic();
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let rows = FACES.rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: None,
-        more: &[],
+        more: Faces::more(&rows),
     };
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel)
+        } else {
+            st.display = Some(plaque::body_ui(host, &mut st.plaque, ui, s, body, &tel));
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    if let Some(id) = FACES.picked(out.more) {
+        st.view = Some(id);
+    }
     out
 }
 
@@ -378,7 +416,7 @@ fn ir_list(
         }
         let decay = cantus_dsp::aula_gen::FACTORY
             .get(i)
-            .map_or(0.0, |f| f.rt[1]);
+            .map_or(0.0, |f| f.heard_rt());
         with_brush(ui.painter(), |b| {
             let well = r.shrink2(egui::vec2(0.0, 1.0 * k));
             let fill = well_fill(s, State { lit: false, ..st });

@@ -270,6 +270,12 @@ impl KitCache {
         }
     }
 
+    /// How full the atlas is (round 51, the speck tile's measurement): the layers it holds
+    /// and the texel rows its shelves have taken so far — the room left is `side() - rows`.
+    pub fn fill(&self) -> (usize, usize) {
+        (self.layers.len(), self.shelf_y + self.shelf_h)
+    }
+
     /// Start a new atlas at `side` texels (tests and benches: 1024 draws as before ADR 0120).
     pub fn start_at(&mut self, side: usize) {
         self.start = side;

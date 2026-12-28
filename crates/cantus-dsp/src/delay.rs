@@ -29,6 +29,27 @@ pub use sync::Lines;
 
 pub const MAX_DELAY_SECONDS: f32 = 2.0;
 
+/// What the unit reports to its window (round 51, the face's live echoes): its slots in the
+/// engine's `[f32; 64]` telemetry. Each level is a block's peak, held and let go over
+/// [`tel::RELEASE_S`], so a window reading it at its own rate sees every hit; the sound is
+/// untouched by it, and at rest every level is 0.
+pub mod tel {
+    /// Blocks processed since the unit was made or reset (a count that stops at rest).
+    pub const BLOCKS: usize = 0;
+    /// The input's peak, both sides (linear).
+    pub const IN: usize = 1;
+    /// The echoes the read heads play on the left and on the right, before the mix
+    /// (linear): what the repeats are now.
+    pub const ECHO_L: usize = 2;
+    pub const ECHO_R: usize = 3;
+    /// The tempo the synced time is played at (BPM).
+    pub const TEMPO: usize = 4;
+    /// The slots used.
+    pub const LEN: usize = 5;
+    /// How long a held peak takes to fall by e (seconds).
+    pub const RELEASE_S: f32 = 0.08;
+}
+
 /// The time smoother's glide, seconds (to 99 %).
 const GLIDE_S: f32 = 0.05;
 
@@ -99,6 +120,12 @@ pub struct StereoDelay {
     work: usize,
     /// The note whose synced line the unit holds at least ([`Self::set_line_floor`]).
     floor: Option<usize>,
+    /// The read heads' peaks in the block under way (round 51, [`tel`]).
+    heads: [f32; 2],
+    /// The held levels reported ([`tel`]): the input, the left and the right echo.
+    held: [f32; 3],
+    /// Blocks processed since reset ([`tel::BLOCKS`]).
+    blocks: u32,
 }
 
 impl StereoDelay {
@@ -135,6 +162,9 @@ impl StereoDelay {
             stale: 0,
             work: 0,
             floor: None,
+            heads: [0.0; 2],
+            held: [0.0; 3],
+            blocks: 0,
         };
         d.set(&s);
         d
@@ -272,6 +302,8 @@ impl StereoDelay {
         }
         self.mix.snap(self.settings.mix.clamp(0.0, 1.0));
         self.quiet = [ZeroRun::FULL; 2];
+        self.held = [0.0; 3];
+        self.blocks = 0;
     }
 
     /// Samples of silence skipped while at rest (ADR 0031 §5.1): the write position moves
@@ -283,6 +315,32 @@ impl StereoDelay {
         let len = self.buf_l.len();
         self.write = (self.write + frames % len) % len;
         self.n = self.n.wrapping_add(frames as u64);
+        // At rest nothing sounds: the levels it reports are silence's (the count stops).
+        self.held = [0.0; 3];
+    }
+
+    /// What the unit reports to its window ([`tel`]), into the engine's telemetry. No
+    /// allocation.
+    pub fn telemetry(&self, out: &mut [f32; 64]) {
+        out[tel::BLOCKS] = self.blocks as f32;
+        out[tel::IN] = self.held[0];
+        out[tel::ECHO_L] = self.held[1];
+        out[tel::ECHO_R] = self.held[2];
+        out[tel::TEMPO] = self.tempo as f32;
+    }
+
+    /// The block's peaks into the held levels (`n` frames): each holds the louder of its
+    /// block's peak and itself let go over [`tel::RELEASE_S`].
+    fn hold_levels(&mut self, input: f32, n: usize) {
+        let fall = math::exp(-(n as f32) / (tel::RELEASE_S * self.sample_rate));
+        let peaks = [input, self.heads[0], self.heads[1]];
+        for (h, p) in self.held.iter_mut().zip(peaks) {
+            *h = p.max(*h * fall);
+            if *h < 1e-9 {
+                *h = 0.0;
+            }
+        }
+        self.blocks = self.blocks.saturating_add(1);
     }
 
     /// At rest (ADR 0031 §5.1): both lines hold only zeros, the feedback tone filter is
@@ -375,6 +433,12 @@ impl StereoDelay {
     /// Process a stereo block in place.
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32]) {
         let n = l.len().min(r.len());
+        // The input's peak, for the window (round 51): read before the block is written.
+        let input = l[..n]
+            .iter()
+            .chain(&r[..n])
+            .fold(0.0f32, |m, x| m.max(x.abs()));
+        self.heads = [0.0; 2];
         self.maintain(n);
         if self.arm {
             // Switched on and never told a tempo since: the one it has.
@@ -395,6 +459,7 @@ impl StereoDelay {
         self.quiet[1].wrote(&self.buf_r, self.write, n);
         self.n = self.n.wrapping_add(n as u64);
         self.end_stale();
+        self.hold_levels(input, n);
     }
 
     /// The free time: the unit as it always was, instruction for instruction — or, `WIDE`,
@@ -470,6 +535,9 @@ impl StereoDelay {
         ping_pong: bool,
         len: usize,
     ) -> (f32, f32) {
+        // What the heads play, for the window (round 51): read only, the sound is untouched.
+        self.heads[0] = self.heads[0].max(rd_l.abs());
+        self.heads[1] = self.heads[1].max(rd_r.abs());
         // Tone: one-pole low-pass in the feedback path.
         self.lp_l += self.lp_coef * (rd_l - self.lp_l);
         self.lp_r += self.lp_coef * (rd_r - self.lp_r);

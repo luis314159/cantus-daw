@@ -11,7 +11,7 @@ use crate::kit::cell::{CellLook, Control};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::knob::KnobLook;
 use crate::kit::skin::Weight;
-use crate::kit::text::Src;
+use crate::kit::text::{Src, UNIT_GAP};
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State, Style};
 use cantus_dsp::concentus::{ConcentusSettings, Mode};
 use cantus_dsp::modfx_clock::tel;
@@ -124,7 +124,7 @@ pub(super) fn dial(
     let spec = host.spec();
     // The free LFO's rate, or the note it follows.
     let rate = if modfx::synced(host) {
-        Rate::Note((spec.get("div").round().max(0.0) as usize).min(modfx::DIV_NAMES.len() - 1))
+        Rate::Note((spec.get("div").round().max(0.0) as usize).min(modfx::DIV_KEYS.len() - 1))
     } else {
         Rate::Hz(spec.get("rate"))
     };
@@ -201,6 +201,10 @@ fn glass(b: &mut Brush, s: &Style, m: &Map, pal: &Pal, c: Pos2) {
         );
     }
     let [hi, mid, lit, deep] = pal.bezel;
+    // r51 faces8 fix: the steel's own colour under its gradient mesh, half a point inside its
+    // feathered edge, so no pixel between two of its 160 segments can show the room (a dark
+    // pixel at 45°, 1312,842 of the 200 % sheet, in all three themes).
+    b.circle(c, m.s(R_BEZEL - 0.5), Fill::Solid(mid));
     ring(
         b,
         c,
@@ -219,10 +223,14 @@ fn glass(b: &mut Brush, s: &Style, m: &Map, pal: &Pal, c: Pos2) {
         vec2(0.0, 0.0),
         vec2(0.0, 1.0),
     );
+    // The glass's rim: a feathered disc in its edge colour, the gradient a point inside it,
+    // so the dark glass blends into the steel instead of stepping (the gradient's mesh has
+    // no feather of its own; the coordinator's 200 % look, r51 faces8).
+    b.dot(c, m.s(R_GLASS), pal.glass[1]);
     b.radial(
         Rect::from_center_size(c, Vec2::splat(2.0 * m.s(R_GLASS))),
         c,
-        Vec2::splat(m.s(R_GLASS)),
+        Vec2::splat(m.s(R_GLASS - 1.0)),
         &[
             (0.0, pal.glass[0]),
             (0.7, pal.glass[0]),
@@ -391,7 +399,7 @@ fn words(
         let _ = write!(
             buf,
             "{} \u{b7} {:.0} {}",
-            modfx::DIV_NAMES[i],
+            modfx::div_word(i),
             if tempo > 0.0 { tempo } else { 120.0 },
             frame::tr("modfx.bpm")
         );
@@ -438,6 +446,14 @@ fn words(
     }
 }
 
+/// The hub's unit, a size down from its 30-pt figure.
+const HUB_UNIT: f32 = 18.0;
+
+/// The hub's value, «50 %»: its number and its unit apart (r51 faces8, as Fragor's Mix).
+fn pct_unit(v: f32, b: &mut String) {
+    let _ = write!(b, "{:.0} %", v * 100.0);
+}
+
 /// Mix, the hub: a silver cap on the dial's axis, its value round it.
 fn hub(
     host: &mut dyn FxHost,
@@ -464,7 +480,7 @@ fn hub(
     };
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let out = Cell::param(info, value)
-        .format(&modfx::pct_pill)
+        .format(&pct_unit)
         .face(controls::Face {
             size: Vec2::splat(HUB),
             value: |rect, _| {
@@ -595,15 +611,48 @@ fn hub_face(
         Align2::CENTER_CENTER,
         Src::Str(name),
     );
-    Words::new(30.0, ink).condensed(Weight::Regular).put(
-        b,
-        s,
-        m,
-        centre(16.0),
-        104.0,
-        Align2::CENTER_CENTER,
-        Src::Str(text),
-    );
+    // The value, «50 %»: the number, then its unit a size down the kit's unit gap after it,
+    // as every other value on the face (one string would read «50%»).
+    let figure = Words::new(30.0, ink).condensed(Weight::Regular);
+    match text.split_once(' ') {
+        Some((num, unit)) => {
+            let unit_words = Words::new(HUB_UNIT, ink).condensed(Weight::Regular);
+            let ctx = b.ctx().clone();
+            let a = figure.width(&ctx, s, m, Src::Str(num));
+            let z = unit_words.width(&ctx, s, m, Src::Str(unit));
+            let (x, y) = centre(16.0);
+            let x0 = x - (a + UNIT_GAP + z) * 0.5;
+            figure.put(
+                b,
+                s,
+                m,
+                (x0, y),
+                a + 4.0,
+                Align2::LEFT_CENTER,
+                Src::Str(num),
+            );
+            unit_words.put(
+                b,
+                s,
+                m,
+                (x0 + a + UNIT_GAP, y),
+                z + 4.0,
+                Align2::LEFT_CENTER,
+                Src::Str(unit),
+            );
+        }
+        None => {
+            figure.put(
+                b,
+                s,
+                m,
+                centre(16.0),
+                104.0,
+                Align2::CENTER_CENTER,
+                Src::Str(text),
+            );
+        }
+    }
     if st.focused {
         focus_ring(
             b,

@@ -104,17 +104,17 @@ impl Map {
 }
 
 /// The two patterns drawn, and how many times each fits the span.
-struct Shown {
-    time: Pattern,
-    vol: Pattern,
+pub(super) struct Shown {
+    pub(super) time: Pattern,
+    pub(super) vol: Pattern,
     /// Quarter notes in the span (the longer cycle).
-    beats: f32,
+    pub(super) beats: f32,
     /// Turns of each cycle in the span.
-    reps: (usize, usize),
+    pub(super) reps: (usize, usize),
 }
 
 impl Shown {
-    fn of(host: &dyn FxHost, playing: Playing) -> Shown {
+    pub(super) fn of(host: &dyn FxHost, playing: Playing) -> Shown {
         let time = super::pattern_of(host.spec(), Lane::Time, playing.time);
         let vol = super::pattern_of(host.spec(), Lane::Vol, playing.vol);
         let beats = time.beats.max(vol.beats);
@@ -132,12 +132,12 @@ impl Shown {
 }
 
 /// Whether the unit runs and its telemetry is fresh.
-fn live(tel: &[f32; 64]) -> bool {
+pub(super) fn live(tel: &[f32; 64]) -> bool {
     tel[tel::BLOCKS] > 0.0 && tel[tel::PLAYING] > 0.5
 }
 
 /// Where in the span the playhead is: the longer cycle's phase.
-fn span_phase(tel: &[f32; 64], sh: &Shown) -> f32 {
+pub(super) fn span_phase(tel: &[f32; 64], sh: &Shown) -> f32 {
     if sh.reps.0 == 1 {
         tel[t::PHASE]
     } else {

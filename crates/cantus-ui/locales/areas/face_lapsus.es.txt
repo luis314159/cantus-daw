@@ -1,0 +1,15 @@
+# Round 51's Lapsus face (docs/round51/faces6.md).
+face.lapsus.new = La cinta
+face.lapsus.in = Entra
+face.lapsus.out = Sale
+face.lapsus.slip = Desliz
+face.lapsus.as_it_comes = Se lee tal como llega
+face.lapsus.read_late = Se lee tarde: la cinta frena
+face.lapsus.strips = La canción y lo que oyes
+face.lapsus.strips_how = Arriba, la canción tal como llega (la entrada del ciclo); abajo, lo que oyes: la canción leída a través de la curva de tiempo y atenuada por el nivel. Entre ambas, el desliz une cada momento que oyes con el momento de la canción del que se lee: recto si llega tal cual, inclinado si se lee tarde.
+face.lapsus.hold = Retiene
+face.lapsus.back.0 = ¼ de compás
+face.lapsus.back.1 = ½ compás
+face.lapsus.back.2 = 1 compás
+face.lapsus.back.3 = 2 compases
+face.lapsus.back.4 = 4 compases

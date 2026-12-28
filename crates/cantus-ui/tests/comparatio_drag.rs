@@ -36,6 +36,11 @@ fn ctx() -> egui::Context {
 
 fn open(kv: &[(&str, f32)]) -> (CantusApp, egui::Vec2) {
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    // The console of before (round 51: «La diferencia» is the face with nothing chosen).
+    cantus_ui::views::fx::unit_view::set_view(
+        "comparatio",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
     app.demo_editor("comparatio");
     let (strip, effect, _) = app.fx.open.expect("the unit is open");

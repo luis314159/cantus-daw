@@ -12,6 +12,12 @@ use inst_keys::{audit, drag, drop_source, frame, joined, scroll, set_scale};
 use support::*;
 
 fn with_epiano() -> (cantus_ui::CantusApp, TrackId) {
+    // The classic Play view of cards (round 51: the tine face is the default,
+    // `lamina_face_e2e.rs` holds it).
+    cantus_ui::views::fx::unit_view::set_view(
+        "lamina",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let mut a = app(cantus_ui::starter_project());
     let track = a.project().tracks[0].id;
     a.set_instrument(

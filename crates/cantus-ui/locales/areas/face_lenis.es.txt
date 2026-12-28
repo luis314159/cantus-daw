@@ -1,0 +1,6 @@
+# Round 51's Lenis face (docs/round51/faces6.md).
+face.lenis.new = El banco
+face.lenis.shaved = Lo que se rebaja
+face.lenis.outline = Contorno
+face.lenis.threshold = Umbral
+face.lenis.ring = {hz} resuena {over} dB sobre el contorno: se le quitan {cut} dB

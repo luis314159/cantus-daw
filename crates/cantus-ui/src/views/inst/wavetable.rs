@@ -24,6 +24,8 @@
 mod engines;
 #[path = "wavetable_filter.rs"]
 mod filter_view;
+#[path = "wavetable_front.rs"]
+pub mod front;
 #[path = "wavetable_import.rs"]
 pub mod import;
 #[path = "wavetable_mod.rs"]
@@ -64,6 +66,8 @@ pub struct State {
     tables: HashMap<(PathBuf, usize), Option<Arc<cantus_dsp::unda::Table>>>,
     /// The last import's outcome, for the status line.
     pub import_note: Option<(usize, String)>,
+    /// The frame face's own state (round 51).
+    pub front: front::Face,
 }
 
 /// The names of a list of model values, through the locale: `prefix.name`.
@@ -272,7 +276,37 @@ pub fn demo_setup(app: &mut CantusApp, track: TrackId) {
         Ok("matrix") => app.inst.view = super::View::Matrix,
         _ => {}
     }
+    // `UNDA_ENGINE=partes|grana`: the frame face's shots of the other engines.
+    if let Some(e) = shot_engine() {
+        demo_engine(app, track, e);
+    }
     demo_feed(app);
+}
+
+/// The engine `UNDA_ENGINE` asks the shots for: 1 Partes, 2 Grana.
+fn shot_engine() -> Option<usize> {
+    match std::env::var("UNDA_ENGINE").as_deref() {
+        Ok("partes") => Some(1),
+        Ok("grana") => Some(2),
+        _ => None,
+    }
+}
+
+/// The demo of one engine (the frame face's shots and tests): 0 the Glass Choir's table,
+/// 1 Partes's Stretched Bells, 2 Grana's Grain Cloud.
+pub fn demo_engine(app: &mut CantusApp, track: TrackId, engine: usize) {
+    let label = match engine {
+        1 => "unda.preset.stretched_bells",
+        2 => "unda.preset.grain_cloud",
+        _ => "unda.preset.glass_choir",
+    };
+    if let Some(p) = super::factory_presets(cantus_core::InstrumentKind::Wavetable)
+        .iter()
+        .find(|p| p.label_key == label)
+    {
+        let spec = super::preset_spec(cantus_core::InstrumentKind::Wavetable, p);
+        app.apply_inst_spec(track, &spec, "cmd.fx_preset");
+    }
 }
 
 /// For screenshots and tests with no engine: what a playing engine would report.
@@ -292,6 +326,23 @@ pub fn demo_feed(app: &mut CantusApp) {
     tel_v[tel::LANES] = 56.0;
     tel_v[tel::ALIVE] = 1.0;
     tel_v[tel::OVERSAMPLE] = 2.0;
+    // The chord the shots play: C3, G3, C4, E4.
+    let keys = [48.0, 55.0, 60.0, 64.0];
+    tel_v[tel::KEYS] = keys.len() as f32;
+    tel_v[tel::KEYS + 1..tel::KEYS + 1 + keys.len()].copy_from_slice(&keys);
+    match shot_engine() {
+        Some(1) => {
+            tel_v[tel::POS] = 0.8;
+            tel_v[tel::ENV] = 0.254;
+        }
+        Some(_) => {
+            tel_v[tel::POS] = 0.585;
+            tel_v[tel::ENV] = 0.9;
+            // Grain Cloud's filter is not modulated: the voice's cutoff is the knob's.
+            tel_v[tel::CUTOFF] = 5_000.0;
+        }
+        None => {}
+    }
     app.inst.injected = Some(tel_v);
 }
 

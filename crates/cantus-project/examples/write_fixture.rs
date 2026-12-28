@@ -2709,6 +2709,20 @@ fn main() {
         let at = p.tracks.len().saturating_sub(1);
         p.tracks.insert(at, sax);
     }
+    // r51:tympanum-knobs — Schema 110 (ADR 0200; 109 on its branch): Spread and Wires heard.
+    // The hybrid jazz kit's snare scatters wide and its wires are tighter; the plain kit keeps
+    // a new kit's (no spread stored: the default).
+    if upto >= 110 {
+        if let Some(n) = p
+            .tracks
+            .iter_mut()
+            .find(|t| t.name == "Tympanum hybrid")
+            .and_then(|t| t.instrument.native_mut())
+        {
+            n.set("p1.spread", 0.5);
+            n.set("p1.wires", 1.4);
+        }
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

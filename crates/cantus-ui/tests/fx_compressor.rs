@@ -18,8 +18,12 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
     LOCALE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// An app with a compressor on the first track's strip, its editor open.
+/// An app with a compressor on the first track's strip, its editor open — in its *Classic*
+/// face, the cards this file was written for (round 51: paper and needle is the face with
+/// nothing chosen; `comprimo_face_e2e` holds it).
 fn with_comp() -> (CantusApp, StripId, EffectId) {
+    use cantus_ui::views::fx::unit_view::{face, set_view};
+    set_view("comprimo", face::CLASSIC);
     let mut a = app(cantus_ui::starter_project());
     let s0 = a.project().tracks[0].strip.unwrap();
     a.add_effect(s0, EffectKind::Compressor);

@@ -214,26 +214,28 @@ fn the_head_keeps_every_control_and_the_face_is_the_users() {
     assert!(app.settings.unit_views.is_empty());
     all(&mut app, "the head");
 
-    // The panel's controls under the pointer, at the board's places.
+    // The panel's controls under the pointer, at the board's places (round 51: the knobs'
+    // centres 56 pt under the 104-pt panel's top, 236).
     let gate = value(&app, "gate");
-    drag_up(&mut app, pos2(232.0, 298.0));
+    drag_up(&mut app, pos2(232.0, 292.0));
     assert!(value(&app, "gate") > gate, "the gate's knob turns");
     app.undo();
     assert_eq!(value(&app, "gate"), gate, "one step");
-    for (key, at) in [("in", 302.0), ("mix", 812.0), ("out", 888.0)] {
+    for (key, at) in [("in", 304.0), ("mix", 812.0), ("out", 888.0)] {
         let was = value(&app, key);
-        drag_up(&mut app, pos2(at, 298.0));
+        drag_up(&mut app, pos2(at, 292.0));
         if key == "mix" {
             assert_eq!(value(&app, key), was, "the mix is at its top already");
         } else {
             assert!(value(&app, key) > was, "{key} turns");
         }
     }
-    click(&mut app, pos2(585.0, 300.0));
+    // The slide on its track (278 … 300), the toggle on its words' line (291).
+    click(&mut app, pos2(585.0, 290.0));
     assert_eq!(value(&app, "os"), 2.0, "the slide to 8x");
-    click(&mut app, pos2(720.0, 299.0));
+    click(&mut app, pos2(720.0, 291.0));
     assert_eq!(value(&app, "mono"), 1.0, "the toggle to Mono");
-    click(&mut app, pos2(660.0, 299.0));
+    click(&mut app, pos2(660.0, 291.0));
     assert_eq!(value(&app, "mono"), 0.0, "and back");
 
     // Nickel, then the ends, from the menu: kept in the settings.
@@ -275,6 +277,114 @@ fn the_head_keeps_every_control_and_the_face_is_the_users() {
     settle(&mut again);
     menu_pick(&mut again, HEAD_ROW);
     assert!(views::fx::fragor::shows_head());
+    unit_view::set_views(std::iter::empty());
+}
+
+/// The editor run frame by frame at 60 frames a second of simulated time, so egui tells a
+/// double-click (two clicks within 0.3 s) from two clicks — `shoot_events` moves a quarter
+/// second a frame.
+struct Clock {
+    ctx: egui::Context,
+    t: f64,
+}
+
+impl Clock {
+    fn new() -> Clock {
+        Clock { ctx: ctx(), t: 0.0 }
+    }
+
+    fn frame(&mut self, app: &mut CantusApp, events: Vec<Event>) {
+        self.t += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size())),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            events,
+            ..Default::default()
+        };
+        let mut out = self.ctx.run_ui(input, |ui| {
+            let c = ui.ctx().clone();
+            views::fx::window(app, &c)
+        });
+        out.textures_delta.clear();
+    }
+
+    fn idle(&mut self, app: &mut CantusApp, frames: usize) {
+        for _ in 0..frames {
+            self.frame(app, Vec::new());
+        }
+    }
+
+    fn click(&mut self, app: &mut CantusApp, at: Pos2) {
+        self.frame(app, vec![Event::PointerMoved(at)]);
+        self.frame(app, vec![press(at, true)]);
+        self.frame(app, vec![press(at, false)]);
+        self.idle(app, 2);
+    }
+
+    /// A second of quiet first (egui counts a click as the third of a triple when the one
+    /// before the last came within 0.6 s), then two clicks 1/60 s apart.
+    fn double_click(&mut self, app: &mut CantusApp, at: Pos2) {
+        self.idle(app, 60);
+        self.frame(app, vec![Event::PointerMoved(at)]);
+        for _ in 0..2 {
+            self.frame(app, vec![press(at, true)]);
+            self.frame(app, vec![press(at, false)]);
+        }
+        self.idle(app, 2);
+    }
+}
+
+/// A double-click on the head's oversampling slide and on its channels' toggle takes each to
+/// its default in ONE undo step, the click that began it included: one undo returns the
+/// value from before its first click (round 51, the reading pass's ruling; batch 7's Arcus
+/// pads fold the same way). On the boot path's app.
+#[test]
+fn a_double_click_on_the_slide_and_the_toggle_is_one_step() {
+    let _theme_turn = theme_turn();
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("CANTUS_DATA_DIR", data.path());
+    std::fs::create_dir_all(cantus_ui::app::config_dir()).unwrap();
+    unit_view::set_views(std::iter::empty());
+    let mut app = assemble();
+    let (strip, effect) = open(&mut app);
+    let value =
+        |app: &CantusApp, key: &str| app.project().effect(strip, effect).unwrap().spec.get(key);
+    let steps = |app: &CantusApp| app.bus.history().len();
+    let mut clock = Clock::new();
+    clock.idle(&mut app, 10);
+    assert!(views::fx::fragor::shows_head());
+
+    // The slide: 8x by a click, then a double-click on 2x — its default (4x), one step.
+    assert_eq!(value(&app, "os"), 1.0, "a new Fragor oversamples 4x");
+    clock.click(&mut app, pos2(585.0, 290.0));
+    assert_eq!(value(&app, "os"), 2.0, "a click takes the slide to 8x");
+    let before = steps(&app);
+    clock.double_click(&mut app, pos2(512.0, 290.0));
+    assert_eq!(value(&app, "os"), 1.0, "the double-click: its default");
+    assert_eq!(steps(&app), before + 1, "the double-click is one step");
+    app.undo();
+    assert_eq!(
+        value(&app, "os"),
+        2.0,
+        "one undo: the value before the double-click's first click"
+    );
+
+    // The toggle: Mono by a click on its right, then a double-click on its boss — the first
+    // click flips it, the second takes it to its default (Stereo); one step.
+    clock.idle(&mut app, 60);
+    clock.click(&mut app, pos2(720.0, 291.0));
+    assert_eq!(value(&app, "mono"), 1.0, "a click takes the toggle to Mono");
+    let before = steps(&app);
+    clock.double_click(&mut app, pos2(690.0, 291.0));
+    assert_eq!(value(&app, "mono"), 0.0, "the double-click: its default");
+    assert_eq!(steps(&app), before + 1, "the double-click is one step");
+    app.undo();
+    assert_eq!(
+        value(&app, "mono"),
+        1.0,
+        "one undo: the value before the double-click's first click"
+    );
     unit_view::set_views(std::iter::empty());
 }
 
@@ -351,6 +461,7 @@ fn the_head_paints_in_every_state() {
                 "input",
                 "mix",
                 "output",
+                "shapes the sound",
             ],
         ),
         (
@@ -364,6 +475,7 @@ fn the_head_paints_in_every_state() {
                 "entrada",
                 "mezcla",
                 "salida",
+                "dan forma al sonido",
             ],
         ),
     ] {
@@ -439,6 +551,255 @@ fn the_head_paints_in_every_state() {
     cantus_ui::kit::skin::set_enabled(true);
     cantus_ui::kit::skin::set_colourways(std::iter::empty());
     unit_view::set_views(std::iter::empty());
+}
+
+/// Every text a frame of the window paints, where, and the smallest size it is set at (a
+/// value's unit is set a size down from its number).
+fn sized(
+    app: &mut CantusApp,
+    locale: cantus_ui::i18n::Locale,
+    k: f32,
+) -> Vec<(String, egui::Rect, f32)> {
+    fn walk(s: &egui::Shape, out: &mut Vec<(String, egui::Rect, f32)>) {
+        match s {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            egui::Shape::Text(t) => {
+                let r = t.galley.rect.translate(t.pos.to_vec2());
+                let px = t
+                    .galley
+                    .job
+                    .sections
+                    .iter()
+                    .map(|s| s.format.font_id.size)
+                    .fold(f32::MAX, f32::min);
+                out.push((t.galley.text().to_string(), r, px));
+            }
+            _ => {}
+        }
+    }
+    let ctx = ctx();
+    cantus_ui::i18n::set_thread_locale(locale);
+    views::fx::frame::shell_of(KIND).set_scale(&ctx, k);
+    let size = size() * k;
+    let mut found = Vec::new();
+    for i in 0..8 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)),
+            time: Some(i as f64 / 60.0),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let c = ui.ctx().clone();
+            views::fx::window(app, &c)
+        });
+        out.textures_delta.clear();
+        found.clear();
+        out.shapes.iter().for_each(|c| walk(&c.shape, &mut found));
+    }
+    found
+}
+
+/// Round 51's polish of the head (batch 8, `docs/round51/faces8.md`), on the demo editor:
+/// in both languages, brass and nickel, with and without the ends, at 100 and 200 %, every
+/// word on the head — the glass's and the panel's — is set at 11 pt or more (a unit a size
+/// down from its number included), none lies over another, every minus is a true one
+/// (U+2212, never a hyphen), and the glass says what its cap and dot mean.
+#[test]
+fn the_polished_head_reads() {
+    let _theme_turn = theme_turn();
+    let mut app = CantusApp::from_parts(
+        Some(cantus_ui::starter_project()),
+        EngineHandle::dummy(),
+        false,
+    );
+    app.demo_editor("fragor");
+    views::fx::demo_feed(&mut app, KIND);
+    app.fx.pos = Some(pos2(0.0, 0.0));
+    for (locale, legend) in [
+        (cantus_ui::i18n::Locale::En, "shapes the sound"),
+        (cantus_ui::i18n::Locale::Es, "dan forma al sonido"),
+    ] {
+        for ends in ["off", "on"] {
+            unit_view::set_view(face::FRAGOR_ENDS, ends);
+            for metal in ["brass", face::NICKEL] {
+                unit_view::set_view(face::FRAGOR_PANEL, metal);
+                for k in [1.0f32, 2.0] {
+                    let at = format!("{locale:?} ends {ends} {metal} at {k}");
+                    let texts = sized(&mut app, locale, k);
+                    // The head: under the shell's header (28 pt), above the case's foot
+                    // (350 pt, round 51).
+                    let head: Vec<&(String, egui::Rect, f32)> = texts
+                        .iter()
+                        .filter(|t| !t.0.trim().is_empty())
+                        .filter(|t| t.1.center().y > 30.0 * k && t.1.center().y < 350.0 * k)
+                        .collect();
+                    assert!(
+                        head.iter().any(|t| t.0 == legend),
+                        "{at}: the glass's legend \"{legend}\" is not painted"
+                    );
+                    for (s, r, px) in &head {
+                        assert!(
+                            *px >= 11.0 * k - 0.05,
+                            "{at}: \"{s}\" at {r:?} set at {px:.2} pt"
+                        );
+                        let hyphen = s
+                            .chars()
+                            .zip(s.chars().skip(1))
+                            .any(|(a, b)| a == '-' && b.is_ascii_digit());
+                        assert!(!hyphen, "{at}: \"{s}\" has a hyphen for a minus");
+                    }
+                    for (i, a) in head.iter().enumerate() {
+                        for b in &head[i + 1..] {
+                            let hit = a.1.intersect(b.1);
+                            assert!(
+                                hit.width() < 1.0 || hit.height() < 1.0,
+                                "{at}: \"{}\" {:?} lies over \"{}\" {:?}",
+                                a.0,
+                                a.1,
+                                b.0,
+                                b.1
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    unit_view::set_views(std::iter::empty());
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+}
+
+/// Bypassed, the head leaves no reading standing (ADR 0106, round 51): with a note feeding
+/// it, its panel shows its meters' readings; bypassed from the host, as the header's button
+/// does, the same frame's panel shows «—» for both and no «dBFS»; back on, they return.
+#[test]
+fn the_bypassed_head_reads_nothing() {
+    let _theme_turn = theme_turn();
+    let mut app = CantusApp::from_parts(
+        Some(cantus_ui::starter_project()),
+        EngineHandle::dummy(),
+        false,
+    );
+    app.demo_editor("fragor");
+    views::fx::demo_feed(&mut app, KIND);
+    app.fx.pos = Some(pos2(0.0, 0.0));
+    unit_view::set_views(std::iter::empty());
+    // The panel's words: between its top (236) and its foot (340).
+    let panel = |app: &mut CantusApp| -> Vec<String> {
+        sized(app, cantus_ui::i18n::Locale::En, 1.0)
+            .into_iter()
+            .filter(|t| t.1.center().y > 236.0 && t.1.center().y < 340.0)
+            .map(|t| t.0)
+            .collect()
+    };
+    let playing = panel(&mut app);
+    assert!(
+        playing.iter().filter(|w| w.contains("dBFS")).count() >= 2,
+        "the meters read while it plays: {playing:?}"
+    );
+    let (strip, effect, _) = app.fx.open.expect("open");
+    let set = |app: &mut CantusApp, on: bool| {
+        let mut host = views::fx::host::DawHost::new(app, strip, effect, "fragor");
+        views::fx::host::FxHost::set_bypassed(&mut host, on);
+    };
+    set(&mut app, true);
+    let bypassed = panel(&mut app);
+    assert!(
+        !bypassed.iter().any(|w| w.contains("dBFS")),
+        "bypassed, a reading stands: {bypassed:?}"
+    );
+    assert!(
+        bypassed.iter().filter(|w| w.as_str() == "\u{2014}").count() >= 2,
+        "bypassed, both meters show a dash: {bypassed:?}"
+    );
+    set(&mut app, false);
+    let back = panel(&mut app);
+    assert!(
+        back.iter().filter(|w| w.contains("dBFS")).count() >= 2,
+        "back on, the meters read again: {back:?}"
+    );
+}
+
+/// One frame of the editor at 60 frames a second of simulated time: the shortest repaint it
+/// asked for (`Duration::MAX`: none).
+fn asked(app: &mut CantusApp, ctx: &egui::Context, i: usize) -> std::time::Duration {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size())),
+        time: Some(i as f64 / 60.0),
+        predicted_dt: 1.0 / 60.0,
+        ..Default::default()
+    };
+    let mut out = ctx.run_ui(input, |ui| {
+        let c = ui.ctx().clone();
+        views::fx::window(app, &c)
+    });
+    out.textures_delta.clear();
+    out.viewport_output
+        .values()
+        .map(|v| v.repaint_delay)
+        .min()
+        .unwrap_or(std::time::Duration::MAX)
+}
+
+/// Frames until ten in a row ask for none; the frame it rested at, or `None` within `cap`.
+/// The glass's pictures are made on a thread: the wait is counted in frames, never in
+/// milliseconds, so a slow runner only takes more of them (docs/RELEASING.md L3).
+fn rest(app: &mut CantusApp, ctx: &egui::Context, from: usize, cap: usize) -> Option<usize> {
+    let mut quiet = 0;
+    for i in from..from + cap {
+        if asked(app, ctx, i) == std::time::Duration::MAX {
+            quiet += 1;
+            if quiet == 10 {
+                return Some(i);
+            }
+        } else {
+            quiet = 0;
+            // Room for the picture's thread, in real time, between asking frames.
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    }
+    None
+}
+
+/// The head moves while a note sounds and settles after it (the meters fall, the valves
+/// cool, the lamps go out), and then rests completely: no frame asked for (round 51, the
+/// coordinator's ruling). Also an editor whose telemetry the engine does not fill (ADR 0161:
+/// all zeros), which once read 0 dBFS and kept the cables flowing for ever.
+#[test]
+fn the_head_rests_completely_after_a_note() {
+    let _theme_turn = theme_turn();
+    unit_view::set_views(std::iter::empty());
+    for fed in [false, true] {
+        let mut app = CantusApp::from_parts(
+            Some(cantus_ui::starter_project()),
+            EngineHandle::dummy(),
+            false,
+        );
+        app.demo_editor("fragor");
+        app.fx.pos = Some(pos2(0.0, 0.0));
+        let ctx = ctx();
+        let mut i = 0;
+        if fed {
+            views::fx::fragor::demo_feed_at(&mut app, 0.35);
+            let moving = (0..30).any(|f| asked(&mut app, &ctx, f) < std::time::Duration::MAX);
+            assert!(moving, "a sounding note moves the head");
+            i = 30;
+            // The note ends: the unit's own report of silence.
+            views::fx::fragor::demo_feed_at(&mut app, 0.0);
+        }
+        let at = rest(&mut app, &ctx, i, 3_000);
+        assert!(at.is_some(), "fed {fed}: the head never came to rest");
+        let at = at.unwrap() + 1;
+        for f in at..at + 30 {
+            assert_eq!(
+                asked(&mut app, &ctx, f),
+                std::time::Duration::MAX,
+                "fed {fed}: frame {f} asked for a repaint at rest"
+            );
+        }
+        assert!(views::fx::fragor::shows_head());
+    }
 }
 
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette

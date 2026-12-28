@@ -1,8 +1,12 @@
 # La cara nueva de Tremor (ronda 51, a la manera del ADR 0190): el amplificador
 face.tremor.new = El amplificador
-face.tremor.dip = {} dB en el valle
+face.tremor.dip_name = Valle
 face.tremor.left = Izquierdo
 face.tremor.right = Derecho
+face.tremor.both = Izquierdo y derecho
+face.tremor.side_r = D
+face.tremor.side_c = C
+face.tremor.side_l = I
 face.tremor.lows = Graves
 face.tremor.highs = Agudos
 face.tremor.clock = Reloj

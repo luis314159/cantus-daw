@@ -30,7 +30,14 @@ pub struct Meter {
     pub peak: [f32; 2],
     /// Unison lanes running (a CPU cue), summed over voices and oscillators.
     pub lanes: usize,
+    /// The keys of the voices sounding (held or ringing out), in voice order: the first
+    /// `key_count` of `keys` (at most [`METER_KEYS`]).
+    pub keys: [u8; METER_KEYS],
+    pub key_count: usize,
 }
+
+/// How many sounding keys the meter reports.
+pub const METER_KEYS: usize = 16;
 
 #[derive(Copy, Clone, Debug, Default)]
 struct FreeLfo {
@@ -429,6 +436,10 @@ impl Unda {
                 .filter(|o| self.s.osc[*o].on)
                 .map(|o| self.s.osc[o].unison)
                 .sum::<usize>();
+        for v in self.voices.iter().filter(|v| v.active).take(METER_KEYS) {
+            m.keys[m.key_count] = v.key;
+            m.key_count += 1;
+        }
         if let Some(v) = newest {
             for o in 0..3 {
                 m.pos[o] = v.val[target::OSC + o * target::OSC_N + target::POS];
@@ -466,5 +477,39 @@ mod fix_engine_tuning {
         table[60] = 0.5;
         u.set_tuning(&table);
         assert_eq!(u.last_pitch, Some(60.5), "from where it sounds now");
+    }
+}
+
+/// r51 faces5 (Unda's frame face): the meter names the keys sounding, so the face's keyboard
+/// lights what the engine plays; reading it touches no sample.
+#[cfg(test)]
+mod meter_keys {
+    use super::*;
+
+    #[test]
+    fn the_meter_names_the_keys_sounding_and_drops_them_when_silent() {
+        let mut u = Unda::new(48_000.0);
+        assert_eq!(u.meter().key_count, 0);
+        for (i, k) in [48u8, 55, 60, 64].iter().enumerate() {
+            u.note_on(*k, i as u64 + 1, 0.8);
+        }
+        let m = u.meter();
+        let mut keys = m.keys[..m.key_count].to_vec();
+        keys.sort_unstable();
+        assert_eq!(keys, vec![48, 55, 60, 64]);
+        // More voices than the meter holds: it reports the first METER_KEYS, never more.
+        for k in 0..40u8 {
+            u.note_on(70 + k % 30, 100 + k as u64, 0.5);
+        }
+        assert!(u.meter().key_count <= METER_KEYS);
+        // Reading the meter changes nothing that sounds.
+        let mut a = u.clone();
+        let (mut l1, mut r1) = (vec![0.0f32; 256], vec![0.0f32; 256]);
+        let (mut l2, mut r2) = (vec![0.0f32; 256], vec![0.0f32; 256]);
+        u.process(&mut l1, &mut r1);
+        let _ = a.meter();
+        a.process(&mut l2, &mut r2);
+        assert_eq!(l1, l2);
+        assert_eq!(r1, r2);
     }
 }

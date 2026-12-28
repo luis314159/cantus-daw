@@ -91,6 +91,12 @@ fn porta_draws_its_real_editor_from_the_plugins_own_audio_thread() {
     cantus_ui::design::install_style(&ctx);
     cantus_ui::theme::apply(&cantus_ui::theme::default_theme(), &ctx);
     let mut state = gate::State::default();
+    // The Classic cards: their displays' geometry is what this test reads (round 51: the
+    // door is Porta's face with nothing chosen).
+    cantus_ui::views::fx::unit_view::set_view(
+        "porta",
+        cantus_ui::views::fx::unit_view::face::CLASSIC,
+    );
     let debug = std::env::var("CANTUS_DEBUG_SHOT")
         .ok()
         .map(std::path::PathBuf::from);

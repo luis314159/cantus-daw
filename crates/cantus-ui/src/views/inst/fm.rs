@@ -27,6 +27,8 @@
 //! modulation, the voice and quality in output. Every gesture is one command, so one step
 //! of the project's undo.
 
+#[path = "fm_algo.rs"]
+pub mod algo;
 #[path = "fm_env.rs"]
 mod env;
 #[path = "fm_graph.rs"]
@@ -76,6 +78,8 @@ pub struct State {
     spectrum: sound::Cache,
     /// A cartridge read from disk, waiting for a voice to be picked.
     pub bank: Option<Vec<sysex::DxVoice>>,
+    /// The algorithm face's own (round 51).
+    pub algo: algo::Face,
 }
 
 // ---- commands: each is one undo step -------------------------------------------------------
