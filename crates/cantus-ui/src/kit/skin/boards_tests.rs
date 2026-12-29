@@ -304,3 +304,51 @@ fn delay_inks_hold() {
         }
     }
 }
+
+#[test]
+fn halitus_inks_hold() {
+    for (room, p) in rooms(&HALITUS_ROOMS, HalitusPal::between) {
+        let f = "halitus";
+        // The curtain under the read-out, where it is brightest: its lit pleats under the
+        // falloff behind the words; and the chart's ground over it.
+        let pleat = mix(p.black, crate::kit::color::sheet_rgb(0x8a, 0x10, 0x10), 0.6);
+        let ground = mix(pleat, p.black, 0.34);
+        for (what, ink, ground) in [
+            ("a card's name", p.title, p.top),
+            ("words on a card's top", p.text, p.top),
+            ("words on a card", p.text, p.panel),
+            ("dim words on a card", p.dim, p.panel),
+            ("value in its well", p.text, p.well),
+            ("unit in its well", p.unit, p.well),
+            ("words in a display", p.text, p.glass),
+            ("dim words in a display", p.dim, p.glass),
+            ("the chosen", p.title, p.on),
+            ("a tile's range", p.text, p.on),
+            ("a tile not chosen", p.text, p.well),
+            ("its range", p.dim, p.well),
+            ("the note", p.big, pleat),
+            ("the note written", p.said, pleat),
+            ("the dynamic", p.soft, pleat),
+            ("a hand's name", p.said, ground),
+        ] {
+            holds(f, room, what, ink, ground, 4.5);
+        }
+        for (what, ink, ground) in [
+            ("card's tick", p.tick, p.top),
+            ("value arc on a card", p.accent, p.panel),
+            ("knob's scale on a card", p.track, p.panel),
+            ("knob's index on its cap", p.pointer, p.cap_hi),
+            ("curve in a display", p.accent, p.glass),
+            ("the breath in the reed's glass", p.ice, p.glass),
+            ("the dynamic in the hairpin", p.ice, p.well),
+            ("the hairpin's outline", p.track, p.panel),
+            ("the range over the keys", p.trim, p.chrome),
+            ("a source's mark", p.src_ctl, p.well),
+            ("a key not held in the chart", p.ivory, ground),
+            ("a key held in the chart", p.lit, ground),
+            ("the mark on a held key", p.lit, p.bore),
+        ] {
+            holds(f, room, what, ink, ground, 3.0);
+        }
+    }
+}

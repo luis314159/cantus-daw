@@ -22,6 +22,11 @@ pub fn set_blocking(on: bool) {
     BLOCKING.store(on, Ordering::Relaxed);
 }
 
+/// Whether they do (a face's own pictures follow it: Halitus's).
+pub fn blocking() -> bool {
+    BLOCKING.load(Ordering::Relaxed)
+}
+
 /// The picture of a build at `ppp` pixels a point: the per-pixel backend's when the build
 /// kept its model for one, the vector picture's otherwise.
 pub fn to_image(b: &Built, ppp: f32, quick: bool) -> egui::ColorImage {

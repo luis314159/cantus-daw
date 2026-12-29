@@ -1134,6 +1134,41 @@ pub fn sheets_digest() -> u64 {
 mod tests {
     use super::*;
 
+    /// Two units that shared a material and an accent before anything compared the families
+    /// with each other (each family's own test compares only its own): what this list names
+    /// may only leave it.
+    const ALIKE: [(&str, &str); 1] = [("fx.nitor", "inst.electric_piano")];
+
+    /// r51:halitus — no two units, of any family, share a material and an accent within 20°,
+    /// in any face or colourway they offer.
+    #[test]
+    fn no_two_units_share_material_and_accent() {
+        let unit = |s: &Skin| s.key.split('.').nth(1).unwrap_or(s.key).to_string();
+        let mut all: Vec<&'static Skin> = Unit::all().into_iter().map(of).collect();
+        for u in Unit::all() {
+            all.extend(colourways(u).iter().map(|c| c.sheet));
+        }
+        all.push(&instruments::tympanum_stage::TYMPANUM_STAGE);
+        let mut found = std::collections::BTreeSet::new();
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[i + 1..] {
+                let (Some(x), Some(y)) = (a.accent, b.accent) else {
+                    continue;
+                };
+                if unit(a) != unit(b)
+                    && a.material == b.material
+                    && hue_gap(x.dark.h, y.dark.h) <= 20.0
+                {
+                    let mut two = [a.key, b.key];
+                    two.sort();
+                    found.insert((two[0], two[1]));
+                }
+            }
+        }
+        let known = std::collections::BTreeSet::from(ALIKE);
+        assert_eq!(found, known, "two units look alike");
+    }
+
     /// The integrator's finding from the instruments' sheets: tinting the ladder, even a
     /// little, moved pairs below the floor in some presets (Cantus Night's knob track on
     /// the deck at 2.6–2.95, Parchment's dim text on the panel at 4.49). `Skin::tokens`

@@ -42,7 +42,7 @@ pub mod rooms;
 pub mod stand;
 
 pub use backend::{Model, PixelBackend, Prim, SceneBackend};
-pub use live::{halo_for, set_blocking, workers, Scene};
+pub use live::{blocking, halo_for, set_blocking, workers, Scene};
 
 use crate::kit::skin::scene::{self as pal, Mat};
 use cantus_core::inst::chorda_look::{Body, Finish, Look};
