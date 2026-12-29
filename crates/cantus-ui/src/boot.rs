@@ -647,8 +647,8 @@ pub const MAIN_SIZE: Vec2 = Vec2::new(1280.0, 800.0);
 pub const MIN_SIZE: Vec2 = Vec2::new(960.0, 600.0);
 
 /// What the splash is told to become the main window, titled with the project (ADR 0052):
-/// decorations back, resizable, the saved size or maximised — each sent once, in this
-/// order (the size before the maximise: winit forgets a maximise a later size asks for).
+/// decorations back, resizable, no largest size, the saved size or maximised — each sent once,
+/// in this order (the size before the maximise: winit forgets a maximise a later size asks for).
 /// With no splash (`--no-splash`, `--safe-graphics`; issue #1, ADR 0146) the window was
 /// made the main window already: only its title and its opacity.
 pub fn main_window_commands(options: &LaunchOptions, title: &str) -> Vec<egui::ViewportCommand> {
@@ -663,6 +663,10 @@ pub fn main_window_commands(options: &LaunchOptions, title: &str) -> Vec<egui::V
     // (ADR 0091 §2); the main window itself is opaque. // r35:stage
     v.push(C::Transparent(false)); // r35:stage
     v.push(C::Resizable(true));
+    // The splash was made fixed, and on X11 winit keeps a fixed window's size as its largest
+    // and never forgets it: `Resizable(true)` alone gave the main window 520 × 320 as the most
+    // it could be (discussion #7, “Make the window resizable”). No limit, said aloud.
+    v.push(C::MaxInnerSize(Vec2::INFINITY));
     v.push(C::MinInnerSize(MIN_SIZE));
     match options.window {
         Some((w, h)) => v.push(C::InnerSize(Vec2::new(w, h))),
