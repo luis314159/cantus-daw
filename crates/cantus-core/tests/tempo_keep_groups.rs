@@ -529,7 +529,7 @@ fn a_linked_piece_stays_in_its_take_through_two_edits() {
     }
 }
 
-/// Review 5 (finding 12): a top-bar drag over a take sliced into 2 000 windows (one
+/// Review 5 (finding 12): a top-bar drag over a take sliced into 4 000 windows (one
 /// track, one origin) — sixty merged frames, every window re-anchored each frame — costs
 /// what its windows cost, never their square, and no more late in the drag than early.
 ///
@@ -537,9 +537,10 @@ fn a_linked_piece_stays_in_its_take_through_two_edits() {
 /// beside other work). Each frame is timed alone, three drags taking turns with their
 /// references, and each cost is the least of its frames (a frame fits between two of the
 /// scheduler's interruptions):
-/// - against the same drag over 250 windows, an eighth: eight times the cost is what the
-///   windows ask for. The lookup a window that finding 12 found (5.46 ms a frame against 0.81
-///   mended, over 2 000) makes it about thirty;
+/// - against the same drag over 250 windows, a sixteenth: 16 times the cost is what the
+///   windows ask for, up to 26 as they outgrow the processor's caches. The lookup a window that
+///   finding 12 found (5.46 ms a frame against 0.81 mended, over 2 000) makes it some 80: with
+///   it brought back, 2 000 windows cost 20 to 24 times 250, against 9 to 13 without;
 /// - its last frames against its first ones: a step that grew with the drag shows here;
 /// - against a copy of the song, every window of it: a frame slower all over shows here.
 #[test]
@@ -550,7 +551,7 @@ fn a_drag_over_two_thousand_windows_keeps_to_its_budget() {
             .map(|i| (64 * B + i * 240, 240, 64 * B + i * 240, 0, false))
             .collect()
     };
-    let (many, few) = (sliced(2000), sliced(250));
+    let (many, few) = (sliced(4000), sliced(250));
     // One drag: the least of its early frames (the first makes the step, the rest merge into
     // it) and of its last ones, in seconds.
     let drag = |w: &[W]| -> (f64, f64) {
@@ -583,7 +584,7 @@ fn a_drag_over_two_thousand_windows_keeps_to_its_budget() {
         small = small.min(drag(&few).1);
     }
     println!(
-        "a drag frame over 2 000 windows: {:.3} ms late in the drag, {:.3} early; over 250: \
+        "a drag frame over 4 000 windows: {:.3} ms late in the drag, {:.3} early; over 250: \
          {:.3}; a copy of the song: {:.3}",
         late * 1e3,
         early * 1e3,
@@ -591,8 +592,8 @@ fn a_drag_over_two_thousand_windows_keeps_to_its_budget() {
         copy * 1e3
     );
     assert!(
-        late < 16.0 * small,
-        "eight times the windows cost {:.1} times as much",
+        late < 45.0 * small,
+        "sixteen times the windows cost {:.1} times as much",
         late / small
     );
     assert!(
@@ -703,7 +704,7 @@ fn a_linked_first_piece_never_drags_its_take() {
 /// other one linked, as a drag preview lays it across a tempo change — costs its windows and
 /// no more: the linked pieces join their take by line in one sorted pass, not each against
 /// every window. Eight times the windows cost 8 times, a pass against every window 64: laid in
-/// turns, the least of each, under 24 (r51:timing; before, 50 ms). The take still moves as one.
+/// turns, the least of each, under 18 (r51:timing; before, 50 ms). The take still moves as one.
 #[test]
 fn laying_a_large_selection_keeps_to_its_budget() {
     use cantus_core::audio_time::{lay_chains, Member};
@@ -753,7 +754,7 @@ fn laying_a_large_selection_keeps_to_its_budget() {
         laid.iter().all(Option::is_some),
         "one take, every window laid with it"
     );
-    assert!(best < 24.0 * few, "{best} s against {few} s for 500");
+    assert!(best < 18.0 * few, "{best} s against {few} s for 500");
 }
 
 /// One track, a 48 kHz source, the tempo `points` (none: the song's 120), the windows:

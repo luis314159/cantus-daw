@@ -403,12 +403,14 @@ fn a_unit_never_waits_for_its_keyboard() {
     // designed yet. The unit is made at once, silent and saying so, and plays once the
     // designer has made it.
     let fs = 46_000.0f32;
-    let t = std::time::Instant::now();
     let mut u = Unit::new(fs);
-    // Model 2 makes its body and room here (17–20 ms on the owner's machine, 118 ms once on
-    // a loaded CI runner); the keyboard's design takes 1.6 s and more, so waiting for it
-    // would be seen far above this bound.
-    assert!(t.elapsed().as_millis() < 500, "made in {:?}", t.elapsed());
+    // Nothing made here can have waited for a keyboard that is not made yet (r51:timing;
+    // before, 500 ms on the clock: model 2 makes its body and room here, 118 ms once on a
+    // loaded CI runner, and the design takes 1.6 s and more under no load at all).
+    assert!(
+        chorda::lookup(chorda::key_of(Tuning::default(), fs)).is_none(),
+        "made with its keyboard still to come"
+    );
     assert_eq!(u.telemetry()[tel::DESIGNED], 0.0, "designing");
     u.note_on(on(60, 0.8, 1));
     assert!(

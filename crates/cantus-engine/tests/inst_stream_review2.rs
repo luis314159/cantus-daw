@@ -135,6 +135,16 @@ impl Drop for SlowDisk {
     }
 }
 
+/// How long each block of a held disk waits: a start is several, and what a test does while it
+/// is held takes milliseconds.
+const HELD: Duration = Duration::from_secs(20);
+
+/// The middle of `times`.
+fn median(times: &mut [Duration]) -> Duration {
+    times.sort();
+    times[times.len() / 2]
+}
+
 /// How long a test waits for what must come however loaded the machine is: the reader dead or
 /// stuck, never a budget (what is measured is counted in the reader's looks: r51:timing).
 const DEAD: u64 = 120;
@@ -794,8 +804,8 @@ fn many_damaged_files_at_once_are_recovered_one_at_a_time() {
 /// mip levels) never blocks the compile — the interface's thread — even on a slow disk: the
 /// starts are handed to the reader and the snapshot waits beside, ready once they are read.
 /// The disk is held for the whole drag, so an attach that waited for a start would wait for
-/// the hold's end, and one that waited a while and gave up is told by its time beside the same
-/// attach with nothing new to read, the two in turns (r51:timing; before, 8 ms).
+/// the hold's end, and one that waited a while and gave up is told by its time beside the
+/// attach of a zone whose starts are all read, the two in turns (r51:timing; before, 8 ms).
 #[test]
 fn a_start_drag_never_blocks_the_compile() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -810,30 +820,34 @@ fn a_start_drag_never_blocks_the_compile() {
     let mut cache = streaming();
     attach(&project(&zone(0.0), &[]), &mut cache);
     cache.wait_starts(Duration::from_secs(DEAD));
-    let slow = SlowDisk::by(Duration::from_secs(DEAD));
+    // Another cache, its zone's starts read: it has nothing to wait for.
+    let (calm, mut ready) = (project(&zone(90_000.0), &[]), streaming());
+    attach(&calm, &mut ready);
+    ready.wait_starts(Duration::from_secs(DEAD));
+    assert!(ready.starts_ready());
+    let slow = SlowDisk::by(HELD);
     let (mut dragged, mut still) = (Vec::with_capacity(40), Vec::with_capacity(40));
-    for step in 1..=40 {
+    for step in 1..=40usize {
         // Past the head, a block further each time: always something to read.
         let new = project(&zone(100_000.0 + step as f32 * 7_000.0), &[]);
-        // The new start, then the same one again: all it asks is asked already.
-        for times in [&mut dragged, &mut still] {
-            let t = Instant::now();
-            attach(&new, &mut cache);
-            times.push(t.elapsed());
-        }
+        let t = Instant::now();
+        attach(&new, &mut cache);
+        dragged.push(t.elapsed());
+        assert!(dragged[step - 1] < HELD, "step {step} waited for the disk");
+        let t = Instant::now();
+        attach(&calm, &mut ready);
+        still.push(t.elapsed());
         assert!(
             !cache.starts_ready(),
             "step {step}: nothing is read while the disk is held"
         );
     }
     drop(slow);
-    dragged.sort();
-    still.sort();
-    let (new, same) = (dragged[20], still[20]);
-    eprintln!("an attach of the drag: {new:?}; with no new start: {same:?} (medians)");
+    let (new, same) = (median(&mut dragged), median(&mut still));
+    eprintln!("an attach of the drag: {new:?}; with its starts read: {same:?} (medians)");
     assert!(
         new < same * 8,
-        "the compile waits for its starts: {new:?}, {same:?} with nothing new"
+        "the compile waits for its starts: {new:?}, {same:?} with them read"
     );
     cache.wait_starts(Duration::from_secs(DEAD));
     assert!(cache.starts_ready(), "ready once the disk answers");
@@ -908,8 +922,9 @@ fn start_edits_never_make_a_playing_voice_late() {
 
 /// Third review #6: the engine handle holds back a snapshot whose zone starts are not read
 /// yet — never waiting itself — and sends it from the next frames once they are. The disk is
-/// held meanwhile: a handle that waited for the starts would have nothing left to hold back
-/// (r51:timing; before, 8 ms).
+/// held meanwhile: a handle that waited for the starts would have nothing left to hold back,
+/// and one that waited a while and gave up is told by its time beside a handle whose starts
+/// are read, in turns (r51:timing; before, 8 ms).
 #[test]
 fn a_snapshot_waits_beside_for_its_starts() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -927,16 +942,34 @@ fn a_snapshot_waits_beside_for_its_starts() {
     h.set_snapshot(s);
     // A full-range zone keeps the blocks after its head ready too: sent once they are.
     wait_until("the first starts", 2, || !h.flush_pending());
-    let slow = SlowDisk::by(Duration::from_secs(DEAD));
-    let t = Instant::now();
-    let s = h.compile(&project(&zone(200_000.0), &[]), 2);
-    h.set_snapshot(s);
-    let took = t.elapsed();
-    assert!(h.snapshot_pending(), "held back for its starts");
+    let mut calm = EngineHandle::dummy();
+    calm.samples.set_streaming(true);
+    let s = calm.compile(&project(&zone(90_000.0), &[]), 1);
+    calm.samples.wait_starts(Duration::from_secs(DEAD));
+    calm.set_snapshot(s);
+    let send = |h: &mut EngineHandle, start: f32, rev: u64| {
+        let p = project(&zone(start), &[]);
+        let t = Instant::now();
+        let s = h.compile(&p, rev);
+        h.set_snapshot(s);
+        t.elapsed()
+    };
+    let slow = SlowDisk::by(HELD);
+    let (mut held, mut free) = (Vec::new(), Vec::new());
+    for i in 0..20u64 {
+        held.push(send(&mut h, 200_000.0 + i as f32 * 7_000.0, 2 + i));
+        if i == 0 {
+            assert!(h.snapshot_pending(), "held back for its starts");
+        }
+        free.push(send(&mut calm, 90_000.0, 2 + i));
+        assert!(!calm.snapshot_pending(), "nothing to hold back");
+    }
     drop(slow);
+    let (new, same) = (median(&mut held), median(&mut free));
+    eprintln!("a snapshot with new starts: {new:?}; with its starts read: {same:?} (medians)");
     assert!(
-        took < Duration::from_secs(DEAD),
-        "it waited for the disk: {took:?}"
+        new < same * 8,
+        "the handle waits for the starts: {new:?}, {same:?} with them read"
     );
     wait_until("the starts", DEAD, || !h.flush_pending());
 }

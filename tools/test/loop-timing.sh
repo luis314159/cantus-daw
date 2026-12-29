@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The timing tests of the core and the engine looped, the way docs/RELEASING.md L12 asks for a
+# The timing tests of the core, the engine and the model helper looped, the way docs/RELEASING.md L12 asks for a
 # test that fails only sometimes: each one alone, then its whole binary, then its whole binary
 # with --test-threads=1, N times each, and a count of the passes and failures.
 #
@@ -11,6 +11,7 @@
 #   cargo test --no-run -p cantus-core --test tempo_keep_groups
 #   cargo test --no-run -p cantus-engine --lib --test inst_chorda --test inst_stream_review \
 #     --test inst_stream_review2
+#   cargo test --no-run -p cantus-ml --test transcribe_helper
 #
 # With name-parts only the tests whose binary or name holds one of them run. MODES chooses the
 # ways ("alone whole serial" by default; the engine's lib binary is long as a whole).
@@ -37,11 +38,19 @@ out="$(cd "$out" && pwd)"
 # crate, binary, test
 tests=(
   "cantus-core tempo_keep_groups a_drag_over_two_thousand_windows_keeps_to_its_budget"
+  "cantus-core tempo_keep_groups laying_a_large_selection_keeps_to_its_budget"
   "cantus-engine cantus_engine sync::tests::the_filter_costs_little_per_block"
   "cantus-engine inst_chorda a_dragged_tuning_designs_only_where_it_settles"
+  "cantus-engine inst_chorda a_unit_never_waits_for_its_keyboard"
+  "cantus-engine inst_stream_review a_late_start_is_kept_ready_and_plays_in_real_time"
   "cantus-engine inst_stream_review a_late_start_two_or_three_octaves_up_is_kept_ready_at_its_level"
   "cantus-engine inst_stream_review2 start_edits_never_make_a_playing_voice_late"
   "cantus-engine inst_stream_review2 fast_fresh_notes_stream_in_real_time_as_in_memory"
+  "cantus-engine inst_stream_review2 a_voices_wake_brings_the_reader"
+  "cantus-engine inst_stream_review2 a_start_drag_never_blocks_the_compile"
+  "cantus-engine inst_stream_review2 a_snapshot_waits_beside_for_its_starts"
+  "cantus-engine inst_stream_review2 a_start_drag_never_holds_back_the_rest_of_the_project"
+  "cantus-ml transcribe_helper a_long_drum_take_keeps_the_helper_alive"
 )
 
 # The newest executable of a test binary (cargo adds 16 hex digits to its name).
