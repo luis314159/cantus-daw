@@ -21,7 +21,7 @@ pub struct Song<'a> {
 }
 
 /// One part's notes and settings.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PartSource {
     pub name: String,
     pub notes: Vec<SourceNote>,
@@ -106,7 +106,63 @@ fn tempo_marks(tempo: &TempoMap, bars: &mut [Bar]) {
 /// The logical score of `parts` over `[from, to)` (widened to whole bars), or over the
 /// parts' notes when no range is given.
 pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Score {
-    let (from, to) = range.unwrap_or_else(|| {
+    build_with(song, reach(song, parts, range), |spans, start, end| {
+        parts
+            .iter()
+            .map(|p| build_part(song, p, spans, start, end))
+            .collect()
+    })
+}
+
+/// r51:conductor — [`build`], keeping the parts it built: after an edit only the parts whose
+/// notes or settings changed are read again (an orchestra's 24 parts cost 24 times a part's).
+/// The score is always the one [`build`] gives.
+#[derive(Default)]
+pub struct Builder {
+    /// What every kept part was read under: the tempo, the key and the bars.
+    under: Option<(TempoMap, Option<Key>, Vec<BarSpan>)>,
+    parts: Vec<(PartSource, Part)>,
+    /// How many parts the last build read again.
+    pub read: usize,
+}
+
+impl Builder {
+    pub fn build(
+        &mut self,
+        song: &Song,
+        parts: Vec<PartSource>,
+        range: Option<(i64, i64)>,
+    ) -> Score {
+        let (kept, under, read) = (&mut self.parts, &mut self.under, &mut self.read);
+        let to = reach(song, &parts, range);
+        build_with(song, to, |spans, start, end| {
+            let same = under
+                .as_ref()
+                .is_some_and(|(t, k, s)| t == song.tempo && *k == song.key && s == spans);
+            if !same {
+                kept.clear();
+                *under = Some((song.tempo.clone(), song.key, spans.to_vec()));
+            }
+            let mut old = std::mem::take(kept);
+            *read = 0;
+            for src in parts {
+                let part = match old.iter().position(|(s, _)| *s == src) {
+                    Some(i) => old.swap_remove(i).1,
+                    None => {
+                        *read += 1;
+                        build_part(song, &src, spans, start, end)
+                    }
+                };
+                kept.push((src, part));
+            }
+            kept.iter().map(|(_, p)| p.clone()).collect()
+        })
+    }
+}
+
+/// The ticks a score of `parts` covers: `range`, or their notes.
+fn reach(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> (i64, i64) {
+    range.unwrap_or_else(|| {
         let lo = parts
             .iter()
             .flat_map(|p| p.notes.iter().map(|n| n.start))
@@ -119,7 +175,16 @@ pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Sc
             .max()
             .unwrap_or(1);
         (song.tempo.bar_start(Ticks(lo)).0, hi)
-    });
+    })
+}
+
+/// The score from `from` to `to`, its parts made by `make` from the bars' spans and the
+/// first and last tick they cover.
+fn build_with(
+    song: &Song,
+    (from, to): (i64, i64),
+    make: impl FnOnce(&[BarSpan], i64, i64) -> Vec<Part>,
+) -> Score {
     let spans = bars_between(song.tempo, from, to);
     let mut bars: Vec<Bar> = spans
         .iter()
@@ -137,10 +202,7 @@ pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Sc
     let key = crate::spell::key_signature(song.key);
     let start = spans.first().map(|s| s.start).unwrap_or(0);
     let end = spans.last().map(|s| s.start + s.metre.len).unwrap_or(0);
-    let parts = parts
-        .iter()
-        .map(|p| build_part(song, p, &spans, start, end))
-        .collect();
+    let parts = make(&spans, start, end);
     Score {
         title: song.title.clone(),
         composer: song.composer.clone(),

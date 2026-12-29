@@ -1,12 +1,53 @@
 # The conductor's score (public issue #4, BACKLOG §6p.1)
 
-Branch `r51/conductor`, from `da54c4aa3`. This leg: the engraver's side, the pictures for the
-owner, and this plan. **No interface code yet**: a user sees nothing new until the pictures are
-approved and the second leg is built.
+Branch `r51/conductor`. First leg: the engraver's side, the pictures for the owner, and this
+plan. **Second leg (below): what does not depend on the look.** The bar, the menus and the
+margin wait for the owner's word on the pictures, so a user still has no way to reach the new
+scopes. The decisions are in ADR 0202.
 
 Pictures: `docs/round51/conductor/`. The music in them is engraved by the real engraver
 (`cargo run -p cantus-score --example conductor_png`); the toolbar, menus and colours around it
 are painted over in Python (`compose.py` there) after the built toolbars of round 51.
+
+## The second leg
+
+**Compiled and tested** (`cantus-score`, 94 tests, clippy clean):
+
+- `build::Builder`: an edit reads again only the parts it touched; always the score `build`
+  gives.
+- `Page::visible` and `SystemMap::ink`: what a painter must draw for a window.
+- `DisplayList::notes_in`: the notes in a box.
+- `source::Names`: each drawn note's place in the project. **It also fixes a fault of today's
+  score**: the halves of a split clip hold the same note ids, so a click on a note of the right
+  half selected the left half's hidden one.
+- Slurs in MusicXML, written and read (`musicxml_slurs.rs`), against the W3C suite's
+  `33c-Spanners-Slurs.musicxml`, kept in `tests/outside`. One older test said that Legato writes
+  no `<slur>`; it now says where the slur starts and stops.
+
+**Written, not yet compiled** (the release suite had the machine):
+
+- `cantus-ui`: `score_scope.rs`, `score_select.rs`, `score_job.rs`; changes to `score.rs`,
+  `views/score_view.rs`, `views/score_paint.rs`, `views/score_bar.rs` and `app.rs` (the arrow keys
+  and Shift+↑ ↓ for a selection over several clips, `audition_together`).
+- `cantus-ui/tests/score_conductor.rs`: ten tests through `CantusApp::assemble`, the frame budget
+  among them. Its two ratios (a still frame under a quarter of the engraving, an edited one under
+  half) are a reckoning from the costs below, not yet a measurement.
+- `cantus-core/tests/undo_invariants.rs`: the fuzz drew no batch of `SetNotes` over several
+  clips. Now it does, from draws it already made, as round 51's recolouring did.
+
+`tests/score.rs` still holds its older budget with fixed milliseconds; it should become a ratio
+when it can be measured.
+
+**For the interface's leg:**
+
+- *The selection's box must not cut a mark.* In the night picture it crosses the violas' *mp*.
+  Draw the box under the ink, or let its edge pass outside the marks of the staves it covers.
+- The box itself: `notes_in` finds its notes, `score_take` selects them; the drag and its look are
+  not written.
+- The bar shows nothing for a scope of several tracks (its fields are one part's).
+- Saving what the pane follows with the song or the workspace.
+- A word on screen while the first engraving of a big score is on its way: the pane is blank
+  until then.
 
 ## What already works
 
@@ -49,10 +90,9 @@ Still missing:
 
 | | Point of #4 |
 |---|---|
-| The Score pane showing a selection, a folder or the song; the control that picks it | 1 |
-| Selecting across staves and moving them in one step, all heard | 3 |
+| The control that picks a selection, a folder or the song (the scopes are written) | 1 |
+| Selecting with a box (click, Shift+click, moving and deleting are written) | 3 |
 | Choosing a note's voice by hand (divisi that cross; more than two voices). Needs a voice on `Note`: a schema bump | 2 |
-| Slurs in MusicXML, written and read | 2 |
 | Hairpins, written expression text, lyrics, chord symbols | 2 |
 | A percussion staff: a kit is written at its MIDI pitches today | — |
 | Hiding a section's empty staves; one PDF of the selection with separate parts | — |
@@ -116,8 +156,8 @@ should skip whole systems with `SystemMap::items`.
 - A note at 127 in the selection: nothing moves in any clip. A looping clip's repeat moves its
   one note once. A muted or frozen track: shown, and its edits refused as in the piano roll.
 - Delete in the piano roll with a wider score selection removes only its clip's notes.
-- Undo fuzz: no new arm while decision 6 holds; an existing `Batch` of `SetNotes` over several
-  clips must be among its draws (to check).
+- Undo fuzz: no new arm while decision 6 holds; a `Batch` of `SetNotes` over several clips is
+  among its draws (it was not).
 - Frame budget: 24 parts of 200 bars, the cached frame compared with a reference timed beside it
   (never a fixed ms: RELEASING L3–L5).
 - Both locales; narrow pane (the bar folds); the pictures again from `shoot_score`.
@@ -134,7 +174,6 @@ should skip whole systems with `SystemMap::items`.
 5. The PDF and MusicXML of what is shown.
 
 It also brings slurs, which is part of point 2. **Point 2 would then still lack** voices chosen
-by hand, MusicXML slurs, hairpins and text; the reply to the issue must say so.
+by hand, hairpins and text; the reply to the issue must say so.
 
-Next free ADR: 0202 (the conductor's score); write it with the second leg. Note that the manual
-voice bumps the schema and touches `Note`, so it should not share a leg with points 1 and 3.
+Note that the manual voice bumps the schema and touches `Note`, so it should not share a leg with points 1 and 3.

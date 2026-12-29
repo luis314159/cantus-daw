@@ -535,7 +535,8 @@ fn draw_system(
                 .map(|r| r.tab.then(|| super::tab::lines(&score.parts[r.part])))
                 .collect(), // r45:tab-staff
             staff_tops: tops,
-            items: (0, 0), // set where the system is placed
+            items: (0, 0),   // set where the system is placed
+            ink: (0.0, 0.0), // and so is this
         },
     }
 }
@@ -635,6 +636,10 @@ fn place(d: &Drawn, dy: f32, out: &mut Page) {
     }
     let mut m = d.map.clone();
     m.items = (from, out.list.items.len()); // r51:conductor
+    m.ink = out.list.items[from..]
+        .iter()
+        .map(|i| i.bounds())
+        .fold((f32::MAX, f32::MIN), |(a, b), r| (a.min(r[1]), b.max(r[3])));
     m.top += dy;
     m.bottom += dy;
     for t in m.staff_tops.iter_mut() {

@@ -97,6 +97,9 @@ pub struct SystemMap {
     /// r51:conductor — its items in the page's list, first and one past the last: a painter
     /// skips a system out of sight whole (an orchestra's list holds a hundred thousand).
     pub items: (usize, usize),
+    /// r51:conductor — the top and bottom of all its ink (page y): ledger lines, dynamics
+    /// and marks reach past the staves.
+    pub ink: (f32, f32),
 }
 
 impl SystemMap {
@@ -142,6 +145,33 @@ impl SystemMap {
 pub struct Page {
     pub list: DisplayList,
     pub systems: Vec<SystemMap>,
+}
+
+impl Page {
+    /// r51:conductor — the items to paint between `y0` and `y1` (page y), as index ranges in
+    /// the list's order: the systems whose ink reaches in, and everything outside a system.
+    pub fn visible(&self, y0: f32, y1: f32) -> Vec<std::ops::Range<usize>> {
+        let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+        let mut push = |r: std::ops::Range<usize>| {
+            if r.is_empty() {
+                return;
+            }
+            match out.last_mut() {
+                Some(l) if l.end == r.start => l.end = r.end,
+                _ => out.push(r),
+            }
+        };
+        let mut at = 0;
+        for s in &self.systems {
+            push(at..s.items.0);
+            if s.ink.0 <= y1 && s.ink.1 >= y0 {
+                push(s.items.0..s.items.1);
+            }
+            at = s.items.1;
+        }
+        push(at..self.list.items.len());
+        out
+    }
 }
 
 /// The engraved score.

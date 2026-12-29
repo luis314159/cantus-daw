@@ -22,6 +22,7 @@ pub mod metre;
 pub mod model;
 pub mod musicxml;
 pub mod musicxml_in;
+mod musicxml_slurs; // r51:conductor (ADR 0202): slurs read as the Legato technique
 pub mod musicxml_tech; // r45:roll-views (ADR 0172): the techniques in MusicXML
 pub mod outline;
 pub mod pdf;

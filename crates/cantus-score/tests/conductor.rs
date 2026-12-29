@@ -6,7 +6,7 @@
 #[allow(dead_code)]
 mod raster;
 
-use cantus_score::build::{build, Song};
+use cantus_score::build::{build, Builder, Song};
 use cantus_score::conductor::{arrange, Order};
 use cantus_score::display::{Anchor, Item};
 use cantus_score::layout::slurs::{self, Slur};
@@ -258,4 +258,128 @@ fn slurs_clear_the_notes_under_them() {
         }
         assert!(seen >= 4 + 14, "{format:?}: {seen} slurs");
     }
+}
+
+/// After an edit only the parts it touched are read again, and the score is the one a whole
+/// build gives.
+#[test]
+fn the_builder_reads_again_only_what_changed() {
+    let p = samples::ensemble();
+    let song = Song {
+        title: p.title.into(),
+        composer: "Cantus".into(),
+        tempo: &p.tempo,
+        key: p.key,
+    };
+    let mut b = Builder::default();
+    let mut parts = p.parts.clone();
+    assert!(b.build(&song, parts.clone(), None) == build(&song, &parts, None));
+    assert_eq!(b.read, parts.len());
+    // Nothing changed.
+    assert!(b.build(&song, parts.clone(), None) == build(&song, &parts, None));
+    assert_eq!(b.read, 0);
+    // One note a step up.
+    parts[1].notes[0].pitch += 1;
+    assert!(b.build(&song, parts.clone(), None) == build(&song, &parts, None));
+    assert_eq!(b.read, 1);
+    // A part taken out, and two that change places.
+    parts.remove(0);
+    parts.swap(0, 2);
+    assert!(b.build(&song, parts.clone(), None) == build(&song, &parts, None));
+    assert_eq!(b.read, 0);
+    // The key, the metre and the range are every part's.
+    let g = Song {
+        key: Some(cantus_core::Key::new(7, cantus_core::ScaleKind::Major)),
+        title: song.title.clone(),
+        composer: song.composer.clone(),
+        tempo: song.tempo,
+    };
+    assert!(b.build(&g, parts.clone(), None) == build(&g, &parts, None));
+    assert_eq!(b.read, parts.len());
+    let half = Some((0, 4 * 4 * 960));
+    assert!(b.build(&g, parts.clone(), half) == build(&g, &parts, half));
+    assert_eq!(b.read, parts.len());
+    // An edit that makes the piece a bar longer changes every part's rests.
+    let last = parts[0]
+        .notes
+        .iter()
+        .map(|n| n.start + n.len)
+        .max()
+        .unwrap();
+    let whole = b.build(&g, parts.clone(), None).bars.len();
+    parts[0].notes.last_mut().unwrap().start = last + 4 * 960;
+    let longer = b.build(&g, parts.clone(), None);
+    assert!(longer.bars.len() > whole);
+    assert!(longer == build(&g, &parts, None));
+}
+
+/// The ranges a painter takes for a window hold every item whose ink is in it, in order, and
+/// leave out the systems that are not.
+#[test]
+fn a_window_takes_the_systems_whose_ink_it_shows() {
+    let e = engraved(&conductor(), WRAP);
+    let page = &e.pages[0];
+    assert!(page.systems.len() > 1, "one system proves nothing");
+    let all = page.list.items.len();
+    for (y0, y1) in [
+        (-1.0e6, 1.0e6),
+        (0.0, 5.0),
+        (page.systems[1].top, page.systems[1].top + 1.0),
+        (page.systems[0].bottom + 1.0, page.systems[0].bottom + 3.0),
+        (1.0e6, 2.0e6),
+    ] {
+        let ranges = page.visible(y0, y1);
+        assert!(ranges.windows(2).all(|w| w[0].end < w[1].start), "in order");
+        let taken = |i: usize| ranges.iter().any(|r| r.contains(&i));
+        for (i, it) in page.list.items.iter().enumerate() {
+            let b = it.bounds();
+            assert!(b[3] < y0 || b[1] > y1 || taken(i), "item {i} left out");
+        }
+    }
+    let of = |y0, y1| page.visible(y0, y1).iter().map(|r| r.len()).sum::<usize>();
+    assert_eq!(of(-1.0e6, 1.0e6), all);
+    let first = of(page.systems[0].top, page.systems[0].top + 1.0);
+    assert!(first < all, "the second system was not skipped");
+}
+
+/// A box takes the heads it touches on every staff, once each, whichever corner it began at.
+#[test]
+fn a_box_takes_heads_across_the_staves() {
+    let e = engraved(&conductor(), WRAP);
+    let page = &e.pages[0];
+    let s = &page.systems[0];
+    let every = page
+        .list
+        .notes_in((s.x0 - 50.0, s.top - 20.0), (s.x1 + 50.0, s.bottom + 20.0));
+    let mut parts: Vec<u64> = every.iter().map(|id| id / 1000).collect();
+    parts.dedup();
+    parts.sort_unstable();
+    parts.dedup();
+    assert!(parts.len() >= 5, "heads of {parts:?} only");
+    let once: std::collections::HashSet<_> = every.iter().collect();
+    assert_eq!(once.len(), every.len());
+    // A box round one head: that note.
+    let id = every[every.len() / 2];
+    let b = page
+        .list
+        .of_note(id)
+        .find(|i| {
+            matches!(
+                i,
+                Item::Glyph {
+                    glyph: Glyph::NoteheadBlack | Glyph::NoteheadHalf | Glyph::NoteheadWhole,
+                    ..
+                }
+            )
+        })
+        .unwrap()
+        .bounds();
+    let (cx, cy) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
+    let (p, q) = ((cx - 0.05, cy - 0.05), (cx + 0.05, cy + 0.05));
+    assert!(page.list.notes_in(p, q).contains(&id));
+    assert_eq!(page.list.notes_in(p, q), page.list.notes_in(q, p));
+    assert!(page
+        .list
+        .notes_in((-90.0, -90.0), (-80.0, -80.0))
+        .is_empty());
 }

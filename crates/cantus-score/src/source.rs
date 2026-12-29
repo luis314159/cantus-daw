@@ -3,8 +3,9 @@
 
 use crate::build::PartSource;
 use crate::read::SourceNote;
-use cantus_core::model::{Clip, Track};
+use cantus_core::model::{Clip, ClipId, LinkId, NoteId, Track, TrackId};
 use cantus_core::time::Ticks;
+use std::collections::HashMap;
 
 /// The notes a clip shows on the timeline: every repetition inside its window, each cut
 /// at the window's end. Muted notes are left out unless `muted` says keep them.
@@ -104,5 +105,185 @@ pub fn clip_part(track: &Track, clip: &Clip) -> PartSource {
         notes: clip_notes(clip, false),
         settings: score_settings(track),
         techs: techs(std::iter::once(clip)), // r45:roll-views
+    }
+}
+
+/// r51:conductor — where a drawn note is in the project.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub track: TrackId,
+    pub clip: ClipId,
+    pub note: NoteId,
+    /// The clip's link group: its note is the same note in every member.
+    pub link: Option<LinkId>,
+}
+
+/// r51:conductor — the names a score's notes are drawn under, and the note each one is.
+///
+/// A note's id is not enough: the two halves of a split clip hold the same ids, and so does
+/// a linked copy made unique, on its own track or another. They are different notes, and a
+/// click on one must not select the other. So a note is drawn under its id unless another
+/// note took it first; then under a name of its clip's, the same after every edit.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Names(HashMap<u64, Place>);
+
+impl Names {
+    fn own(clip: ClipId, note: NoteId) -> u64 {
+        1 << 63 | (clip.0 & 0x7FFF_FFFF) << 32 | (note.0 & 0xFFFF_FFFF)
+    }
+
+    /// The note drawn as `id`.
+    pub fn place(&self, id: u64) -> Option<Place> {
+        self.0.get(&id).copied()
+    }
+
+    /// What a note of `clip` (of the link group `link`) is drawn as, if it is.
+    pub fn id(&self, clip: ClipId, link: Option<LinkId>, note: NoteId) -> Option<u64> {
+        let same = |p: &Place| p.clip == clip || (link.is_some() && p.link == link);
+        [note.0, Names::own(clip, note)]
+            .into_iter()
+            .find(|id| self.0.get(id).is_some_and(same))
+    }
+
+    /// Name a note of `clip`, new or met before (a repeat, or a linked copy).
+    fn name(&mut self, track: TrackId, clip: &Clip, note: NoteId) -> u64 {
+        if let Some(id) = self.id(clip.id, clip.link, note) {
+            return id;
+        }
+        let id = if self.0.contains_key(&note.0) {
+            Names::own(clip.id, note)
+        } else {
+            note.0
+        };
+        self.0.insert(
+            id,
+            Place {
+                track,
+                clip: clip.id,
+                note,
+                link: clip.link,
+            },
+        );
+        id
+    }
+
+    fn part<'a>(&mut self, track: &Track, clips: impl Iterator<Item = &'a Clip>) -> PartSource {
+        let mut out = PartSource {
+            name: track.name.clone(),
+            notes: Vec::new(),
+            settings: score_settings(track),
+            techs: Default::default(),
+        };
+        for c in clips {
+            let techs = techs(std::iter::once(c));
+            for mut n in clip_notes(c, false) {
+                let note = NoteId(n.id);
+                n.id = self.name(track.id, c, note);
+                if let Some(t) = techs.get(&note.0) {
+                    out.techs.insert(n.id, *t);
+                }
+                out.notes.push(n);
+            }
+        }
+        out.notes.sort_by_key(|n| (n.start, n.pitch, n.id));
+        out
+    }
+
+    /// [`track_part`], its notes named.
+    pub fn track_part(&mut self, track: &Track) -> PartSource {
+        let playing = track.clips.iter().filter(|c| c.lane == 0 && !c.muted);
+        self.part(track, playing)
+    }
+
+    /// [`clip_part`], its notes named.
+    pub fn clip_part(&mut self, track: &Track, clip: &Clip) -> PartSource {
+        self.part(track, std::iter::once(clip))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::Project;
+
+    /// Two tracks: a clip split in two on the first, and on the second a linked copy of
+    /// another clip and a copy made unique.
+    fn song() -> Project {
+        let mut p = Project::new("Names");
+        let mut a = p.make_track("A");
+        let mut b = p.make_track("B");
+        let mut whole = p.make_clip("Whole", Ticks(0), Ticks(4 * 960));
+        for i in 0..4 {
+            let n = p.make_note(Ticks(i * 960), Ticks(960), 60 + i as u8, 90);
+            whole.notes.push(n);
+        }
+        let mut left = whole.clone();
+        left.length = Ticks(2 * 960);
+        let mut right = whole.clone();
+        right.id = ClipId(p.alloc_id());
+        right.start = Ticks(2 * 960);
+        right.offset = Ticks(2 * 960);
+        right.length = Ticks(2 * 960);
+        let mut linked = p.make_clip("Linked", Ticks(4 * 960), Ticks(960));
+        let n = p.make_note(Ticks(0), Ticks(960), 72, 90);
+        linked.notes.push(n);
+        linked.link = Some(LinkId(p.alloc_id()));
+        let mut sibling = linked.clone();
+        sibling.id = ClipId(p.alloc_id());
+        let mut unique = linked.clone();
+        unique.id = ClipId(p.alloc_id());
+        unique.start = Ticks(5 * 960);
+        unique.link = None;
+        a.clips = vec![left, right, linked];
+        b.clips = vec![sibling, unique];
+        p.tracks = vec![a, b];
+        p
+    }
+
+    #[test]
+    fn each_note_is_drawn_under_a_name_of_its_own() {
+        let p = song();
+        let mut names = Names::default();
+        let parts: Vec<PartSource> = p.tracks.iter().map(|t| names.track_part(t)).collect();
+        let (a, b) = (&p.tracks[0], &p.tracks[1]);
+        // The halves show two notes each, so no id is met twice there.
+        let shown: Vec<(u64, u8)> = parts[0].notes.iter().map(|n| (n.id, n.pitch)).collect();
+        let ids: Vec<u64> = a.clips[0].notes.iter().map(|n| n.id.0).collect();
+        assert_eq!(
+            shown[..4],
+            [(ids[0], 60), (ids[1], 61), (ids[2], 62), (ids[3], 63)]
+        );
+        assert_eq!(names.place(ids[1]).unwrap().clip, a.clips[0].id);
+        assert_eq!(names.place(ids[2]).unwrap().clip, a.clips[1].id);
+        // The linked copy is the same note; the one made unique is another.
+        let n = a.clips[2].notes[0].id;
+        assert_eq!(parts[0].notes[4].id, n.0);
+        assert_eq!(parts[1].notes[0].id, n.0);
+        let own = parts[1].notes[1].id;
+        assert_ne!(own, n.0);
+        assert_eq!(names.place(own).unwrap().clip, b.clips[1].id);
+        assert_eq!(names.place(own).unwrap().note, n);
+        // And back: from the note to what it is drawn as.
+        let id = |c: &Clip| names.id(c.id, c.link, n);
+        assert_eq!(id(&a.clips[2]), Some(n.0));
+        assert_eq!(id(&b.clips[0]), Some(n.0));
+        assert_eq!(id(&b.clips[1]), Some(own));
+        assert_eq!(
+            names.id(a.clips[0].id, None, NoteId(ids[2])),
+            None,
+            "hidden"
+        );
+        assert_eq!(names.place(u64::MAX), None);
+    }
+
+    /// Where every id is one note's, the part is the one `track_part` gives.
+    #[test]
+    fn a_plain_track_keeps_its_ids() {
+        let mut p = song();
+        p.tracks[0].clips.truncate(1);
+        let t = &p.tracks[0];
+        assert_eq!(Names::default().track_part(t), track_part(t));
+        let c = &t.clips[0];
+        assert_eq!(Names::default().clip_part(t, c), clip_part(t, c));
     }
 }

@@ -200,6 +200,7 @@ fn read_part(
     let mut tab_lines: Option<u8> = None; // r45:tab-staff — a tablature's `<staff-lines>`
                                           // Open ties by pitch: the note they continue.
     let mut open: Vec<(u8, usize)> = Vec::new();
+    let mut slurs = crate::musicxml_slurs::Slurs::default(); // r51:conductor
     let mut last_metre: Option<TimeSignature> = None;
     for m in part.children().filter(|c| c.has_tag_name("measure")) {
         let mut cursor: i64 = 0;
@@ -313,6 +314,7 @@ fn read_part(
                 "note" => {
                     // r47:drummer (ADR 0183) — a grace of the next note's pitch is its rudiment.
                     if child(el, "grace").is_some() && child(el, "cue").is_none() {
+                        slurs.marks(el, measure_start + cursor, true); // r51:conductor
                         if let Some(p) = child(el, "pitch") {
                             graces.grace(pitch_of(p, chromatic));
                         }
@@ -387,6 +389,7 @@ fn read_part(
                             continue;
                         }
                     }
+                    slurs.marks(el, abs, false); // r51:conductor
                     let tech = crate::musicxml_tech::read(el, &runs);
                     let tech = graces.note(is_chord, pitch, tech); // r47:drummer
                     runs.note(el); // r45 fix-engine (C-6): the wavy lines it starts or stops
@@ -414,6 +417,7 @@ fn read_part(
                                 velocity: vel,
                                 tech,
                             });
+                            slurs.voice(el); // r51:conductor
                             notes.len() - 1
                         }
                     };
@@ -435,6 +439,7 @@ fn read_part(
             out.key = Some((concert as i8, mode));
         }
     }
+    slurs.write_into(&mut notes); // r51:conductor — before the notes change places
     notes.retain(|n| n.len > 0);
     notes.sort_by_key(|n| (n.start, n.pitch));
     // r45:tab-staff — how the part is written: a TAB clef beside a staff's, alone, or none.

@@ -342,6 +342,37 @@ impl DisplayList {
         self.items.iter().filter(move |i| i.owner() == Some(id))
     }
 
+    /// r51:conductor — the notes with a head (or a tablature's number) inside a box or
+    /// touching it, each once, in the list's order. The corners come in any order.
+    pub fn notes_in(&self, a: (f32, f32), b: (f32, f32)) -> Vec<u64> {
+        let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
+        let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for it in &self.items {
+            let id = match it {
+                Item::Fret {
+                    owner: Some(id), ..
+                } => *id,
+                Item::Glyph {
+                    glyph:
+                        Glyph::NoteheadBlack
+                        | Glyph::NoteheadHalf
+                        | Glyph::NoteheadWhole
+                        | Glyph::NoteheadDoubleWhole,
+                    owner: Some(id),
+                    ..
+                } => *id,
+                _ => continue,
+            };
+            let r = it.bounds();
+            if r[0] <= x1 && r[2] >= x0 && r[1] <= y1 && r[3] >= y0 && seen.insert(id) {
+                out.push(id);
+            }
+        }
+        out
+    }
+
     /// The note whose head is nearest `(x, y)` within `reach` spaces.
     pub fn note_at(&self, x: f32, y: f32, reach: f32) -> Option<u64> {
         let mut best: Option<(f32, u64)> = None;
