@@ -2,7 +2,7 @@
 
 [Cantus](../../README.md) · [The tour](README.md) · [Instruments](instruments.md) · [Effects](effects.md) · [Every feature](features.md) · [In depth](in-depth.md)
 
-Twelve instruments with a face of their own — click a picture for it full size, or a name below for what it does.
+Thirteen instruments with a face of their own — click a picture for it full size, or a name below for what it does.
 
 <table>
 <tr>
@@ -23,6 +23,7 @@ Twelve instruments with a face of their own — click a picture for it full size
 <tr>
 <td align="center" valign="top" width="33%"><a href="../images/units/fides-dark.png"><img src="../images/units/thumbs/fides.jpg" alt="Fides, its window"></a><br><b>Fides</b><br><sub>Physical-modelling resonator</sub></td>
 <td align="center" valign="top" width="33%"><a href="../images/units/arcus-dark.png"><img src="../images/units/thumbs/arcus.jpg" alt="Arcus, its window"></a><br><b>Arcus</b><br><sub>Modelled bowed strings</sub></td>
+<td align="center" valign="top" width="33%"><a href="../images/units/halitus-dark.png"><img src="../images/units/thumbs/halitus.jpg" alt="Halitus, its window"></a><br><b>Halitus</b><br><sub>Modelled saxophone</sub></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><a href="../images/units/pulsus-dark.png"><img src="../images/units/thumbs/pulsus.jpg" alt="Pulsus II, its window"></a><br><b>Pulsus II</b><br><sub>Drum instrument</sub></td>
@@ -214,6 +215,23 @@ Arcus is a bowed string modelled from the physics: a bow that sticks and slips o
 - The same notes give the same samples live and rendered, at any block size
 
 <sub>39 factory presets · [light theme](../images/units/arcus-light.png)</sub>
+
+</details>
+<details>
+<summary><b>Halitus</b> — Modelled saxophone. An alto and a tenor saxophone computed from the reed to the bell. It is young: it does not sound like a real one yet.</summary>
+
+<a href="../images/units/halitus-dark.png"><img src="../images/units/halitus-dark.png" alt="Halitus — Modelled saxophone, its window in Cantus"></a>
+
+Halitus is a saxophone modelled from the physics: a reed that beats against the mouthpiece, the resonances of the tube under each fingering, and the sound that leaves through the bell and the open holes, blown and tongued by a modelled player. It plays no recording; its colour and its loudness were measured on recordings of real saxophones, credited in *Help ▸ About*. This is its first version. A single held note comes close to a real saxophone; whole phrases have not been compared with one yet, and it does not sound like a real one yet. Growl, subtone and the altissimo are not in it. Its window shows the note, its dynamic and where it falls in the instrument's range.
+
+- Alto from C♯3 to A♭5 and tenor from A♭2 to E♭5, as they sound; a key outside moves by octaves into the range
+- One reed, one note at a time: overlapping notes are slurred, or tongued if you prefer
+- The velocity sets the dynamic, or a breath controller or the expression pedal moves it while the note sounds
+- Air, for a breathier tone, and a vibrato with its own depth and rate
+- Four presets to start from: a plain alto, an alto for ballads, a plain tenor and a smoky one
+- The same notes give the same samples live and rendered, at any block size
+
+<sub>4 factory presets · [light theme](../images/units/halitus-light.png)</sub>
 
 </details>
 <details>

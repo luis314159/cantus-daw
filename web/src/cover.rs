@@ -126,8 +126,8 @@ pub const NEWS: [(&str, &str); 4] = [
         "Cinco temas nuevos, cada uno con su dibujo y sus colores de pista. La luz del fondo se puede apagar.",
     ),
     (
-        "A four-minute song went from 187 to 55 seconds in our heaviest test.",
-        "Una canción de cuatro minutos pasó de 187 a 55 segundos en nuestra prueba más pesada.",
+        "When the loudness you ask for is out of reach, adjusting a four-minute song went from 187 to 55 seconds on our test computer.",
+        "Cuando el volumen que pides no se puede alcanzar, ajustar una canción de cuatro minutos pasó de 187 a 55 segundos en nuestro equipo de prueba.",
     ),
     (
         "One instrument can play another: send a track’s notes to any others.",
@@ -213,7 +213,7 @@ pub fn news() -> Html {
                 </div>
                 <div class="news-row">
                     <div>
-                        <h3>{ l.t("Exporting no longer makes you wait", "Exportar ya no te hace esperar") }</h3>
+                        <h3>{ l.t("Less waiting at export", "Menos espera al exportar") }</h3>
                         <p>{ text("news", 1, l) }</p>
                     </div>
                     <div>

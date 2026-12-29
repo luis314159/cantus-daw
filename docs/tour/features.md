@@ -16,7 +16,9 @@ speaker), Lamina (tine and reed electric piano), Pulsus II (layers, round robin,
 modal voices, 16 choke groups), Chorda (a modelled grand piano, or recorded pianos with their
 own mixer and a strip per microphone; ADRs 0123, 0125), Tympanum (an acoustic drummer: modelled
 kits heard through microphones you move, six recorded multi-mic kits on demand, a bleed matrix,
-each mic on its own strip; ADR 0124), plus Firmus, the built-in polysynth.
+each mic on its own strip; ADR 0124), Fides (a physical-modelling resonator; ADR 0150), Arcus
+(modelled bowed strings; ADR 0157), Halitus (a modelled saxophone, in its first version; ADR
+0193), plus Firmus, the built-in polysynth.
 
 **Editing.** Arrangement with per-track heights, icons, time selection and clip editing
 (split, glue, trim, slip, repeat, per-clip mute, colour and name); linked clips, the clip
@@ -95,5 +97,5 @@ and autosave (ADR 0006).
 
 **Interface** (ADRs 0007, 0009, 0010, 0024, 0046). English and Spanish, names in any script;
 every shortcut rebindable in `keymap.toml`, with presets modelled on FL Studio, Ableton Live
-and Bitwig; named layouts; twenty-four themes and the appearance settings above; one text field
+and Bitwig; named layouts; thirty-four themes and the appearance settings above; one text field
 everywhere (Enter or a click elsewhere keeps what you typed, Esc puts it back).

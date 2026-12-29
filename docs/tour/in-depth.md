@@ -8,6 +8,13 @@ a **round** is one development cycle, recorded in [`docs/STATUS.md`](../STATUS.m
 **beta** (beta.14, beta.15…) is a public release on the
 [releases page](https://github.com/luis314159/cantus-daw/releases).
 
+- **A saxophone, new faces, five themes** (beta.26). **Halitus** is an alto and a tenor
+  modelled from the reed to the bell (ADR 0193): young, close to a real one on a held note,
+  not yet compared over whole phrases. 54 effects and instruments were redrawn one by one,
+  and the whole window with them. Stained Glass, Obsidian & Marigold, Talavera, Aurora and
+  Neon Rain are the new themes. One track plays the notes of another; an audio interface that
+  stops is looked after, and the take saved first; exports read the true peak exactly.
+  [All of it](../releases/v0.1.0-beta.26.md).
 - **A new look, drawn by hand: Slate** (ADRs 0108, 0111). Three whole-window directions were
   drawn from blank sheets beside FL Studio, and Slate was chosen: a calm grey-blue room, panels
   set apart by value rather than lines, one azure accent spent only on state, your track
@@ -58,7 +65,7 @@ a **round** is one development cycle, recorded in [`docs/STATUS.md`](../STATUS.m
 
 - **A look drawn by hand, FL Studio first** (ADR 0024). Every knob, fader, meter, slot and
   window frame is painted by Cantus's own vector kit, crisp at any zoom from 75 % to 200 %
-  and on 4K. Twenty-four themes, **Slate Lapis** by default (ADR 0111); the taskbar icon is the Cantus
+  and on 4K. Thirty-four themes, **Slate Lapis** by default (ADR 0111); the taskbar icon is the Cantus
   mark, in the colour you choose.
 - **An FL-style mixer with cables.** Drag from a strip's port to another strip (a send, the
   only output with Ctrl, a sidechain key with Alt), pre- or post-fader sends, a routing
@@ -66,7 +73,7 @@ a **round** is one development cycle, recorded in [`docs/STATUS.md`](../STATUS.m
 - **Linked clips and a clip browser.** A copied pattern stays the same clip until you make
   it unique; the clip browser (Alt+F5) shows every clip as a tile to drag in or paint with
   (B), as in FL's playlist.
-- **Forty-three effects, two controllers and twelve instruments of its own** — now with
+- **Forty-three effects, two controllers and thirteen instruments of its own** — now with
   **Fides**, the physical-modelling resonator (plucked, bowed and struck strings, bars,
   plates, membranes, bells and glass), **Nitor** (one-knob enhancer), **Tympanum**, the
   acoustic drummer (modelled kits with microphones you move, recorded

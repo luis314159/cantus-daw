@@ -346,7 +346,7 @@ sets its level as it plays.
 
 <p>
   <img src="../images/appearance.png" width="40%" alt="The Appearance page">
-  <img src="../images/themes.png" width="58%" alt="The twenty-four themes">
+  <img src="../images/themes.png" width="58%" alt="The shipped themes">
 </p>
 
 Dark, light or follow the system; hue, saturation, brightness, contrast, depth, roundness,

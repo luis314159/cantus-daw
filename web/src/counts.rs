@@ -127,8 +127,8 @@ pub fn features_units(l: Lang) -> &'static str {
     once(&CELL, l, |l| {
         let e = words(EFFECTS.len(), l);
         match l {
-            Lang::En => format!("Wavetable, analog, FM, sampler, bass, organ, electric piano, a modelled grand piano and drums; {e} effects from EQ and compressor to chorus, flanger, clipper and analyser — each with a face of its own."),
-            Lang::Es => format!("Wavetable, analógico, FM, sampler, bajo, órgano, piano eléctrico, un piano de cola modelado y batería; {e} efectos, del EQ y el compresor al chorus, el flanger, el clipper y el analizador, cada uno con su propia cara."),
+            Lang::En => format!("Wavetable, analog, FM, sampler, bass, organ, electric piano, a modelled grand piano, bowed strings, a young saxophone and drums; {e} effects from EQ and compressor to chorus, flanger, clipper and analyser — each with a face of its own."),
+            Lang::Es => format!("Wavetable, analógico, FM, sampler, bajo, órgano, piano eléctrico, un piano de cola modelado, cuerdas frotadas, un saxofón joven y batería; {e} efectos, del EQ y el compresor al chorus, el flanger, el clipper y el analizador, cada uno con su propia cara."),
         }
     })
 }
@@ -158,8 +158,8 @@ pub fn nav_instruments(l: Lang) -> &'static str {
     once(&CELL, l, |l| {
         let i = cap(words(INSTRUMENTS.len(), l));
         match l {
-            Lang::En => format!("{i} of its own, each heard"),
-            Lang::Es => format!("{i} propios, cada uno se escucha"),
+            Lang::En => format!("{i} of its own, to see and hear"),
+            Lang::Es => format!("{i} propios, para ver y escuchar"),
         }
     })
 }

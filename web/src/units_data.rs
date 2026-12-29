@@ -4,7 +4,7 @@
 
 use crate::units::Unit;
 
-pub const INSTRUMENTS: [Unit; 12] = [
+pub const INSTRUMENTS: [Unit; 13] = [
     Unit {
         file: "unda",
         name: "Unda",
@@ -87,6 +87,30 @@ pub const INSTRUMENTS: [Unit; 12] = [
             ("The same notes give the same samples live and rendered, at any block size", "Las mismas notas dan las mismas muestras en vivo y al renderizar, con cualquier tamaño de bloque"),
         ]),
         presets: Some(39),
+        plugin: false,
+        ab: None,
+        big: (1800, 1177),
+        thumb: (640, 418),
+        es: None,
+    },
+
+    // r51:sax — Halitus, the saxophone (ADR 0193). Its first version: `what` says what it is
+    // not yet, as the release notes and the README do.
+    Unit {
+        file: "halitus",
+        name: "Halitus",
+        kind: ("Modelled saxophone", "Saxofón modelado"),
+        pitch: long!(("An alto and a tenor saxophone computed from the reed to the bell. It is young: it does not sound like a real one yet.", "Un saxofón alto y un tenor calculados desde la caña hasta la campana. Es joven: todavía no suena como uno real.")),
+        what: long!(("Halitus is a saxophone modelled from the physics: a reed that beats against the mouthpiece, the resonances of the tube under each fingering, and the sound that leaves through the bell and the open holes, blown and tongued by a modelled player. It plays no recording; its colour and its loudness were measured on recordings of real saxophones, credited in Help ▸ About. This is its first version. A single held note comes close to a real saxophone; whole phrases have not been compared with one yet, and it does not sound like a real one yet. Growl, subtone and the altissimo are not in it. Its window shows the note, its dynamic and where it falls in the instrument's range.", "Halitus es un saxofón modelado con la física: una caña que bate contra la boquilla, las resonancias del tubo en cada digitación y el sonido que sale por la campana y los agujeros abiertos, con el soplo y la lengua de un intérprete modelado. No reproduce ninguna grabación; su color y su sonoridad se midieron en grabaciones de saxofones reales, con su crédito en Ayuda ▸ Acerca de. Esta es su primera versión. Una nota sostenida suena cerca de un saxofón real; las frases completas aún no se han comparado con uno, y todavía no suena como uno real. No tiene growl, subtone ni sobreagudos. Su ventana muestra la nota, su dinámica y en qué parte del registro cae.")),
+        features: long!(&[
+            ("Alto from C♯3 to A♭5 and tenor from A♭2 to E♭5, as they sound; a key outside moves by octaves into the range", "Alto de Do♯3 a La♭5 y tenor de La♭2 a Mi♭5, tal como suenan; una tecla fuera del registro se lleva a él por octavas"),
+            ("One reed, one note at a time: overlapping notes are slurred, or tongued if you prefer", "Una sola caña, una nota a la vez: las notas solapadas se ligan, o se pican si lo prefieres"),
+            ("The velocity sets the dynamic, or a breath controller or the expression pedal moves it while the note sounds", "La velocity fija la dinámica, o un controlador de soplo o el pedal de expresión la mueven mientras suena la nota"),
+            ("Air, for a breathier tone, and a vibrato with its own depth and rate", "Aire, para un tono con más soplo, y un vibrato con su profundidad y su velocidad"),
+            ("Four presets to start from: a plain alto, an alto for ballads, a plain tenor and a smoky one", "Cuatro presets para empezar: un alto sencillo, un alto de balada, un tenor sencillo y uno ahumado"),
+            ("The same notes give the same samples live and rendered, at any block size", "Las mismas notas dan las mismas muestras en vivo y al renderizar, con cualquier tamaño de bloque"),
+        ]),
+        presets: Some(4),
         plugin: false,
         ab: None,
         big: (1800, 1177),
@@ -1282,3 +1306,34 @@ pub const CONTROLLERS: [Unit; 2] = [
         es: None,
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Cards whose pictures are still to be made from the release's own build
+    /// (`web/tools/PICTURES.md`). Empty before anything is published: the test fails on a
+    /// card that is missing a picture, and on a name left here once its pictures are in.
+    const TO_SHOOT: &[&str] = &["halitus"];
+
+    #[test]
+    fn every_card_has_its_pictures_in_both_languages() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/units");
+        for u in INSTRUMENTS.iter().chain(&EFFECTS).chain(&CONTROLLERS) {
+            let missing: Vec<String> = ["dark", "light", "thumb"]
+                .iter()
+                .flat_map(|p| ["", "-es"].map(|es| format!("{}-{p}{es}.webp", u.file)))
+                .filter(|f| !dir.join(f).is_file())
+                .collect();
+            if TO_SHOOT.contains(&u.file) {
+                assert!(
+                    !missing.is_empty(),
+                    "{}: its pictures are in; take it out of TO_SHOOT",
+                    u.file
+                );
+            } else {
+                assert!(missing.is_empty(), "missing: {missing:?}");
+            }
+        }
+    }
+}

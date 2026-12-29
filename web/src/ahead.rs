@@ -68,6 +68,7 @@ pub fn roadmap() -> Html {
                         l.t("The macOS preview tried on real Macs", "La vista previa de macOS probada en Mac reales"),
                         l.t("Mackie Control and HUI tried on real surfaces; outboard gear's ping on real synths", "Mackie Control y HUI probados en superficies reales; el ping del equipo externo en sintes reales"),
                         l.t("More audio interfaces tried in duplex, at their lowest buffers", "Más interfaces de audio probadas en dúplex, en sus búferes más bajos"),
+                        l.t("Halitus, the saxophone, compared with a real one over whole phrases", "Halitus, el saxofón, comparado con uno real en frases completas"),
                         l.t("Signed downloads, so you know the file is ours", "Descargas firmadas, para saber que el archivo es nuestro"),
                         l.t("Whole songs made with it, and every rough edge they find smoothed", "Canciones completas hechas con él, y cada aspereza que encuentren, pulida"),
                     ]) }

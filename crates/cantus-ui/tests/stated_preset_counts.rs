@@ -1,4 +1,4 @@
-//! The preset counts the README's unit grid and the website's unit cards state are the
+//! The preset counts the tour's unit pages and the website's unit cards state are the
 //! counts the units have (round 37's fixes, item 12: Exemplar was said to have 26 when
 //! Sectio's six slicing styles made it 32). Both are kept by hand — `web/src/units_data.rs`
 //! says so — so this test is what keeps them true: change a unit's presets, and it names
@@ -6,7 +6,7 @@
 
 use cantus_ui::preset_catalog::{entries, units, Unit};
 
-/// A unit's card name (`web/src/units_data.rs`'s `file`, the README's `#unit-…` anchor).
+/// A unit's card name (`web/src/units_data.rs`'s `file`, the tour's `#unit-…` anchor).
 fn card(u: Unit) -> String {
     use cantus_ai::tools_project::args;
     match u {
@@ -38,9 +38,10 @@ fn root(path: &str) -> String {
     std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
-/// `(card, count)` for every "N factory presets — [hear them](…#unit-card)" in the README.
-fn readme() -> Vec<(String, usize)> {
-    let text = root("README.md");
+/// `(card, count)` for every "N factory presets — [hear them](…#unit-card)" in the tour's
+/// pages (the README's grid moved there in round 51).
+fn tour() -> Vec<(String, usize)> {
+    let text = root("docs/tour/instruments.md") + &root("docs/tour/effects.md");
     let mut out = Vec::new();
     for line in text.lines() {
         let Some(at) = line.find(" factory presets — [hear them](https://cantusdaw.com/#unit-")
@@ -78,15 +79,15 @@ fn site() -> Vec<(String, usize)> {
 }
 
 #[test]
-fn the_readme_and_the_site_state_every_units_preset_count_as_it_is() {
+fn the_tour_and_the_site_state_every_units_preset_count_as_it_is() {
     let actual = actual();
     let count = |name: &str| actual.iter().find(|(n, _)| n == name).map(|(_, c)| *c);
     let mut wrong = Vec::new();
-    let readme = readme();
+    let tour = tour();
     let site = site();
-    assert!(readme.len() >= 30, "the README's grid read: {readme:?}");
+    assert!(tour.len() >= 30, "the tour's units read: {tour:?}");
     assert!(site.len() >= 30, "the site's cards read: {site:?}");
-    for (place, stated) in [("README.md", &readme), ("web/src/units_data.rs", &site)] {
+    for (place, stated) in [("docs/tour", &tour), ("web/src/units_data.rs", &site)] {
         for (name, n) in stated {
             match count(name) {
                 Some(c) if c == *n => {}
