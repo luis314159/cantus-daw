@@ -39,7 +39,7 @@ out="$(cd "$out" && pwd)"
 tests=(
   "cantus-core tempo_keep_groups a_drag_over_two_thousand_windows_keeps_to_its_budget"
   "cantus-core tempo_keep_groups laying_a_large_selection_keeps_to_its_budget"
-  "cantus-engine cantus_engine sync::tests::the_filter_costs_little_per_block"
+  "cantus-engine cantus_engine transport::sync::tests::the_filter_costs_little_per_block"
   "cantus-engine inst_chorda a_dragged_tuning_designs_only_where_it_settles"
   "cantus-engine inst_chorda a_unit_never_waits_for_its_keyboard"
   "cantus-engine inst_stream_review a_late_start_is_kept_ready_and_plays_in_real_time"
