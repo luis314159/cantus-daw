@@ -6,8 +6,8 @@ import numpy as np
 import mitsuba as mi
 
 
-def lacquer(a, deep=False):
-    k = .80 if deep else 1.0
+def lacquer(a, deep=False, k=None):
+    k = k or (.80 if deep else 1.0)
     # gold lacquer over brass: reflectance at normal incidence, measured off no photograph,
     # chosen between Cu-Zn's own (0.89, 0.79, 0.43) and a gold-tinted lacquer over it
     return {"type": "twosided", "b": {"type": "principled", "base_color": {"type": "rgb", "value": [.96 * k, .655 * k, .205 * k]},
@@ -65,7 +65,7 @@ def engraved():
     lacquer's shine (rougher and a little darker in the lines). Drawn here, line by line."""
     import engraving
     w = engraving.draw()[::-1].copy()          # v grows from the foot up
-    cut = {"type": "twosided", "b": {"type": "principled", "base_color": {"type": "rgb", "value": [.50, .32, .11]},
+    cut = {"type": "twosided", "b": {"type": "principled", "base_color": {"type": "rgb", "value": [.34, .20, .06]},
                                      "metallic": 1.0, "roughness": .50, "specular": .5}}
     tex = {"type": "bitmap", "bitmap": mi.Bitmap(w[..., None].astype(np.float32)), "raw": True, "wrap_mode": "clamp"}
     return {"type": "twosided", "b": {"type": "blendbsdf", "weight": tex, "a": inner(lacquer(.030)), "c": inner(cut)}}

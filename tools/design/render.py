@@ -24,7 +24,8 @@ def faces() -> str:
         }.get(family)
         if not name:
             continue
-        italic = "italic" if style == "Italic" else "normal"
+        italic = "italic" if style.endswith("Italic") else "normal"
+        style = style.removesuffix("Italic") or "Regular"
         css.append(
             f"@font-face{{font-family:'{name}';src:url('{f.as_uri()}');"
             f"font-weight:{WEIGHTS.get(style, 400)};font-style:{italic}}}"

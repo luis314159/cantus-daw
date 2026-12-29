@@ -39,7 +39,7 @@ def draw():
     # the stem: an S up the bell's outer side, leaves on alternate sides, tendrils that curl
     t = np.linspace(0, 1, 240)
     sa = 1.35 + .75 * np.sin(2 * np.pi * (t * 1.35 + .10))
-    sy = 1.4 + 13.6 * t
+    sy = .6 + 13.2 * t
     stroke(np.stack([sa, sy], 1), .045)
     for i, q in enumerate(np.linspace(.04, .96, 13)):
         k = int(q * 239)
@@ -53,7 +53,7 @@ def draw():
         stroke(np.stack([cx + r * np.cos(a0 + np.pi + sg * th), cy + r * np.sin(a0 + np.pi + sg * th)], 1), .028)
     # the maker's name
     f = ImageFont.truetype(os.path.join(FONTS, "IBMPlexSans-SemiBold.ttf"), int(1.05 * CY))
-    x, y = P(-.55, 18.3)
+    x, y = P(-.45, 16.5)
     ext = f.getlength("CANTUS")
     tile = Image.new("L", (int(ext * 1.3), int(1.5 * CY)), 0)
     dd = ImageDraw.Draw(tile)

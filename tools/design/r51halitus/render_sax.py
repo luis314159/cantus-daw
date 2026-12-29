@@ -2,7 +2,7 @@
 anywhere: geometry, measured metal constants and lamps). MITSUBA_LIB names the folder the
 package is installed in when it is not in the interpreter's own.
 
-render_sax.py <alto|tenor> <rest|active|down,elem,...> <out prefix> [scale] [spp] [x0,y0,x1,y1]
+render_sax.py <alto|tenor> <rest|active|a sounding MIDI note|down,elem,...> <out prefix> [scale] [spp] [x0,y0,x1,y1]
 """
 import os
 import sys
@@ -36,6 +36,8 @@ def materials():
         pearl={"type": "twosided", "b": {"type": "roughplastic", "diffuse_reflectance": {"type": "rgb", "value": [.80, .77, .72]}, "alpha": .06, "nonlinear": True}},
         steel={"type": "twosided", "b": {"type": "principled", "base_color": {"type": "rgb", "value": [.035, .036, .04]}, "roughness": .32, "specular": .5}},
     )
+    out["satin"] = light.lacquer(.15, k=.85)
+    out["plate"] = light.lacquer(.040, k=.56)
     out["bell"] = light.engraved()
     out["pearl"] = light.nacre()
     del lac
@@ -64,6 +66,10 @@ def scene_of(inst, down, W, H, cam, spp):
     M = materials()
     groups = {}
     for elem, mt, m in b.out:
+        if elem in ("guard", "tEb", "tC") and mt in ("body", "key"):
+            mt = "plate"            # flat to the lamp: a softer, deeper lacquer, or they burn out
+        if elem == "tFs" and mt == "key":
+            mt = "satin"
         groups.setdefault((elem, mt), []).append(m)
     d = {"type": "scene", "integrator": {"type": "aov", "aovs": "si:shape_index,dd:depth", "img": {"type": "path", "max_depth": 9}}}
     keys = []
@@ -93,6 +99,26 @@ def cut_out(acc, d, spp):
     return acc
 
 
+def owners(d, passes=9):
+    """Whose pixel each is: the shape most rays of the pixel meet first (-1: none)."""
+    e = {k: v for k, v in d.items() if k != "env"}
+    e["integrator"] = {"type": "aov", "aovs": "si:shape_index,dd:depth"}
+    e["sensor"] = dict(d["sensor"], film=dict(d["sensor"]["film"], rfilter={"type": "box"}))
+    sc = mi.load_dict(e)
+    v = []
+    for i in range(passes):
+        im = np.array(mi.render(sc, spp=1, seed=100 + i))
+        hit = im[..., -1] > 0
+        v.append(np.where(hit, np.round(im[..., -2]) - 1, -1).astype(np.int16))
+    v = np.sort(np.stack(v), 0)
+    best, cnt = v[0].copy(), np.zeros(v[0].shape, int)
+    for i in range(passes):
+        c = (v == v[i]).sum(0)
+        best = np.where(c > cnt, v[i], best)
+        cnt = np.maximum(c, cnt)
+    return best
+
+
 def cam_dict(cam, W, H, spp):
     """Seen from far (a long lens): `cam` = (centre x, centre y, height in cm, lean deg)."""
     cx, cy, hcm, lean = cam
@@ -118,6 +144,9 @@ def main():
     W, H = int(442 * scale), int(526 * scale)
     crop = [float(q) for q in sys.argv[6].split(",")] if len(sys.argv) > 6 else None
     t = time.time()
+    if state.isdigit():                 # a sounding note: its fingering
+        import fingering
+        down = tuple(sorted(fingering.of(inst, int(state))["down"]))
     b, d, keys = scene_of(inst, down, W, H, CAMS[inst], spp)
     if crop:
         f = d["sensor"]["film"]
@@ -133,7 +162,8 @@ def main():
         acc = im if acc is None else acc + im
     acc /= n
     acc = cut_out(acc, d, spp)
-    np.savez_compressed(out + ".npz", im=acc.astype(np.float32), keys=np.array([f"{a}|{m}" for a, m in keys]))
+    own = owners(d) if not crop else np.zeros(1)
+    np.savez_compressed(out + ".npz", im=acc[..., :4].astype(np.float16), own=own, keys=np.array([f"{a}|{m}" for a, m in keys]))
     import tone
     tone.save(acc, out + ".png")
     print("done", round(time.time() - t, 1), "s", acc.shape, flush=True)

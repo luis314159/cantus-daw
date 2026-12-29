@@ -34,11 +34,15 @@ def tube_path(I, fr):
     s /= s[-1]
     sl = (I["r_bell"] - I["r_bow"]) * 1.2 / yb * s * L        # carry the bell tube's own cone on
     g = .56 * (np.exp(9.0 * s ** 1.15) - 1) / (np.exp(9.0) - 1) + .34 * s ** 4 + .10 * s ** 2
-    rad = I["r_bell"] + sl * (1 - g) + (I["R_rim"] - I["r_bell"]) * g
+    rad = I["r_bell"] + sl * (1 - g) + (I["R_rim"] - .80 * b_lip(I) - I["r_bell"]) * g
     for p, r in zip(bz[1:], rad[1:]):
         P.append(tuple(p))
         R.append(r)
     return np.array(P, float), np.array(R, float), rc, n
+
+
+def b_lip(I):
+    return .95 * I.get("S", 1.0)
 
 
 def smooth_r(R, w=9):
@@ -52,7 +56,7 @@ def shell(b):
     m = len(P)
     R2 = R.copy()
     R2[:m - 40] = smooth_r(R)[:m - 40]
-    kb = m - 119                                    # where the bell's own part begins
+    kb = m - 116                                    # where the bell's own part begins
     b.add(geo.sweep(P[:kb + 1], R2[:kb + 1], n=160, up=(0, 0, 1)), "tube", "body")
     bp, bt, bn, uv = geo.sweep(P[kb:], R2[kb:], n=160, up=(0, 0, 1))
     uv = np.stack([(uv[:, 0] + .5) % 1.0, uv[:, 1] / uv[:, 1].max()], 1)
@@ -61,11 +65,22 @@ def shell(b):
     k0 = m - 112
     pin, tr, no, uv = geo.sweep(P[k0:], R2[k0:] - .07, n=160, up=(0, 0, 1))
     b.add((pin, tr[:, ::-1], -no, uv), "inner", "body")
+    # the lip: past the flare the metal rolls outward, flat to the audience, then back
+    lip = .95 * S
+    r0, sl = R2[-1] - .07, (R2[-1] - R2[-4]) / np.linalg.norm(P[-1] - P[-4])
+    t0 = np.arctan2(1.0, sl)                        # the flare's own lean where it ends
+    q = np.linspace(0, 1, 36)
+    lean = t0 * (1 - q) ** 1.1 - 1.15 * q ** 5
+    dr = np.cumsum(np.cos(lean))
+    dh = np.cumsum(np.sin(lean)) - np.sin(lean[0])
+    f = lip / dr[-1]
+    prof = [(r0 + (a - dr[0]) * f, h * f) for a, h in zip(dr, dh)]
+    b.add(geo.lathe(prof, rc, n, 200), "body", "body")
     # the rolled rim
     ref = nrm(np.cross(n, (0, 0, 1)))
     e2 = np.cross(n, ref)
     a = np.linspace(0, 2 * np.pi, 181)
-    ring = rc + (R2[-1] - .03) * (np.cos(a)[:, None] * ref + np.sin(a)[:, None] * e2)
+    ring = rc + n * (prof[-1][1] - .10) + (prof[-1][0] + .02) * (np.cos(a)[:, None] * ref + np.sin(a)[:, None] * e2)
     b.add(geo.sweep(ring, .15 * S, n=18), "tube", "body")
     b.pts["rim"], b.pts["rim_n"], b.pts["path"], b.pts["radius"] = rc, n, P, R2
     # bands: body to bow, bow to bell
@@ -455,7 +470,7 @@ def guards(b):
     """The two pierced guards: over B and B flat on the bell, and over low C on the bow; the
     adjusting screws with their black hubs in each."""
     I, fr, S = b.I, b.fr, b.S
-    up, lo = b.pts["cup_lBb"], b.pts["cup_lB"]
+    up, lo = b.pts["rest_lBb"], b.pts["rest_lB"]
     n = nrm((-.36, 0, .93))
     e2 = nrm(up - lo - n * ((up - lo) @ n))
     e1 = np.cross(e2, n)
@@ -482,7 +497,7 @@ def guards(b):
         b.add(geo.sweep([p, p + d * max(L, .3)], .20 * S, n=16), "key", "guard")
         b.ball(p + n * .02, .27 * S, "guard")
     # low C
-    c, nn = b.pts["cup_C"], b.pts["n_C"]
+    c, nn = b.pts["rest_C"], b.pts["rest_n_C"]
     e2 = nrm(np.array([.34, 1, 0]) - nn * (np.array([.34, 1, 0]) @ nn))
     e1 = np.cross(e2, nn)
     o = c + nn * .62 * S - e2 * 1.25 * S - e1 * .55 * S

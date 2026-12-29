@@ -218,6 +218,11 @@ class Build:
         R = geo.rot(np.cross(n, -hd), -ang) if not closed else np.eye(3)
         nn = R @ n
         c = base + n * (h + .10 * S + lift)
+        # where it stands at rest, whatever it does now: the guards are set over that place
+        up = 0.0 if rest_closed else (.46 if r > 1.2 else .34) * S
+        n0 = n if rest_closed else geo.rot(np.cross(n, -hd), -np.degrees(np.arctan2(up, L))) @ n
+        self.pts["rest_" + name] = base + n * (h + .10 * S + up) + n0 * (.40 if r > 1.2 else .30) * S
+        self.pts["rest_n_" + name] = n0
         elem = name
         self.add(geo.lathe([(.01, -.10), (r * .9, -.10), (r * .965, -.07), (r * .97, .10)], c, nn, 56), "pad", elem)
         H = (.40 if r > 1.2 else .30) * S
