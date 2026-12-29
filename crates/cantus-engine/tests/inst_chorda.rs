@@ -365,6 +365,38 @@ fn a_lane_on_the_tuning_is_inert_and_an_export_never_waits_for_it() {
     assert_null(&reference, &got, 0.0, "a lane on A4");
 }
 
+/// Wait for the design of `tuning` at `fs`, however long the machine takes, and fail as soon
+/// as it cannot come (r51:timing: a minute on the clock failed on a loaded machine, and could
+/// not say whether the design was slow or lost). It is lost when the designer neither holds
+/// it nor works on it nor has made it; the designer is stuck when it designs not one key
+/// while this thread, under the same load, designs four keyboards' worth.
+fn designed(tuning: Tuning, fs: f32) {
+    let keys = cantus_dsp::chorda::tables::keyboard_for(&Tuning::default());
+    let key = chorda::key_of(tuning, fs);
+    let (mut seen, mut own) = (chorda::designer_work(), 0usize);
+    while chorda::lookup(key).is_none() {
+        assert!(
+            chorda::is_asked(tuning, fs),
+            "A4 {} at {fs} Hz was asked for and is lost: {:?}",
+            tuning.a4,
+            chorda::design(tuning, fs)
+        );
+        let k = &keys[own % keys.len()];
+        std::hint::black_box(cantus_dsp::chorda::design::design(k.f0(), k.b, fs as f64));
+        own += 1;
+        let work = chorda::designer_work();
+        if work != seen {
+            (seen, own) = (work, 0);
+        }
+        assert!(
+            own < 4 * keys.len(),
+            "the designer is stuck: A4 {} at {fs} Hz is {:?}",
+            tuning.a4,
+            chorda::design(tuning, fs)
+        );
+    }
+}
+
 #[test]
 fn a_unit_never_waits_for_its_keyboard() {
     // A sample rate nothing else in this binary uses: its reference keyboard is not
@@ -383,17 +415,15 @@ fn a_unit_never_waits_for_its_keyboard() {
         play(&mut u, 4_800).iter().all(|x| *x == 0.0),
         "silent meanwhile"
     );
-    let key = chorda::key_of(Tuning::default(), fs);
-    let t = std::time::Instant::now();
-    while chorda::lookup(key).is_none() {
-        assert!(t.elapsed().as_secs() < 60, "the designer made it");
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+    designed(Tuning::default(), fs);
     u.note_on(on(60, 0.8, 2));
     assert!(play(&mut u, 4_800).iter().any(|x| *x != 0.0), "it plays");
     assert_eq!(u.telemetry()[tel::DESIGNED], 1.0);
 }
 
+/// The designer's queue has its own test on a made-up clock (`inst::chorda`'s
+/// `the_tuning_let_go_is_the_one_designed_and_is_never_lost`); this one is the whole path, a
+/// snapshot a frame, on the real one.
 #[test]
 fn a_dragged_tuning_designs_only_where_it_settles() {
     // A knob dragged over 60 values of A4 in a quarter of a second (a snapshot a frame):
@@ -404,8 +434,13 @@ fn a_dragged_tuning_designs_only_where_it_settles() {
         Snapshot::compile(&p, 1)
     };
     let values: Vec<f32> = (0..60).map(|i| 430.0 + i as f32 * 0.25).collect();
+    // When each was asked for: before the call, and once it had returned.
+    let mut asked = Vec::with_capacity(values.len());
     for v in &values {
-        chorda::prepare(&snap_at(*v), fs);
+        let snap = snap_at(*v);
+        let before = std::time::Instant::now();
+        chorda::prepare(&snap, fs);
+        asked.push((before, std::time::Instant::now()));
         std::thread::sleep(std::time::Duration::from_millis(4));
     }
     // The keyboard a new Chorda at that A4 asks for (model 2's own since `DSP_VERSION` 7:
@@ -415,17 +450,20 @@ fn a_dragged_tuning_designs_only_where_it_settles() {
         spec.set("a4", a4);
         chorda::tuning_of(&chorda::values_of(&spec))
     };
-    let last = *values.last().unwrap();
-    let t = std::time::Instant::now();
-    while chorda::lookup(chorda::key_of(tuning(last), fs)).is_none() {
-        assert!(t.elapsed().as_secs() < 60, "the tuning let go is designed");
-        std::thread::sleep(std::time::Duration::from_millis(10));
+    designed(tuning(*values.last().unwrap()), fs);
+    // No tuning passed over is designed — but where the machine held this thread so long
+    // between two frames that the knob did rest there: the designer may take a value only
+    // `SETTLE` after it was asked for (`before` at the earliest) and until the next one took
+    // its place (when that call had returned, at the latest).
+    for (v, w) in values.windows(2).zip(asked.windows(2)) {
+        let rested = w[1].1 - w[0].0;
+        let made = chorda::lookup(chorda::key_of(tuning(v[0]), fs)).is_some();
+        assert!(
+            !made || rested >= chorda::SETTLE,
+            "A4 {} was passed over after {rested:?} and designed",
+            v[0]
+        );
     }
-    let designed = values[..values.len() - 1]
-        .iter()
-        .filter(|v| chorda::lookup(chorda::key_of(tuning(**v), fs)).is_some())
-        .count();
-    assert_eq!(designed, 0, "no tuning passed over is designed");
 }
 
 // ---- the sustain pedal as a parameter (round 28, demo) ------------------------------------
