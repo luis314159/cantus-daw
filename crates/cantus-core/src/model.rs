@@ -1483,7 +1483,7 @@ impl Project {
             tuning: Default::default(),  // r42:contract
             drum_parts: Vec::new(),      // r46:drum-song
             drum_feel: Vec::new(),       // r47:drummer
-            score_view: Default::default(), // r51:conductor
+            score_view: Default::default(),
             next_id: 1,
         }
     }
