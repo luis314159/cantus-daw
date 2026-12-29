@@ -14,6 +14,7 @@ pub mod slurs; // r51:conductor (ADR 0202): slurs from the Legato technique
 mod system;
 pub mod tab; // r45:tab-staff (ADR 0172's amendment): the tablature staff
 mod tabmarks;
+pub use system::part_staves; // r51:conductor
 pub mod techmarks; // r45:roll-views (ADR 0172): the techniques' marks // r45:tab-staff: the techniques in tablature form
 
 pub use columns::{space, QUARTER_SPACE};
@@ -94,6 +95,8 @@ pub struct SystemMap {
     /// r45:tab-staff — for each staff, its strings when it is a tablature staff (its lines
     /// `tab::GAP` apart from its top), `None` for a staff.
     pub tab_lines: Vec<Option<u8>>,
+    /// r51:conductor — where the parts' names end, right-aligned beside their brackets.
+    pub names_x: f32,
     /// r51:conductor — its items in the page's list, first and one past the last: a painter
     /// skips a system out of sight whole (an orchestra's list holds a hundred thousand).
     pub items: (usize, usize),
@@ -103,6 +106,14 @@ pub struct SystemMap {
 }
 
 impl SystemMap {
+    /// r51:conductor — a staff's height, first line to last.
+    pub fn height(&self, staff: usize) -> f32 {
+        match self.tab_lines.get(staff) {
+            Some(Some(n)) => f32::from(n.saturating_sub(1)) * tab::GAP,
+            _ => 4.0,
+        }
+    }
+
     /// The x of `tick` in this system (between columns, in proportion), if it is in it.
     pub fn x_of(&self, tick: i64) -> Option<f32> {
         let first = self.ticks.first()?;

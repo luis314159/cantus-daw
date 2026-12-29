@@ -210,31 +210,32 @@ fn section(p: &Part, fallback: Option<Section>) -> Option<Section> {
 /// Make a conductor's score of `score`: its parts in `order`, their short names, and the
 /// brackets of neighbouring parts of one section. `sections` is each part's section by its
 /// track's instrument, for the names that say none (missing entries: unknown). A score of
-/// one part is left as it is.
-pub fn arrange(score: &mut Score, sections: &[Option<Section>], order: Order) {
+/// one part is left as it is. Returns where each part now standing was before.
+pub fn arrange(score: &mut Score, sections: &[Option<Section>], order: Order) -> Vec<usize> {
     score.groups.clear();
     if score.parts.len() < 2 {
-        return;
+        return (0..score.parts.len()).collect();
     }
-    let mut parts: Vec<(Part, Option<Section>)> = std::mem::take(&mut score.parts)
+    let mut parts: Vec<(Part, Option<Section>, usize)> = std::mem::take(&mut score.parts)
         .into_iter()
         .enumerate()
         .map(|(i, p)| {
             let s = section(&p, sections.get(i).copied().flatten());
-            (p, s)
+            (p, s, i)
         })
         .collect();
     if order == Order::Orchestra {
         // Stable: two flutes, or two parts nothing names, keep the song's order.
-        parts.sort_by_key(|(p, s)| match s {
+        parts.sort_by_key(|(p, s, _)| match s {
             Some(s) => (0, Some(*s), instrument(&p.name).map_or(u8::MAX, |i| i.rank)),
             None => (1, None, 0),
         });
     }
     let kinds: Vec<Option<Section>> = parts.iter().map(|x| x.1).collect();
+    let from = parts.iter().map(|x| x.2).collect();
     score.parts = parts
         .into_iter()
-        .map(|(mut p, _)| {
+        .map(|(mut p, ..)| {
             p.short = short_name(&p.name);
             p
         })
@@ -259,6 +260,7 @@ pub fn arrange(score: &mut Score, sections: &[Option<Section>], order: Order) {
         }
         i = j + 1;
     }
+    from
 }
 
 /// Violins I and II (and any instrument written on neighbouring staves, numbered) take a

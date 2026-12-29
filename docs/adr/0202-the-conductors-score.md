@@ -1,7 +1,7 @@
 # ADR 0202 — The conductor's score: several tracks on one page
 
-**Status:** proposed (round 51; the look is with the owner) · **Date:** 2026-12-28 ·
-**Schema:** none · **Extends:** ADR 0075 (the score), ADR 0172 (techniques in notation)
+**Status:** accepted (round 51; the look approved 2026-12-29) · **Date:** 2026-12-29 ·
+**Schema:** 111 · **Extends:** ADR 0075 (the score), ADR 0172 (techniques in notation)
 
 *Numbered on the `r51/conductor` branch; the integrator renumbers it if needed.*
 
@@ -61,6 +61,23 @@ track's, its selection one clip's, and every edit engraved it again on the inter
 12. **Names leave the staves their room.** One line up to twenty spaces, then two, then an
     ellipsis; when the full names take more than 13 % of the width, the first system shows the
     short ones, as the later ones do.
+13. **What the pane shows is kept with the song**: `Project::score_view`, the source and the
+    order of the parts, schema 111 (110 was the newest on every branch of the round).
+    - *Why not the workspace.* A folder is one song's. Kept in the workspace, *Folder* could
+      come back but not which folder, and one song's orchestral order would open the next. The
+      pane's size and *Follow* are in neither today: they last as long as the session. A
+      track's tab lane (schema 95) is the precedent for a view kept in the song.
+    - *It is no edit.* Choosing another source or order adds no undo step and does not mark
+      the song as changed. The choice lives in the interface, is written into the copy being
+      saved (`score_scope::as_saved`) and is read when a song is put in place. So a song
+      closed without saving opens as it was last saved.
+    - *Older songs* show the selected track's part, as they did. That default is not written:
+      a song that never used the pane saves the same bytes but for the schema's number.
+    - *Older builds.* Beta.24 reads up to schema 106 and refuses the file, saying a newer
+      Cantus saved it. It would refuse any song of this release for schemas 107 to 110, so
+      this one costs its users nothing more.
+14. **Dragging notes is one gesture**: the note held moves by steps of the staff, the others by
+    the same semitones, live, merged into one undo step. Brought back or Esc, no step is left.
 
 ## Consequences
 

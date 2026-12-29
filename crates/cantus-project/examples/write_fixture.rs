@@ -2723,6 +2723,14 @@ fn main() {
             n.set("p1.wires", 1.4);
         }
     }
+    // r51:conductor — Schema 111 (ADR 0202): the Score pane was left on the whole song, its
+    // parts in an orchestra's order.
+    if upto >= 111 {
+        p.score_view = cantus_core::notation::ScoreView {
+            source: cantus_core::notation::ScoreSource::Song,
+            orchestral: true,
+        };
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

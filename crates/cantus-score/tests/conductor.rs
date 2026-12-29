@@ -592,3 +592,31 @@ fn a_flute_reads_the_plain_treble_clef() {
     assert_eq!(clef(81, 86), Clef::Treble);
     assert_eq!(clef(90, 95), Clef::Treble8va);
 }
+
+/// The ensemble's dynamics, staff by staff and system by system, stand at one height: none of
+/// its notes is low enough to push one alone out of its row.
+#[test]
+fn a_staffs_dynamics_are_one_row() {
+    for width in [85.5, 150.0, 189.0, 201.0] {
+        let e = engraved(&conductor(), Format::Wrap { width });
+        let page = &e.pages[0];
+        for sys in &page.systems {
+            for (si, top) in sys.staff_tops.iter().enumerate() {
+                let next = sys.staff_tops.get(si + 1).copied();
+                let under = *top + 4.0..next.unwrap_or(sys.bottom + 8.0);
+                let mut row: Vec<f32> = page
+                    .list
+                    .items
+                    .iter()
+                    .filter_map(|i| match i {
+                        Item::Glyph { glyph, y, .. } if is_dynamic(*glyph) => Some(*y),
+                        _ => None,
+                    })
+                    .filter(|y| under.contains(y))
+                    .collect();
+                row.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+                assert!(row.len() < 2, "width {width}, staff {si}: {row:?}");
+            }
+        }
+    }
+}

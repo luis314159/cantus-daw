@@ -37,6 +37,18 @@ const LAST_FULL: f32 = 0.65;
 /// the width; MuseScore's is a third); a shorter one keeps its natural spacing.
 const JUSTIFY_LAST: f32 = 0.5;
 
+/// r51:conductor — the staves of each part, first and one past the last, in the order
+/// [`super::SystemMap::staff_tops`] has them.
+pub fn part_staves(score: &Score) -> Vec<std::ops::Range<usize>> {
+    let staves = staves_of(score);
+    (0..score.parts.len())
+        .map(|p| {
+            let first = staves.partition_point(|s| s.part < p);
+            first..staves.partition_point(|s| s.part <= p)
+        })
+        .collect()
+}
+
 fn staves_of(score: &Score) -> Vec<StaffRef> {
     let mut v = Vec::new();
     for (p, part) in score.parts.iter().enumerate() {
@@ -556,6 +568,7 @@ fn draw_system(
                 .map(|r| r.tab.then(|| super::tab::lines(&score.parts[r.part])))
                 .collect(), // r45:tab-staff
             staff_tops: tops,
+            names_x: name_x,
             items: (0, 0),   // set where the system is placed
             ink: (0.0, 0.0), // and so is this
         },

@@ -783,3 +783,81 @@ pub fn ensemble() -> Passage {
         ],
     }
 }
+
+/// r51:conductor — fourteen parts of winds, brass, timpani and harp over the strings' harmony ([`ensemble`]).
+pub fn winds() -> Vec<PartSource> {
+    use cantus_core::play_profile::{tech, NoteTech};
+    const D: [u8; 3] = [2, 6, 9];
+    const G: [u8; 3] = [7, 11, 2];
+    const A: [u8; 3] = [9, 1, 4];
+    let chords = [D, [11, 2, 6], G, A, D, G, A, D];
+    // The chord's note nearest `to`.
+    let near = |bar: usize, to: i32| -> u8 {
+        (to - 6..=to + 6)
+            .filter(|p| chords[bar].contains(&((p % 12) as u8)))
+            .min_by_key(|p| ((p - to).abs(), *p))
+            .expect("a chord's note") as u8
+    };
+    // `(name, the first bar it plays, [(start, length, near this pitch)] of each bar)`.
+    let h = |a, b| vec![(0, 2, a), (2, 2, b)];
+    let w = |ps: &[i32]| ps.iter().map(|p| (0, 4, *p)).collect::<Vec<_>>();
+    let lines: Vec<(&str, usize, Vec<(i64, i64, i32)>)> = vec![
+        ("Flautín", 4, h(90, 93)),
+        ("Flautas", 0, h(81, 85)),
+        ("Oboes", 0, vec![(0, 3, 76), (3, 1, 74)]),
+        ("Corno inglés", 2, w(&[64])),
+        (
+            "Clarinetes",
+            0,
+            vec![(0, 1, 62), (1, 1, 66), (2, 1, 69), (3, 1, 66)],
+        ),
+        ("Clarinete bajo", 0, w(&[47])),
+        ("Fagotes", 0, h(50, 54)),
+        ("Contrafagot", 4, w(&[38])),
+        ("Trompas", 0, w(&[57, 62])),
+        ("Trompetas", 4, vec![(0, 2, 69), (2, 1, 71), (3, 1, 74)]),
+        ("Trombones", 4, w(&[50, 57])),
+        ("Tuba", 4, w(&[38])),
+        ("Timbales", 4, vec![(0, 1, 45), (2, 1, 45)]),
+        ("Arpa", 0, Vec::new()),
+    ];
+    let harp: Vec<i32> = vec![38, 45, 50, 54, 62, 66, 69, 74];
+    let mut out = Vec::new();
+    for (k, (name, from, bar)) in lines.into_iter().enumerate() {
+        let mut part = PartSource {
+            name: name.into(),
+            notes: Vec::new(),
+            settings: ScoreSettings {
+                dynamics: name != "Arpa",
+                ..Default::default()
+            },
+            techs: Default::default(),
+        };
+        let mut id = 20_000 + 1000 * k as u64;
+        for b in from..8 {
+            let velocity = [54, 54, 70, 70, 92, 92, 70, 54][b];
+            let mut put = |start: i64, len: i64, to: i32, slur: bool| {
+                part.notes.push(SourceNote {
+                    id,
+                    start: b as i64 * 4 * Q + start,
+                    len,
+                    pitch: near(b, to),
+                    velocity,
+                });
+                if slur {
+                    part.techs.insert(id, NoteTech::of(tech::LEGATO));
+                }
+                id += 1;
+            };
+            for (s, l, to) in &bar {
+                let brass = matches!(name, "Trompetas" | "Timbales");
+                put(s * Q, l * Q, *to, *s > 0 && !brass);
+            }
+            for (i, to) in harp.iter().enumerate().filter(|_| name == "Arpa") {
+                put(i as i64 * Q / 2, Q / 2, *to, false);
+            }
+        }
+        out.push(part);
+    }
+    out
+}

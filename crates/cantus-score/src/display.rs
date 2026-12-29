@@ -97,6 +97,23 @@ pub enum Item {
 pub const FIGURE_HEIGHT: f32 = 0.698;
 
 impl Item {
+    /// r51:conductor — the note whose head this is (or whose number on a tablature).
+    pub fn head(&self) -> Option<u64> {
+        match self {
+            Item::Fret { owner, .. } => *owner,
+            Item::Glyph {
+                glyph:
+                    Glyph::NoteheadBlack
+                    | Glyph::NoteheadHalf
+                    | Glyph::NoteheadWhole
+                    | Glyph::NoteheadDoubleWhole,
+                owner,
+                ..
+            } => *owner,
+            _ => None,
+        }
+    }
+
     /// The note it draws, if any.
     pub fn owner(&self) -> Owner {
         match self {
@@ -350,21 +367,7 @@ impl DisplayList {
         let mut seen = std::collections::HashSet::new();
         let mut out = Vec::new();
         for it in &self.items {
-            let id = match it {
-                Item::Fret {
-                    owner: Some(id), ..
-                } => *id,
-                Item::Glyph {
-                    glyph:
-                        Glyph::NoteheadBlack
-                        | Glyph::NoteheadHalf
-                        | Glyph::NoteheadWhole
-                        | Glyph::NoteheadDoubleWhole,
-                    owner: Some(id),
-                    ..
-                } => *id,
-                _ => continue,
-            };
+            let Some(id) = it.head() else { continue };
             let r = it.bounds();
             if r[0] <= x1 && r[2] >= x0 && r[1] <= y1 && r[3] >= y0 && seen.insert(id) {
                 out.push(id);
