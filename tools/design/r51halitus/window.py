@@ -250,7 +250,7 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
     ice = t["ice"]
     reach = 18 + 82 * aire / 12
     n = 4
-    for i in range(n):
+    for i in range(n if live else 0):
         u = (i + .5) / n
         y0 = -20 + 26 * u
         q = [(-40, y0), (-24, y0 * .92), (-9, -5 + (u - .5) * 9), (2, -5.4 + (u - .5) * 6.4), (13, -6.4 + (u - .5) * 6.0)]
@@ -263,9 +263,9 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
         rng = np.random.default_rng(5)
         up = [P(a, mid(a) - half(a)) for a in np.linspace(12, reach, 20)]
         lo = [P(a, mid(a) + half(a)) for a in np.linspace(12, reach, 20)]
-        g = s.lin([(0, ice, .34), (1, ice, .10)], 0, 0, 1, 0)
+        g = s.lin([(0, ice, .34 if live else .16), (1, ice, .10)], 0, 0, 1, 0)
         s.path(d(up + lo[::-1]) + " Z", fill=g)
-        for _ in range(int(16 + 9 * aire)):
+        for _ in range(int(16 + 9 * aire) if live else 0):
             a = 14 + (reach - 18) * rng.random()
             s.circle(*P(a, mid(a) + half(a) * rng.uniform(-.85, .85)), rng.uniform(.6, 1.15), fill=ice, op=.95 if live else .5)
     s.close()
@@ -278,17 +278,16 @@ def vibrato_view(s, x, y, w, h, depth, rate, span=1.5):
     straight for a quarter of a second, then the jaw's wave grows (`vib_wave`)."""
     t = s.t
     s.glass(x, y, w, h)
-    x0, x1, ym, a = x + 34, x + w - 10, y + (h - 12) / 2 + 1, (h - 12) / 2 - 8
+    x0, x1, ym, a = x + 48, x + w - 10, y + (h - 12) / 2 + 1, (h - 12) / 2 - 8
     X = lambda q: x0 + (x1 - x0) * q / span
     Y = lambda c: ym - a * c / 40
     for c in (40, 0, -40):
         s.line(x0, Y(c), x1, Y(c), t["grid"], 1)
-        s.text(x0 - 5, Y(c) + 4, f"{'+' if c > 0 else '−' if c < 0 else ''}{abs(c)}", 11, t["dim"], SANS, 400, "end")
+        s.text(x0 - 5, Y(c) + 4, f"{'+' if c > 0 else '−' if c < 0 else ''}{abs(c)}{' ct' if c > 0 else ''}", 11, t["dim"], SANS, 400, "end")
     for q in (.5, 1.0, 1.5):
         s.line(X(q), Y(40), X(q), Y(-40), t["grid"], 1)
     s.text(X(.5), y + h - 4, "0.5 s", 11, t["dim"], SANS, 400, "middle")
     s.text(X(1), y + h - 4, "1 s", 11, t["dim"], SANS, 400, "middle")
-    s.text(x0 - 5, y + h - 4, "ct", 11, t["dim"], SANS, 400, "end")
     q = np.linspace(0, span, 400)
     tt = np.maximum(q - .25, 0)
     v = depth * np.sin(2 * np.pi * rate * tt) * np.clip(tt / .4, 0, 1)
@@ -315,9 +314,9 @@ def hairpin(s, x, y, w, h, dyn, live):
 def fingers(s, cx, y, inst, note):
     """The fingering as a teacher writes it: the left hand's three over the right's, the octave
     key and the palm's at the top, the little fingers' and the side keys beside."""
-    f = fg.of(inst, note)
+    f = fg.of(inst, note) if note is not None else dict(held=(), octave=False)
     h = set(f["held"])
-    ivory, ice = "#efe6da", "#bff3f5"
+    ivory, ice = "#efe6da" if h or note is not None else "#b9a79c", "#74f0ff"
     off = dict(fill="#000", op=None)
 
     def dot(x, yy, r, on):
@@ -355,14 +354,13 @@ def scene(s, x, y, w, h, inst, note, dyn, aire, folded=False):
     full[extra:, :] = im[:, :W]
     c = picture.curtain(inst, t["name"])
     full[:extra, :] = c[:extra][::-1, :W]
-    if note is not None:
-        # the read-out's place: the light falls off behind it
-        yy, xx = np.mgrid[0:H, 0:W] / 2
-        q = np.clip(1 - np.hypot((xx - 372) / 118, (yy - 190) / 235), 0, 1)
-        q = q * q * (3 - 2 * q)
-        cov = np.zeros((H, W))
-        cov[extra:] = picture.still(inst, ())[:, :W, 3]
-        full *= (1 - (.62 if t["light"] else .55) * q * (1 - cov))[..., None]
+    # the read-out's place: the light falls off behind it
+    yy, xx = np.mgrid[0:H, 0:W] / 2
+    q = np.clip(1 - np.hypot((xx - 372) / 118, (yy - 190) / 235), 0, 1)
+    q = q * q * (3 - 2 * q)
+    cov = np.zeros((H, W))
+    cov[extra:] = picture.still(inst, ())[:, :W, 3]
+    full *= (1 - (.62 if t["light"] else .55) * q * (1 - cov))[..., None]
     p = WORK / f"scene-{inst}-{t['name']}-{note}-{dyn}-{aire}.png"
     Image.fromarray((np.clip(full, 0, 1) * 255 + .5).astype(np.uint8)).save(p)
     s.rect(x - 1.5, y - 1.5, w + 3, h + 3, 6, fill=s.lin([(0, mix(t["trim"], "#ffffff", .35)), (.5, t["trim"]), (1, mix(t["trim"], "#000000", .35))]))
@@ -370,12 +368,14 @@ def scene(s, x, y, w, h, inst, note, dyn, aire, folded=False):
     s.open(clip=clip)
     s.image(x + 1, y + 1, w - 2, h - 2, p)
     s.close()
-    if note is None:
-        return
     cx = x + 372
+    if note is None:
+        fingers(s, cx, y + 146, inst, None)
+        return
     s.text(cx, y + 66, note_name(note), 46, "#fdf6e8", SANS, 600, "middle")
     s.text(cx, y + 90, f"escrita {note_name(note + fg.WRITTEN_UP[inst])}", 13, "#f3e6d2", SANS, 400, "middle")
-    fingers(s, cx, y + 128, inst, note)
+    s.text(cx, y + 118, MARKS[int(round(dyn))], 21, "#bff3f5", SANS, 600, "middle", italic=True)
+    fingers(s, cx, y + 146, inst, note)
 
 
 def tiles(s, x, y, w, h, inst, stack=False):
@@ -405,9 +405,9 @@ def macros(s, x, y, w, h):
     dots(s, x + w - 24, y + 14)
     for i in range(4):
         cx = x + 34 + i * (w - 16) / 4
-        s.knob(cx, y + h - 32, 18, 0)
-        s.text(cx + 28, y + h - 37, f"Macro {i + 1}", 11.5, s.t["text"], SANS, 400)
-        s.text(cx + 28, y + h - 21, "0 %", 11, s.t["dim"], MONO, 500)
+        s.knob(cx, y + h - 32, 16.5, 0)
+        s.text(cx + 25.5, y + h - 37, f"Macro {i + 1}", 11.5, s.t["text"], SANS, 400)
+        s.text(cx + 25.5, y + h - 21, "0 %", 11, s.t["dim"], MONO, 500)
 
 
 def modulation(s, x, y, w, h):
@@ -453,10 +453,11 @@ def play(theme, preset, note=None, dyn=2.0):
     # the dynamic and the tuning
     y, h, a = 336, 150, 390
     s.card(x, y, a, h, "Dinámica y afinación")
-    s.choice(x + 10, y + 32, 224, 26, ("Velocidad", "Soplo", "Expresión"), 0)
-    hairpin(s, x + 252, y + 31, 126, 20, dyn, live)
-    for i, (n, v, u, q, d) in enumerate((("Bend", "2", "st", 2 / 12, 2 / 12), ("Transp.", "0", "st", .5, .5), ("Fino", "0", "ct", .5, .5))):
-        s.cell(x + 34 + i * 128, y + 112, n, v, u, q, d, w=56)
+    s.text(x + 11, y + 40, "Dinámica desde", 12, theme["text"], SANS, 400)
+    s.choice(x + 10, y + 47, 224, 26, ("Velocidad", "Soplo", "Expresión"), 0)
+    hairpin(s, x + 252, y + 42, 126, 20, dyn, live)
+    for i, (n, v, u, q, d) in enumerate((("Bend", "2", "st", 2 / 12, 2 / 12), ("Transponer", "0", "st", .5, .5), ("Afinación fina", "0", "ct", .5, .5))):
+        s.cell(x + 34 + (0, 114, 240)[i], y + 116, n, v, u, q, d, w=50)
     bx, bw = x + a + 6, w - a - 6
     s.card(bx, y, bw, h, "Salida")
     s.below(bx + 48, y + 80, "Ganancia", f"{gain:.1f}".replace("-", "−"), "dB", (gain + 48) / 60, .8, w=72)
@@ -501,6 +502,9 @@ def edit(theme, preset, note=None, dyn=2.0):
     reed_view(s, 18, y + 30, 410, 222, inst, dyn, aire, live)
     opening(s, 436, y + 30, 172, 222, inst, note, dyn, live)
     s.cell(52, y + 291, "Aire", f"{aire:.1f}", "dB", aire / 12)
+    if live:
+        s.text(608, y + 288, note_name(note), 22, theme["title"], SANS, 600, "end")
+        s.text(608, y + 306, f"escrita {note_name(note + fg.WRITTEN_UP[inst])}", 12, theme["dim"], SANS, 400, "end")
     x, w = 624, 408
     s.card(x, y, w, h, "Vibrato")
     vibrato_view(s, x + 10, y + 30, w - 20, 222, depth, rate)
@@ -552,8 +556,7 @@ def gestures(theme):
     call(170, 250, 186, 196, "Tubo: toca la nota", "El primer agujero abierto", 160)
     call(262, 362, 280, 372, "Campana: Ganancia", "Arriba más, abajo menos", 160)
     call(633, 211, 586, 146, "Turbulencia: Aire", "Llévala hacia dentro", 150)
-    call(897, 208, 900, 146, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
-    call(760, 377, 560, 396, "Regulador: solo lectura", "La dinámica que suena", 152)
+    call(904.5, 208, 900, 146, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
     return s
 
 

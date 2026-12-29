@@ -28,6 +28,7 @@ LAYERS = os.environ.get("HALITUS_LAYERS", ".")
 PLACES = json.load(open(os.path.join(HERE, "places.json")))
 ICE = np.array([206, 248, 250]) / 255          # its brightest
 AIR = np.array([70, 208, 226]) / 255           # the breath
+LIT = np.array([116, 240, 255]) / 255          # a touch that is held
 BORE = np.array([5, 34, 42]) / 255             # the dark inside the tube
 FIXED = {"body", "stand", "cork", "mouthpiece", "-"}
 S = 2
@@ -257,10 +258,12 @@ def scene(inst, room, note=None, dyn=2.0, aire=0.0, marks=True):
         for m in lit_faces(inst, f):
             far = nd.distance_transform_edt(~m)
             face = nd.gaussian_filter(m.astype(float), .6)[..., None]
-            ring = (np.clip(far / 1.0, 0, 1) * np.clip(3.8 - far, 0, 1))[..., None]
+            ring = (np.clip(far / 1.0, 0, 1) * np.clip(4.0 - far, 0, 1))[..., None]
+            edge = (np.clip(far - 2.6, 0, 1) * np.clip(6.6 - far, 0, 1))[..., None] * .92
             soft = (np.exp(-(far / 9) ** 2) * .42)[..., None]
             out = 1 - (1 - out) * (1 - soft * AIR)
-            out = out * (1 - .60 * face) + ICE * .60 * face
+            out = out * (1 - edge) + BORE * .7 * edge       # a dark line parts it from the breath
+            out = out * (1 - .90 * face) + LIT * .90 * face
             out = out * (1 - ring) + ICE * ring
     return np.clip(out, 0, 1)
 
