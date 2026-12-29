@@ -433,7 +433,10 @@ mod tests {
         }
         assert_eq!(columns(&[34.0, 30.0, 20.0, 34.0], 388.0), vec![97.0; 4]);
         let wide = columns(&[80.0, 30.0, 20.0, 34.0], 388.0);
-        assert!(wide[0] > 125.0 && wide.iter().all(|w| *w > 80.0), "{wide:?}");
+        assert!(
+            wide[0] > 125.0 && wide.iter().all(|w| *w > 80.0),
+            "{wide:?}"
+        );
         assert!(wide.iter().sum::<f32>() <= 388.1);
     }
 }
