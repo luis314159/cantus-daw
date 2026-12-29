@@ -142,6 +142,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
 - `python -I tools/test/timing_tests.py crates/<crate>/src`: the crate's non-ignored tests
   that time something (L3: each must take the binary's turn, `crate::timing_turn` in
   cantus-dsp).
+- `bash tools/test/loop-timing.sh [N] [name-part]...`: the core's and the engine's timing
+  tests N times each (30) alone, in their whole binary and with `--test-threads=1`, and the
+  passes and failures of each (L12). It builds nothing: it runs the newest executables in the
+  target folder and prints their dates.
 - `python -I tools/merge/keep_both.py <files>`: an integrator's additive conflicts resolved
   by keeping both sides (ours, then theirs), CRLF kept; refuses a diff3 base. Check the seam
   after (a blank line between two added sections).
