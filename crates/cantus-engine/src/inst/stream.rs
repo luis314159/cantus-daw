@@ -26,7 +26,8 @@ use std::time::Duration;
 mod reader;
 
 pub use reader::{
-    inject_io_fault, inject_io_faults, level0_frames_read, set_read_delay, LOOKAHEAD,
+    inject_io_fault, inject_io_faults, level0_frames_read, looks_begun, looks_ended,
+    set_only_woken, set_read_delay, take_start_work_peak, LOOKAHEAD, START_SLICE,
 };
 
 /// The automatic size limit's ceiling (Settings may choose another limit).

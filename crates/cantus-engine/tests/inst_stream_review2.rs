@@ -118,6 +118,23 @@ fn wait_until(what: &str, secs: u64, mut done: impl FnMut() -> bool) {
     }
 }
 
+/// How long a test waits for what must come however loaded the machine is: the reader dead or
+/// stuck, never a budget (what is measured is counted in the reader's looks: r51:timing).
+const DEAD: u64 = 120;
+
+/// Wait for a whole look of the reader begun after this call: every cursor and start
+/// published before it has been seen, and every block they want and the look owes them is in
+/// the pool. The tests' clock in place of the machine's (r51:timing): a callback after each
+/// one plays what the reader's order and what it keeps ready promise, at any load.
+fn a_whole_look() {
+    let begun = einst::stream::looks_begun();
+    let t = Instant::now();
+    while einst::stream::looks_ended() <= begun {
+        assert!(t.elapsed() < Duration::from_secs(DEAD), "the reader looks");
+        std::thread::sleep(Duration::from_micros(200));
+    }
+}
+
 /// The source's cache file written (a first load waited for).
 fn cached_one(src: &Path, _cache: &Path) {
     if let einst::stream::Loaded::Streamed(h) = einst::stream::load(src, &decode).unwrap() {
@@ -798,8 +815,15 @@ fn a_start_drag_never_blocks_the_compile() {
     assert!(cache.starts_ready());
 }
 
-/// Third review #7: while another zone's start is edited every 100 ms, a voice playing a
-/// different sample in real time is never late — the reader serves playing voices first.
+/// Third review #7: while another zone's start is edited every ten callbacks, a voice playing
+/// a different sample is never late — the reader serves playing voices first.
+///
+/// r51:timing (RELEASING L3, L12): in real time it failed on a loaded machine, and the reader
+/// was at fault too: it built all of a start's mip levels in one go — here most of the other
+/// file read and halved, up to its whole length for a sample dropped across the keyboard —
+/// and no voice was looked at until it was done. Now proved by order and by count: the voice
+/// is served at each look, so a callback after each look is never late; and between two looks
+/// the reader never does more of a start's work than a slice, whatever the start costs.
 #[test]
 fn start_edits_never_make_a_playing_voice_late() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -823,20 +847,19 @@ fn start_edits_never_make_a_playing_voice_late() {
     let snap = attach(&two(0.0), &mut cache);
     let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
     u.configure(&spec_a, &snap.tracks[0].assets);
-    std::thread::sleep(Duration::from_millis(100));
+    cache.wait_starts(Duration::from_secs(DEAD));
+    assert!(cache.starts_ready(), "the first starts");
     u.note_on(einst::NoteOn {
         key: 71,
         velocity: 1.0,
         id: 1,
         channel: 0,
     });
-    // A slow disk (10 ms a block): the start blocks' reads take long enough to
-    // starve the voice if they came first.
-    einst::stream::set_read_delay(Duration::from_millis(10));
+    a_whole_look();
+    let _ = einst::stream::take_start_work_peak();
     let mut late = 0;
     let mut held = Vec::new();
     for block in 0..300 {
-        let t = Instant::now();
         if block % 10 == 5 {
             // An edit of the other zone's start, compiled as the application does.
             held.push(attach(&two(30_000.0 + block as f32 * 1_500.0), &mut cache));
@@ -844,12 +867,19 @@ fn start_edits_never_make_a_playing_voice_late() {
         let (mut l, mut r) = (vec![0.0f32; 480], vec![0.0f32; 480]);
         u.process(&mut l, &mut r);
         late += u.take_late_reads();
-        if let Some(rest) = Duration::from_millis(10).checked_sub(t.elapsed()) {
-            std::thread::sleep(rest);
-        }
+        a_whole_look();
     }
-    einst::stream::set_read_delay(Duration::ZERO);
+    let most = einst::stream::take_start_work_peak();
+    eprintln!("the most of a start's work between two looks: {most} frames");
     assert_eq!(late, 0, "the playing voice was served first");
+    assert!(most > 0, "starts were read while it played");
+    assert!(
+        most <= einst::stream::START_SLICE as u64,
+        "{most} frames of a start's work with no look at the playing voice"
+    );
+    // And the starts are not starved for it: the last edit's comes.
+    cache.wait_starts(Duration::from_secs(DEAD));
+    assert!(cache.starts_ready(), "the last start");
 }
 
 /// Third review #6: the engine handle holds back a snapshot whose zone starts are not read
@@ -883,11 +913,18 @@ fn a_snapshot_waits_beside_for_its_starts() {
 }
 
 /// Third review #8: a fresh note played fast on a sample dropped across the keyboard (root
-/// 60) — Draft and Normal, 16 to 48 frames of its file a frame — streams in real time as in
-/// memory, never late: the blocks right after each level's head are kept ready, and the
-/// reader keeps up below the head-only bound.
+/// 60) — Draft and Normal, 16 to 48 frames of its file a frame — streams as in memory, never
+/// late: the blocks right after each level's head are kept ready, and one look of the reader a
+/// callback is enough below the head-only bound.
+///
+/// r51:timing (RELEASING L3): played against the clock it failed on a loaded machine, first
+/// where a start has mip levels to build (Normal): the note began after at most 250 ms
+/// whether its start was ready or not, which the application never does (it holds the zone's
+/// table back). Now the start is waited for, and each callback follows a whole look.
 #[test]
 fn fast_fresh_notes_stream_in_real_time_as_in_memory() {
+    const BLOCKS: usize = 40;
+    const FRAMES: usize = 600_000;
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let cdir = cache_here(dir.path());
@@ -895,7 +932,7 @@ fn fast_fresh_notes_stream_in_real_time_as_in_memory() {
         .into_iter()
         .enumerate()
     {
-        let src = file(dir.path(), &format!("f{i}.wav"), 600_000, 140 + i as u32);
+        let src = file(dir.path(), &format!("f{i}.wav"), FRAMES, 140 + i as u32);
         // From its cache file, as a later session plays it: nothing of it in the pool.
         cached_one(&src, &cdir);
         einst::stream::hub().let_go_unheld();
@@ -905,8 +942,9 @@ fn fast_fresh_notes_stream_in_real_time_as_in_memory() {
         let whole = attach(&p, &mut SampleCache::new());
         let mut cache = streaming();
         let snap = attach(&p, &mut cache);
-        cache.wait_starts(Duration::from_millis(250));
-        let play = |assets: &einst::Assets, paced: bool| {
+        cache.wait_starts(Duration::from_secs(DEAD));
+        assert!(cache.starts_ready(), "quality {quality} key {key}: ready");
+        let play = |assets: &einst::Assets, streamed: bool| {
             let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
             u.configure(&spec, assets);
             u.note_on(einst::NoteOn {
@@ -916,41 +954,71 @@ fn fast_fresh_notes_stream_in_real_time_as_in_memory() {
                 channel: 0,
             });
             let mut out = Vec::new();
-            let mut late = 0;
-            for _ in 0..40 {
-                let t = Instant::now();
+            let (mut late, mut wakes) = (0, 0);
+            for _ in 0..BLOCKS {
                 let (mut l, mut r) = (vec![0.0f32; 480], vec![0.0f32; 480]);
                 u.process(&mut l, &mut r);
-                let lt = u.take_late_reads();
-                if paced && std::env::var("CANTUS_READER_DEBUG").is_ok() {
-                    eprintln!(
-                        "block at {:?} late {lt}",
-                        std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap()
-                            .as_millis()
-                            % 100000
-                    );
-                }
-                late += lt;
+                late += u.take_late_reads();
+                wakes += u.take_stream_wakes();
                 out.extend_from_slice(&l);
-                if paced {
-                    if let Some(rest) = Duration::from_millis(10).checked_sub(t.elapsed()) {
-                        std::thread::sleep(rest);
-                    }
+                if streamed {
+                    a_whole_look();
                 }
             }
-            (out, late)
+            (out, late, wakes)
         };
-        let (want, _) = play(&whole.tracks[0].assets, false);
-        let (got, late) = play(&snap.tracks[0].assets, true);
+        let (want, _, _) = play(&whole.tracks[0].assets, false);
+        let (got, late, wakes) = play(&snap.tracks[0].assets, true);
         let d = got.iter().zip(&want).position(|(a, b)| a != b);
-        eprintln!("quality {quality} key {key}: late {late}, first difference {d:?}");
+        eprintln!(
+            "quality {quality} key {key}: late {late}, first difference {d:?}, {wakes} wakes"
+        );
         assert_eq!(late, 0, "quality {quality} key {key}: late");
         assert!(
             d.is_none(),
             "quality {quality} key {key}: first difference at {d:?}"
         );
+        // Draft runs through more than a block a callback: it wakes the reader at each, never
+        // left to the reader's next look (a timer tick of up to 16 ms on Windows).
+        if quality == 0.0 {
+            let ratio = f64::from(cantus_dsp::math::exp2(f32::from(key - 60) / 12.0));
+            let reads = ((FRAMES as f64 / (480.0 * ratio)) as usize).min(BLOCKS);
+            assert!(
+                wakes as usize + 1 >= reads,
+                "key {key}: {wakes} wakes in {reads} callbacks"
+            );
+        }
+    }
+}
+
+/// r51:timing — the other half of a fast voice's promise: the wake a voice gives (counted
+/// above) brings the reader, with no timer to help it. With the reader resting until it is
+/// woken, each of fifty wakes is followed by a look.
+#[test]
+fn a_voices_wake_brings_the_reader() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    struct Timed;
+    impl Drop for Timed {
+        fn drop(&mut self) {
+            einst::stream::set_only_woken(false);
+            einst::stream::hub().boards_changed();
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    cache_here(dir.path());
+    let a = file(dir.path(), "a.wav", 200_000, 171);
+    let spec = spec_of(&[Zone::new(Some(a.to_string_lossy().into()), 60, 60, 60)]);
+    let mut cache = streaming();
+    let _held = attach(&project(&spec, &[]), &mut cache);
+    let _timed = Timed;
+    einst::stream::set_only_woken(true);
+    let pool = einst::stream::hub().pool().clone();
+    for n in 0..50 {
+        let begun = einst::stream::looks_begun();
+        pool.wake();
+        wait_until(&format!("the look of wake {n}"), DEAD, || {
+            einst::stream::looks_begun() > begun
+        });
     }
 }
 

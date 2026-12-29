@@ -114,6 +114,24 @@ fn file(dir: &Path, name: &str, frames: usize, seed: u32) -> String {
     p.to_string_lossy().into_owned()
 }
 
+/// Wait until the starts an Exemplar of `spec` playing `assets` keeps are in the pool, and fail
+/// when the reader has looked far more often than reading them takes (r51:timing: 150 and 200
+/// ms on the clock failed on a loaded machine — a start's mip levels are the file from there
+/// on, read and halved). Two start blocks a look, then its levels, with a look before each
+/// slice of them: some fifty for these files. Four hundred looks with nothing kept ready is
+/// a start nobody keeps.
+fn its_starts_are_kept_ready(spec: &NativeSpec, assets: &einst::Assets) {
+    let pins = einst::sampler::start_pins(spec, assets);
+    assert!(!pins.is_empty(), "a start past the head");
+    let (from, t) = (einst::stream::looks_ended(), std::time::Instant::now());
+    while !einst::stream::hub().pins_resident(&pins) {
+        let looks = einst::stream::looks_ended() - from;
+        assert!(looks < 400, "not ready after {looks} looks of the reader");
+        assert!(t.elapsed().as_secs() < 120, "the reader looks");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
 fn decode(p: &Path) -> Result<SampleData, String> {
     SampleCache::new().load(p).map(|a| (*a).clone())
 }
@@ -357,8 +375,7 @@ fn a_late_start_is_kept_ready_and_plays_in_real_time() {
         let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
         u.configure(&spec, assets);
         if wait {
-            // The reader's next looks (it sleeps 20 ms between them when nothing reads).
-            std::thread::sleep(std::time::Duration::from_millis(150));
+            its_starts_are_kept_ready(&spec, assets);
         }
         u.note_on(einst::NoteOn {
             key: 60,
@@ -513,7 +530,7 @@ fn a_late_start_two_or_three_octaves_up_is_kept_ready_at_its_level() {
             let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
             u.configure(&spec, assets);
             if wait {
-                std::thread::sleep(std::time::Duration::from_millis(200));
+                its_starts_are_kept_ready(&spec, assets);
             }
             u.note_on(einst::NoteOn {
                 key,
