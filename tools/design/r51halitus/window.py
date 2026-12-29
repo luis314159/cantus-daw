@@ -188,6 +188,17 @@ def silhouette(inst):
     return p, im.width / im.height
 
 
+def curve(pts, n):
+    """A smooth line through the points (Catmull-Rom)."""
+    p = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(p) - 2):
+        a, b, c, e = (np.array(q, float) for q in p[i - 1:i + 3])
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3)))
+    return out + [pts[-1]]
+
+
 def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
     """The mouthpiece cut open, its tip to the left as in the picture: the reed below, where it
     swings over one period at this dynamic, and the breath that enters over it."""
@@ -204,6 +215,8 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
     # the beak and its roof
     roof = [(0, -12), (14, -17), (40, -26), (66, -34), (90, -38), (140, -38)]
     inner = [(140, -25), (96, -25), (74, -23.5), (52, -19), (30, -13.5), (12, -10.0), (0, -10.4)]
+    roof = curve(roof[:5], 8) + [roof[-1]]
+    inner = [inner[0]] + curve(inner[1:], 8)
     s.path(d([P(*p) for p in roof + inner]) + " Z", fill=s.lin([(0, mix(body, "#ffffff", .22)), (1, body)]), stroke=line, sw=1)
     # the table under, where the reed is held
     s.path(d([P(62, -.8), P(140, 1.9), P(140, -7), P(76, -7), P(62, -3)]) + " Z", fill=body, stroke=line, sw=1)
@@ -213,7 +226,7 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
     rest = 1.0
     # the reed's upper face at `a` when its tip stands open by q: it bends over the lay
     top = lambda q, a: -9.4 + 13.0 * q * np.clip(1 - np.asarray(a) / 62, 0, 1) ** 2.2 + 8.6 * (1 - np.clip(1 - np.asarray(a) / 62, 0, 1) ** 2.0) + .035 * np.clip(np.asarray(a) - 62, 0, None)
-    thick = lambda a: 1.0 + 11.0 * np.clip(np.asarray(a) / 74, 0, 1) ** 1.25
+    thick = lambda a: 1.0 + 11.0 * np.sin(np.pi / 2 * np.clip(np.asarray(a) / 84, 0, 1)) ** 1.7
     L = np.linspace(0, 118, 60)
     M = np.linspace(0, 62, 40)
     cane = s.lin([(0, "#efd29a"), (.55, "#d3a55c"), (1, "#a87a3a")])
@@ -254,7 +267,7 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
         s.path(d(up + lo[::-1]) + " Z", fill=g)
         for _ in range(int(16 + 9 * aire)):
             a = 14 + (reach - 18) * rng.random()
-            s.circle(*P(a, mid(a) + half(a) * rng.uniform(-.85, .85)), rng.uniform(.6, 1.15), fill=ice, op=.95)
+            s.circle(*P(a, mid(a) + half(a) * rng.uniform(-.85, .85)), rng.uniform(.6, 1.15), fill=ice, op=.95 if live else .5)
     s.close()
     hx, hy = P(reach, mid(reach))
     s.handle(hx, hy)
@@ -528,7 +541,7 @@ def gestures(theme):
     t = theme
 
     def call(x, y, tx, ty, head, body, w):
-        s.line(x, y, tx + (0 if tx > x else w), ty + 17, "#ffffff", 1.4)
+        s.line(x, y, min(max(x, tx + 12), tx + w - 12) if ty + 36 < y or tx < x < tx + w else (tx if tx > x else tx + w), ty + (36 if ty + 36 < y and tx - 12 < x < tx + w + 12 else 17), "#ffffff", 1.4)
         s.circle(x, y, 6, fill="#ffffff")
         s.circle(x, y, 3.2, fill="#b01824")
         s.rect(tx, ty, w, 36, 5, fill="#fdf6e8", stroke="#2a1a10", sw=1)
@@ -536,11 +549,11 @@ def gestures(theme):
         s.text(tx + 8, ty + 29, body, 11, "#3d2e20", SANS, 400)
     s.rect(9.5, 37.5, 1022, 550, 0, fill="#000", op=.34)
     call(66, 80, 118, 46, "Boquilla: Afinación fina", "Arrástrala por el corcho", 164)
-    call(170, 250, 212, 176, "Tubo: toca la nota", "El primer agujero abierto", 160)
+    call(170, 250, 186, 196, "Tubo: toca la nota", "El primer agujero abierto", 160)
     call(262, 362, 280, 372, "Campana: Ganancia", "Arriba más, abajo menos", 160)
-    call(640, 217, 660, 252, "Turbulencia: Aire", "Llévala hacia dentro", 150)
-    call(897, 210, 905, 250, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
-    call(760, 377, 600, 420, "Regulador: solo lectura", "La dinámica que suena", 152)
+    call(633, 211, 586, 146, "Turbulencia: Aire", "Llévala hacia dentro", 150)
+    call(897, 208, 900, 146, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
+    call(760, 377, 560, 396, "Regulador: solo lectura", "La dinámica que suena", 152)
     return s
 
 

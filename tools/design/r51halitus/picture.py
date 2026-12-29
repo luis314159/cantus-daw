@@ -205,12 +205,12 @@ def scene(inst, room, note=None, dyn=2.0, aire=0.0, marks=True):
     q = still(inst, f["down"])
     out = out * (1 - q[..., 3:]) + q[..., :3]
     # the keywork that stays in front of the breath
-    K = np.zeros(out.shape[:2])
-    _, own, ids = layer(inst, "rest")
-    for i, e in enumerate(ids):
-        if e not in FIXED:
-            K = np.maximum(K, owned(inst, "active" if e in f["down"] else "rest", e))
-    K = nd.gaussian_filter(K, .55)
+    K = np.load(os.path.join(LAYERS, f"cov-{inst}-rest.npy"))
+    act = np.load(os.path.join(LAYERS, f"cov-{inst}-active.npy"))
+    for e in sorted(f["down"]):
+        m = piece(inst, e)
+        if m is not None:
+            K = K * (1 - m) + act * m
     on = ((1 - K) * (q[..., 3] > .3))[..., None]
     # the tube opened along the breath's way: the dark of the bore, then the breath in it
     s0, off = field(inst)
@@ -235,7 +235,7 @@ def scene(inst, room, note=None, dyn=2.0, aire=0.0, marks=True):
         lip = Image.new("L", (out.shape[1], out.shape[0]))
         ImageDraw.Draw(lip).polygon([(x * S, y * S) for x, y in PLACES[inst]["lip"]], fill=255)
         m = np.asarray(lip, float) / 255
-        glow = np.maximum(.62 * nd.gaussian_filter(m, 9), .34 * nd.gaussian_filter(m, 30)) * d
+        glow = nd.gaussian_filter(m, 7) * (.70 + .30 * dyn / 4)
     else:
         x, y, w0 = hx[f["first"]]
         glow = np.maximum(glow, halo(glow.shape, x, y, 38, 1.7 * d))
@@ -244,12 +244,20 @@ def scene(inst, room, note=None, dyn=2.0, aire=0.0, marks=True):
             if not shut and hx[h][2] > w0 + .5:
                 glow = np.maximum(glow, halo(glow.shape, hx[h][0], hx[h][1], 26, .80 * d * np.exp(-(hx[h][2] - w0) / 20)))
         glow = np.clip(glow, 0, 1) * (1 - .88 * K)      # it slips out from under the cup, round its rim
-    out = 1 - (1 - out) * (1 - glow[..., None] * AIR)
+    if f["first"] == "bell":
+        # the mouth: the metal takes the breath's colour and keeps its own light and shade
+        g = .92 * glow[..., None]
+        v = np.clip(out @ np.array([.30, .55, .15]), 0, 1)[..., None]
+        out = out * (1 - g) + np.clip(AIR * (.16 + .92 * v) + np.clip(v - .75, 0, 1) * .8, 0, 1) * g
+        far = nd.gaussian_filter(m, 26)[..., None] * (1 - m[..., None]) * .30 * d
+        out = 1 - (1 - out) * (1 - far * AIR)
+    else:
+        out = 1 - (1 - out) * (1 - glow[..., None] * AIR)
     if marks:
         for m in lit_faces(inst, f):
             far = nd.distance_transform_edt(~m)
             face = nd.gaussian_filter(m.astype(float), .6)[..., None]
-            ring = (np.clip(far / 1.0, 0, 1) * np.clip(4.6 - far, 0, 1))[..., None]
+            ring = (np.clip(far / 1.0, 0, 1) * np.clip(3.8 - far, 0, 1))[..., None]
             soft = (np.exp(-(far / 9) ** 2) * .42)[..., None]
             out = 1 - (1 - out) * (1 - soft * AIR)
             out = out * (1 - .60 * face) + ICE * .60 * face

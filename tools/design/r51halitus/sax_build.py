@@ -87,7 +87,7 @@ def shell(b):
     yb = fr(I["ax1"][0], I["band_y"])[1]
     X = I["bow_x"] / I["k"]
     for x, r in ((0, rbody(I, fr, yb)), (X, I["r_bow"] + .02)):
-        for y0, y1, dr in ((-.62, .62, .055), (-.70, -.60, .10), (.60, .70, .10), (-.18, -.12, .085), (.12, .18, .085)):
+        for y0, y1, dr in ((-.62, .62, .09), (-.74, -.58, .19), (.58, .74, .19), (-.20, -.10, .13), (.10, .20, .13)):
             b.add(geo.sweep([(x, yb + y0 * S, 0), (x, yb + y1 * S, 0)], r + dr, n=120, cap0=True, cap1=True), "body", "body")
     # the socket: two bands and the clamp with its screw
     top = fr(I["ax0"][0], I["top"])[1]
