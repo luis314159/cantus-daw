@@ -114,15 +114,15 @@ fn file(dir: &Path, name: &str, frames: usize, seed: u32) -> String {
     p.to_string_lossy().into_owned()
 }
 
-/// Wait until the starts an Exemplar of `spec` playing `assets` keeps are in the pool, and fail
-/// when the reader has looked far more often than reading them takes (r51:timing: 150 and 200
-/// ms on the clock failed on a loaded machine — a start's mip levels are the file from there
-/// on, read and halved). Two start blocks a look, then its levels, with a look before each
+/// Wait until the starts the one Exemplar alive has published are in the pool, and fail when it
+/// published none or when the reader has looked far more often than reading them takes
+/// (r51:timing: 150 and 200 ms on the clock failed on a loaded machine — a start's mip levels
+/// are the file from there on, read and halved). Two start blocks a look, then its levels, with a look before each
 /// slice of them: some fifty for these files. Four hundred looks with nothing kept ready is
 /// a start nobody keeps.
-fn its_starts_are_kept_ready(spec: &NativeSpec, assets: &einst::Assets) {
-    let pins = einst::sampler::start_pins(spec, assets);
-    assert!(!pins.is_empty(), "a start past the head");
+fn its_starts_are_kept_ready() {
+    let pins = einst::stream::hub().pins_held();
+    assert!(!pins.is_empty(), "the unit asks for its start");
     let (from, t) = (einst::stream::looks_ended(), std::time::Instant::now());
     while !einst::stream::hub().pins_resident(&pins) {
         let looks = einst::stream::looks_ended() - from;
@@ -375,7 +375,7 @@ fn a_late_start_is_kept_ready_and_plays_in_real_time() {
         let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
         u.configure(&spec, assets);
         if wait {
-            its_starts_are_kept_ready(&spec, assets);
+            its_starts_are_kept_ready();
         }
         u.note_on(einst::NoteOn {
             key: 60,
@@ -530,7 +530,7 @@ fn a_late_start_two_or_three_octaves_up_is_kept_ready_at_its_level() {
             let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
             u.configure(&spec, assets);
             if wait {
-                its_starts_are_kept_ready(&spec, assets);
+                its_starts_are_kept_ready();
             }
             u.note_on(einst::NoteOn {
                 key,

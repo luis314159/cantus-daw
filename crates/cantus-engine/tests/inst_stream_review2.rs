@@ -118,6 +118,23 @@ fn wait_until(what: &str, secs: u64, mut done: impl FnMut() -> bool) {
     }
 }
 
+/// The reader's disk made slow (every block waits this long) or held, for as long as this
+/// lives: a test that fails meanwhile leaves the next ones the disk they expect.
+struct SlowDisk;
+
+impl SlowDisk {
+    fn by(d: Duration) -> SlowDisk {
+        einst::stream::set_read_delay(d);
+        SlowDisk
+    }
+}
+
+impl Drop for SlowDisk {
+    fn drop(&mut self) {
+        einst::stream::set_read_delay(Duration::ZERO);
+    }
+}
+
 /// How long a test waits for what must come however loaded the machine is: the reader dead or
 /// stuck, never a budget (what is measured is counted in the reader's looks: r51:timing).
 const DEAD: u64 = 120;
@@ -455,7 +472,7 @@ fn a_note_right_after_a_start_edit_plays_in_real_time_as_in_memory() {
     let after = attach(&project(&to, &[]), &mut cache);
     // The engine sends it once its starts are read (third review #6: never a wait in the
     // attach itself); here, as `EngineHandle::flush_pending` does, beside.
-    cache.wait_starts(Duration::from_millis(250));
+    cache.wait_starts(Duration::from_secs(DEAD));
     u.configure(&to, &after.tracks[0].assets);
     let (got, late) = note(&mut u);
     assert_eq!(late, 0, "the new start's blocks were ready");
@@ -793,10 +810,11 @@ fn a_start_drag_never_blocks_the_compile() {
     let mut cache = streaming();
     attach(&project(&zone(0.0), &[]), &mut cache);
     cache.wait_starts(Duration::from_secs(DEAD));
-    einst::stream::set_read_delay(Duration::from_secs(DEAD));
+    let slow = SlowDisk::by(Duration::from_secs(DEAD));
     let (mut dragged, mut still) = (Vec::with_capacity(40), Vec::with_capacity(40));
     for step in 1..=40 {
-        let new = project(&zone(step as f32 * 7_000.0), &[]);
+        // Past the head, a block further each time: always something to read.
+        let new = project(&zone(100_000.0 + step as f32 * 7_000.0), &[]);
         // The new start, then the same one again: all it asks is asked already.
         for times in [&mut dragged, &mut still] {
             let t = Instant::now();
@@ -805,10 +823,10 @@ fn a_start_drag_never_blocks_the_compile() {
         }
         assert!(
             !cache.starts_ready(),
-            "nothing is read while the disk is held"
+            "step {step}: nothing is read while the disk is held"
         );
     }
-    einst::stream::set_read_delay(Duration::ZERO);
+    drop(slow);
     dragged.sort();
     still.sort();
     let (new, same) = (dragged[20], still[20]);
@@ -909,13 +927,13 @@ fn a_snapshot_waits_beside_for_its_starts() {
     h.set_snapshot(s);
     // A full-range zone keeps the blocks after its head ready too: sent once they are.
     wait_until("the first starts", 2, || !h.flush_pending());
-    einst::stream::set_read_delay(Duration::from_secs(DEAD));
+    let slow = SlowDisk::by(Duration::from_secs(DEAD));
     let t = Instant::now();
     let s = h.compile(&project(&zone(200_000.0), &[]), 2);
     h.set_snapshot(s);
     let took = t.elapsed();
     assert!(h.snapshot_pending(), "held back for its starts");
-    einst::stream::set_read_delay(Duration::ZERO);
+    drop(slow);
     assert!(
         took < Duration::from_secs(DEAD),
         "it waited for the disk: {took:?}"
@@ -1104,14 +1122,14 @@ fn a_starts_mip_levels_come_from_one_read() {
     };
     let mut cache = streaming();
     attach(&project(&zone(0.0), &[]), &mut cache);
-    cache.wait_starts(Duration::from_secs(2));
+    cache.wait_starts(Duration::from_secs(DEAD));
     std::thread::sleep(Duration::from_millis(100));
     let mut last = None;
     for start in [300_000.0, 520_192.0, 1_003_520.0, 1_589_247.0] {
         let to = zone(start);
         let before = einst::stream::level0_frames_read();
         let snap = attach(&project(&to, &[]), &mut cache);
-        cache.wait_starts(Duration::from_secs(5));
+        cache.wait_starts(Duration::from_secs(DEAD));
         assert!(cache.starts_ready());
         let read = einst::stream::level0_frames_read() - before;
         let pins = einst::sampler::start_pins(&to, &snap.tracks[0].assets);
@@ -1186,7 +1204,7 @@ fn a_start_drag_never_holds_back_the_rest_of_the_project() {
     let s = h.compile(&exemplar_and_voice(&a, 0.0, false, false), 1);
     h.set_snapshot(s);
     wait_until("the first starts", 3, || !h.flush_pending());
-    einst::stream::set_read_delay(Duration::from_millis(20));
+    let slow = SlowDisk::by(Duration::from_millis(20));
     let t0 = Instant::now();
     // When each start had been handed over: its wait began by then.
     let mut asked: Vec<(f32, Instant)> = Vec::new();
@@ -1221,7 +1239,7 @@ fn a_start_drag_never_holds_back_the_rest_of_the_project() {
         }
         std::thread::sleep(Duration::from_millis(16));
     }
-    einst::stream::set_read_delay(Duration::ZERO);
+    drop(slow);
     eprintln!("{held} starts waited, at most {worst:?} at a frame; {due} came due");
     assert!(
         held > 0 && due > 0,
@@ -1242,14 +1260,14 @@ fn recording_during_a_waiting_zone_change_records_the_armed_track() {
     let s = h.compile(&exemplar_and_voice(&a, 0.0, false, false), 1);
     h.set_snapshot(s);
     wait_until("the first starts", 3, || !h.flush_pending());
-    einst::stream::set_read_delay(Duration::from_millis(20));
+    let slow = SlowDisk::by(Duration::from_millis(20));
     let s = h.compile(&exemplar_and_voice(&a, 700_000.0, false, false), 2);
     h.set_snapshot(s);
     let s = h.compile(&exemplar_and_voice(&a, 700_000.0, false, true), 3);
     h.set_snapshot(s);
     let takes = tempfile::tempdir().unwrap();
     let armed = h.begin_recording(takes.path());
-    einst::stream::set_read_delay(Duration::ZERO);
+    drop(slow);
     assert_eq!(armed, Ok(1), "the armed track records");
     let _ = h.finish_recording();
 }
@@ -1282,7 +1300,7 @@ fn a_bad_block_in_a_starts_chain_is_recovered() {
     let snap = attach(&p, &mut cache);
     let pins = einst::sampler::start_pins(&spec, &snap.tracks[0].assets);
     assert_eq!(pins[0].block, 245, "the pin starts past the bad block");
-    cache.wait_starts(Duration::from_secs(5));
+    cache.wait_starts(Duration::from_secs(DEAD));
     let ready = cache.starts_ready();
     std::thread::sleep(Duration::from_millis(300));
     let made = einst::stream::recoveries() - before;
@@ -1331,11 +1349,11 @@ fn ordinary_playback_wakes_the_reader_not_once() {
         );
         cached_one(&a, &cdir);
         einst::stream::hub().let_go_unheld();
-        einst::stream::set_read_delay(Duration::from_millis(delay));
+        let slow = SlowDisk::by(Duration::from_millis(delay));
         let spec = spec_of(&[Zone::new(Some(a.to_string_lossy().into()), 60, 60, 60)]);
         let mut cache = streaming();
         let snap = attach(&project(&spec, &[]), &mut cache);
-        cache.wait_starts(Duration::from_secs(2));
+        cache.wait_starts(Duration::from_secs(DEAD));
         let mut u = einst::make(InstrumentKind::Sampler, 48_000.0);
         u.configure(&spec, &snap.tracks[0].assets);
         u.note_on(einst::NoteOn {
@@ -1355,7 +1373,7 @@ fn ordinary_playback_wakes_the_reader_not_once() {
                 std::thread::sleep(rest);
             }
         }
-        einst::stream::set_read_delay(Duration::ZERO);
+        drop(slow);
         eprintln!("read delay {delay} ms: {wakes} wakes, {late} late in 3 s (~31 blocks)");
         assert_eq!(late, 0, "delay {delay}");
         assert!(wakes <= 1, "delay {delay}: {wakes} wakes in steady state");

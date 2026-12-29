@@ -545,6 +545,24 @@ impl Hub {
         board
     }
 
+    /// The starts every instrument and cache alive asks to be kept ready (tests: the ones a
+    /// unit published itself, when it is alone).
+    #[doc(hidden)]
+    pub fn pins_held(&self) -> Vec<StartPin> {
+        let Ok(i) = self.inner.lock() else {
+            return Vec::new();
+        };
+        let boards = i.boards.iter().filter_map(Weak::upgrade);
+        boards
+            .filter(|b| b.is_pins())
+            .flat_map(|b| {
+                (0..b.len())
+                    .filter_map(|c| StartPin::unpack(b.get(c)))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
     /// Whether every block `pins` keep ready is in the pool (or its stream failed or went).
     /// Never waits.
     pub fn pins_resident(&self, pins: &[StartPin]) -> bool {
