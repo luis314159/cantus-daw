@@ -54,7 +54,39 @@ Todos, salvo el modelo con que se hizo la canción, se pueden automatizar y modu
 **afinación** del proyecto (Proyecto ▸ Afinación) llega a Halitus como a todo instrumento
 afinado.
 
-<!-- r51:halitus-face — aquí va la sección de la ventana cuando esté construida y revisada -->
+## La ventana
+
+**Tocar** muestra el propio saxofón. Mientras suena una nota:
+
+- las llaves que pulsa el saxofonista se marcan sobre el instrumento, y otra vez en la tabla de al
+  lado, con un recuadro para cada mano. La barra junto al primer círculo es la llave de octava, la
+  del pulgar;
+- el soplo ilumina el tubo hasta el primer agujero abierto, y sale por ahí;
+- al lado lees la nota como suena, la que lee el músico (*escrita*) y la dinámica, de *pp* a *ff*.
+  Una nota llevada por octavas a su registro lo dice.
+
+La forma del soplo se calcula con la nota, la dinámica y el *Aire*. No sigue la crecida de una nota
+sostenida. Si no suena nada, el instrumento está en reposo.
+
+A la derecha están los controles. *La caña* es la boquilla abierta por la mitad: cuánto se mueve la
+caña en esta dinámica y hasta dónde se rompe el aire. *Vibrato* dibuja la afinación al comienzo de
+una nota. La línea de latón sobre el teclado es el registro del instrumento.
+
+**También puedes agarrar los dibujos:**
+
+| Arrastra | Qué hace |
+|---|---|
+| **El tubo**: púlsalo, o recórrelo | Toca la nota cuyo primer agujero abierto está ahí. Mayús añade la llave de octava |
+| **La boquilla**, a lo largo del corcho | Afinación fina: hacia dentro sube, hacia fuera baja |
+| **La campana**, arriba y abajo | Ganancia |
+| **El punto de la caña** | Aire |
+| **El punto del vibrato**, arriba o a los lados | Vibrato, y su velocidad |
+
+Cada arrastre es un solo paso de deshacer. Un doble clic en cualquiera de ellos, menos en el tubo,
+lo devuelve a su valor inicial. Todo tiene además su perilla.
+
+**Editar** tiene los mismos controles con la caña y el vibrato en grande, y la abertura de la caña a
+lo largo de un periodo de la nota. **⋯ ▸ Clásica** vuelve a la vista sencilla de tarjetas.
 
 ## Presets
 
