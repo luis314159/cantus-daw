@@ -111,6 +111,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   they are in the working tree. Then it runs an ignored test on both, alternately, compares
   their dumps byte for byte and shows both costs. Use it for the same bits with less CPU,
   as in beta.16's Fragor solver (`fragor_tests::cpu_synth_fuzz_board`).
+- `bash tools/release/bump-version.sh <version> [--dry-run]`: the version in every place a
+  release changes it by hand (`Cargo.toml`, the workspace's packages in `Cargo.lock`, the
+  CLAP host's comment), then what is left to do and who still says the old one. It builds and
+  commits nothing.
 - `pwsh tools/release/release-body.ps1 get|set <tag> <file>`: a published release's text on
   cantus-daw. `set` checks that GitHub then holds the file to the byte, and refuses a text
   that quotes the RVR1960 (public text carries the RV1909). Editing a release only with the
@@ -149,6 +153,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   C: falls under the floor (WSL's memory grows Windows' paging file on C:).
   `bash tools/wsl/list-clones.sh` and `tools/wsl/prune-clones.sh` (run inside WSL): the old
   CI clones' sizes, and their removal (a clone with uncommitted changes is kept).
+- `bash tools/wsl/check-window.sh [--before] <cantus or AppImage>` (inside WSL): whether the main
+  window can be larger than the splash on a real X11 server (discussion #7), read from
+  WM_NORMAL_HINTS and by a resize that keeps to them. Installs nothing. `--before` runs it on a
+  version that has the fault and expects it; `--self-test` needs no Cantus.
 
 **Parallel builders: one `target-dir` per worktree, never shared.** Every worktree builds the
 same workspace, so its path crates produce artifacts with the same names. In one shared
