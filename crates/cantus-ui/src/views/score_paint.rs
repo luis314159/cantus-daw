@@ -155,6 +155,42 @@ pub fn paint(
     selected: &dyn Fn(u64) -> bool,
     clip: Rect,
 ) {
+    paint_ranges(
+        painter,
+        list,
+        &[0..list.items.len()],
+        pl,
+        ink,
+        selected,
+        clip,
+    )
+}
+
+/// r51:conductor — paint a page of the screen's: as [`paint`], its systems out of `clip`
+/// skipped whole (an orchestra's page holds a hundred thousand items, a window a few
+/// thousand).
+pub fn paint_page(
+    painter: &Painter,
+    page: &cantus_score::layout::Page,
+    pl: &Placement,
+    ink: &ScoreInk,
+    selected: &dyn Fn(u64) -> bool,
+    clip: Rect,
+) {
+    // The margin `paint_ranges` gives each item.
+    let ranges = page.visible(pl.back(clip.min).1 - 2.0, pl.back(clip.max).1 + 2.0);
+    paint_ranges(painter, &page.list, &ranges, pl, ink, selected, clip)
+}
+
+fn paint_ranges(
+    painter: &Painter,
+    list: &DisplayList,
+    ranges: &[std::ops::Range<usize>],
+    pl: &Placement,
+    ink: &ScoreInk,
+    selected: &dyn Fn(u64) -> bool,
+    clip: Rect,
+) {
     // The music font is the app's (its start-up registers it); a context that has not got
     // it yet (a tool, a test) takes it now and draws from the next pass.
     let ctx = painter.ctx();
@@ -174,8 +210,8 @@ pub fn paint(
         _ => ink.ink,
     };
     let em = EM_IN_SPACES * pl.space;
-    let mut shapes: Vec<Shape> = Vec::with_capacity(list.items.len());
-    for it in &list.items {
+    let mut shapes: Vec<Shape> = Vec::with_capacity(ranges.iter().map(|r| r.len()).sum());
+    for it in ranges.iter().flat_map(|r| &list.items[r.clone()]) {
         let b = it.bounds();
         let r = Rect::from_min_max(pl.at(b[0], b[1]), pl.at(b[2], b[3])).expand(pl.space * 2.0);
         if !r.intersects(clip) {

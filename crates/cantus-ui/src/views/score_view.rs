@@ -4,10 +4,11 @@
 //! engraving cached per edit and size, notes selected with the piano roll's selection, a
 //! click selecting, the keys editing (`crate::score::keys`).
 
-use super::score_paint::{paint, Placement, ScoreInk};
+use super::score_paint::{paint_page, Placement, ScoreInk};
 use crate::app::CantusApp;
 use crate::kit::Style;
 use crate::score::{self, Scope};
+use crate::score_select::NoteAt;
 use cantus_core::{ClipId, TrackId};
 use cantus_score::layout::Format;
 use egui::{pos2, vec2, Rect, Sense};
@@ -60,9 +61,9 @@ pub fn carve(
     super::tab_view::carve(app, ui, track, clip, rest) // r45:roll-views
 }
 
-/// The Score pane: the selected track's part.
+/// The Score pane: the selected track's part, or what `ScoreUi::source` follows.
 pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
-    let Some(track) = app.selected_track else {
+    let Some(scope) = crate::score_scope::pane_scope(app) else {
         let s = Style::current();
         let r = ui.available_rect_before_wrap();
         crate::kit::with_brush(ui.painter(), |b| {
@@ -85,10 +86,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         });
         return;
     };
-    super::score_bar::toolbar(app, ui, Scope::Track(track), Place::Pane);
+    super::score_bar::toolbar(app, ui, scope, Place::Pane);
     let rect = ui.available_rect_before_wrap();
     ui.allocate_rect(rect, Sense::hover());
-    body(app, ui, rect, Scope::Track(track), Place::Pane);
+    body(app, ui, rect, scope, Place::Pane);
 }
 
 fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place: Place) {
@@ -118,10 +119,18 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
         ui.id().with(("score-body", place == Place::Split)),
         Sense::click(),
     );
+    // r51:conductor — several tracks are engraved on a thread of their own; until theirs
+    // lands the last engraving stays.
+    let current = crate::score_job::bring(app, ui.ctx(), &mut cache, scope, format);
+    if place == Place::Pane {
+        app.score.pane_current = current;
+    }
     {
         let a: &CantusApp = app;
-        let c = score::engraved(a, &mut cache, scope, format);
-        let Some(page) = c.engraved.pages.first() else {
+        let page = cache
+            .as_ref()
+            .and_then(|c| Some((c, c.engraved.pages.first()?)));
+        let Some((c, page)) = page else {
             put_back(app, place, cache);
             return;
         };
@@ -177,15 +186,8 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
             ink: s.t.text,
             selected: s.t.selection,
         };
-        let sel = &a.selected_notes;
-        paint(
-            &painter,
-            &page.list,
-            &pl,
-            &ink,
-            &|id| sel.iter().any(|n| n.0 == id),
-            rect,
-        );
+        let sel = a.score_drawn(&c.names);
+        paint_page(&painter, page, &pl, &ink, &|id| sel.contains(&id), rect);
         // The playhead, through the system it is in.
         if let Some((_, si, x)) = c.engraved.locate(pos) {
             let sys = &page.systems[si];
@@ -215,7 +217,10 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
         let shift = ui.input(|i| i.modifiers.shift);
         let hit = click.map(|p| {
             let (x, y) = pl.back(p);
-            let note = page.list.note_at(x, y, 0.8);
+            let note = page
+                .list
+                .note_at(x, y, 0.8)
+                .and_then(|id| c.names.place(id));
             let tick = page
                 .systems
                 .iter()
@@ -241,7 +246,7 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
         }
         if let Some((note, tick)) = hit {
             app.score.focused = true;
-            click_at(app, scope, note, tick, shift);
+            click_at(app, note.map(Into::into), tick, shift);
         }
     }
     // A press elsewhere takes the keys away from the score.
@@ -261,39 +266,14 @@ fn put_back(app: &mut CantusApp, place: Place, cache: Option<score::Cached>) {
     }
 }
 
-/// A click on the staff: a notehead selects its note (Shift adds or takes it away; in a
-/// track's score, its clip becomes the selected one); while entering notes, the cursor
-/// moves to the click's beat.
-fn click_at(app: &mut CantusApp, scope: Scope, note: Option<u64>, tick: Option<i64>, shift: bool) {
+/// A click on the staff: a notehead selects its note (Shift adds or takes it away) and its
+/// clip becomes the selected one; while entering notes, the cursor moves to the click's beat.
+fn click_at(app: &mut CantusApp, note: Option<NoteAt>, tick: Option<i64>, shift: bool) {
     match note {
-        Some(id) => {
-            let id = cantus_core::NoteId(id);
-            if let Scope::Track(t) = scope {
-                let clip = app
-                    .project()
-                    .track(t)
-                    .and_then(|tr| tr.clips.iter().find(|c| c.notes.iter().any(|n| n.id == id)))
-                    .map(|c| c.id);
-                if let Some(c) = clip {
-                    if app.selected_clip != Some(c) {
-                        app.selected_clip = Some(c);
-                        app.selected_notes.clear();
-                    }
-                }
-            }
-            if shift {
-                if let Some(i) = app.selected_notes.iter().position(|n| *n == id) {
-                    app.selected_notes.remove(i);
-                } else {
-                    app.selected_notes.push(id);
-                }
-            } else {
-                app.selected_notes = vec![id];
-            }
-        }
+        Some(at) => app.score_click(at, shift),
         None => {
             if !shift {
-                app.selected_notes.clear();
+                app.set_score_notes(Vec::new(), None);
             }
             let map = app.project().tempo_map();
             if let (Some(e), Some(t)) = (app.score.entry.as_mut(), tick) {

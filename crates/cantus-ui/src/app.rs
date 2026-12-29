@@ -2781,7 +2781,15 @@ impl CantusApp {
         // to the same place a bar on, the rest keep their spacing.
         let p = self.project();
         let bar_from = |from: Ticks| crate::views::bars::add_bars(p, from, direction) - from;
-        if self.editing_clips() {
+        // r51:conductor — the notes selected on the score, whatever clips they are in.
+        if self.score_moves() {
+            let step = if by_bar || self.piano_roll.grid == crate::views::bars::BAR_GRID {
+                bar_from(self.score_first().unwrap_or(self.engine.position()))
+            } else {
+                Ticks(self.piano_roll.grid.0 * direction)
+            };
+            self.score_nudge(step);
+        } else if self.editing_clips() {
             // The *Bar* grid steps a bar of the metre too (review 5).
             let step = if by_bar || self.arrangement.grid == crate::views::bars::BAR_GRID {
                 let first = self
@@ -3280,6 +3288,10 @@ impl CantusApp {
     /// silently did nothing would be worse than one that moves by the unit the layout
     /// actually has.
     pub fn transpose_selection(&mut self, semitones: i32) {
+        // r51:conductor — over several clips the selection is the score's.
+        if self.score_spans() {
+            return self.score_transpose(semitones);
+        }
         let Some((t, c, sel)) = self.selected_note_values() else {
             return;
         };
@@ -3539,9 +3551,27 @@ impl CantusApp {
         self.auditions.push((track, pitch, Instant::now()));
     }
 
+    /// r51:conductor — sound these notes together (a move on the score). What a track of
+    /// theirs was still sounding stops first, so a key held down plays each step and piles
+    /// nothing up.
+    pub fn audition_together(&mut self, notes: &[(TrackId, u8)]) {
+        let mut i = 0;
+        while i < self.auditions.len() {
+            if notes.iter().any(|(t, _)| *t == self.auditions[i].0) {
+                let (track, pitch, _) = self.auditions.remove(i);
+                self.engine.note_off(track, pitch);
+            } else {
+                i += 1;
+            }
+        }
+        for (track, pitch) in notes {
+            self.audition(*track, *pitch);
+        }
+    }
+
     /// r39:el-views — the pitches a click on the keyboard is sounding on `track` now, as
     /// a 128-bit set (the piano roll lights those keys).
-    pub(crate) fn auditioned(&self, track: TrackId) -> u128 {
+    pub fn auditioned(&self, track: TrackId) -> u128 {
         self.auditions
             .iter()
             .filter(|(t, p, _)| *t == track && *p < 128)
@@ -4594,8 +4624,12 @@ impl CantusApp {
             SelectLinked => self.select_linked(),
             LinkTo => self.open_link_picker(None),
             // In the mixer the arrows walk the strips (§10).
-            NudgeLeft if self.focus == EditFocus::Mixer => self.step_strip(-1),
-            NudgeRight if self.focus == EditFocus::Mixer => self.step_strip(1),
+            NudgeLeft if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(-1)
+            }
+            NudgeRight if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(1)
+            }
             NudgeLeft => self.nudge(-1, false),
             NudgeRight => self.nudge(1, false),
             NudgeLeftBar => self.nudge(-1, true),

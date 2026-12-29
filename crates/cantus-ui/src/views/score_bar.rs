@@ -38,7 +38,8 @@ const SPLITS: [(Option<u8>, &str); 4] = [
 fn track_of(scope: Scope) -> Option<TrackId> {
     match scope {
         Scope::Clip(t, _) | Scope::Track(t) => Some(t),
-        Scope::Song => None,
+        // r51:conductor — these settings are one part's.
+        Scope::Tracks | Scope::Folder(_) | Scope::Song => None,
     }
 }
 
