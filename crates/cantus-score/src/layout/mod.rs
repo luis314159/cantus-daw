@@ -10,6 +10,7 @@ mod draw;
 mod marks;
 mod notes;
 mod sky;
+pub mod slurs; // r51:conductor (ADR 0202): slurs from the Legato technique
 mod system;
 pub mod tab; // r45:tab-staff (ADR 0172's amendment): the tablature staff
 mod tabmarks;
@@ -93,6 +94,9 @@ pub struct SystemMap {
     /// r45:tab-staff — for each staff, its strings when it is a tablature staff (its lines
     /// `tab::GAP` apart from its top), `None` for a staff.
     pub tab_lines: Vec<Option<u8>>,
+    /// r51:conductor — its items in the page's list, first and one past the last: a painter
+    /// skips a system out of sight whole (an orchestra's list holds a hundred thousand).
+    pub items: (usize, usize),
 }
 
 impl SystemMap {

@@ -147,6 +147,7 @@ pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Sc
         key,
         bars,
         parts,
+        groups: Vec::new(), // r51:conductor
     }
 }
 
@@ -209,6 +210,7 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         tab: s.tab.clone(),                                 // r45:roll-views
         tab_staff,                                          // r45:tab-staff
         places: places(s.tab.as_ref(), &notes, &src.techs), // r45:tab-staff
+        short: String::new(),                               // r51:conductor
     };
     if s.dynamics {
         place_dynamics(&mut part, spans);
@@ -315,7 +317,19 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
         };
         if write {
             current = Some(l);
-            let (_, _, si, bi, vi, ei) = merged[i];
+            let (t, _, mut si, bi, mut vi, mut ei) = merged[i];
+            // r51:conductor — a keyboard's dynamics stand between its staves, under the
+            // right hand, over its rest too (Gould, "Dynamics"); a whole bar's rest has no
+            // place in the bar to stand at.
+            if si == 1 {
+                let upper = part.staves[0].bars[bi].voices.first();
+                let at = upper
+                    .filter(|v| v.events.len() > 1)
+                    .and_then(|v| v.events.iter().position(|e| spans[bi].start + e.start == t));
+                if let Some(e) = at {
+                    (si, vi, ei) = (0, 0, e);
+                }
+            }
             part.staves[si].bars[bi].voices[vi].events[ei].dynamic = Some(l);
         }
     }

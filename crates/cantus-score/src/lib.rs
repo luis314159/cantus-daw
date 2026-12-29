@@ -12,6 +12,7 @@
 //! No egui here: the interface draws the display list with its own painter.
 
 pub mod build;
+pub mod conductor; // r51:conductor (ADR 0202): several parts as one score
 pub mod display;
 pub mod glyphs;
 mod glyphs_meta;

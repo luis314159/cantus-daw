@@ -353,6 +353,20 @@ pub struct Part {
     /// r45:tab-staff — each note's string and fret by note id, found as the tab lane finds
     /// them (`cantus_core::tab::finger` over the part's own notes); empty without a tuning.
     pub places: std::collections::HashMap<u64, cantus_core::tab::Place>,
+    /// r51:conductor — its short name, on the systems after the first ("Vln. I"); empty
+    /// outside a conductor's score (`conductor::arrange`), and then none is written.
+    pub short: String,
+}
+
+/// r51:conductor — neighbouring parts joined by a bracket (parts `first` to `last`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct PartGroup {
+    pub first: usize,
+    pub last: usize,
+    /// The bar lines run through the group's staves.
+    pub bar_lines: bool,
+    /// A thin bracket outside the section's (violins I and II).
+    pub sub: bool,
 }
 
 /// A tempo marking.
@@ -453,6 +467,8 @@ pub struct Score {
     pub key: KeySig,
     pub bars: Vec<Bar>,
     pub parts: Vec<Part>,
+    /// r51:conductor — the sections' brackets (`conductor::arrange`); empty otherwise.
+    pub groups: Vec<PartGroup>,
 }
 
 #[cfg(test)]

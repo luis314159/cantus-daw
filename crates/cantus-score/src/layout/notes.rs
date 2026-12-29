@@ -49,6 +49,7 @@ pub fn draw_staff(
     plan: &SystemPlan,
     text: &TextMeasure,
     top: bool,
+    slurs: &[super::slurs::Slur], // r51:conductor
 ) -> StaffDrawn {
     let r = staves[si];
     if r.tab {
@@ -122,6 +123,8 @@ pub fn draw_staff(
                 let sh = &entry.shape;
                 let key = (b, entry.voice, entry.event);
                 if let Some((g, y)) = sh.rest {
+                    // r51:conductor — a piano's dynamic over the right hand's rest.
+                    dynamics.extend(e.dynamic.map(|d| (ex, d)));
                     items.push(glyph(g, ex, y, None));
                     for d in &sh.dots {
                         items.push(glyph(Glyph::AugmentationDot, ex + d.0, d.1, None));
@@ -176,7 +179,10 @@ pub fn draw_staff(
                     .filter(|h| !h.tied_from)
                     .filter_map(|h| part.techs.get(&h.id).copied())
                     .collect();
-                if !ht.is_empty() {
+                // r51:conductor — a plain note too, in a part with techniques: it ends a run
+                // (the *arco* after *pizz.*, a palm mute's line).
+                let struck = hs.iter().any(|h| !h.tied_from);
+                if struck && !part.techs.is_empty() {
                     techs.push(super::techmarks::TechEvent {
                         key,
                         lo,
@@ -277,13 +283,24 @@ pub fn draw_staff(
         sky.add(it.bounds());
     }
     marks::ties(score, staff, plan, &heads, &mut items, &mut sky);
+    // r51:conductor — before the marks that keep clear of them.
+    super::slurs::draw(slurs, staff, plan, &places, &techs, &mut items, &mut sky);
     marks::tuplets(staff, plan, &places, &mut items, &mut sky);
     marks::ottavas(staff, plan, &places, &mut items, &mut sky);
     marks::dynamics(&dynamics, &mut items, &mut sky);
     // r45:roll-views; r45:tab-staff — with a tablature under it, the guitar's words (P.M.,
     // H, P, T, a bend's amount, vib.) are the tab's, written once.
     let guitar_words = !part.tab_staff.has_tab();
-    super::techmarks::draw(&techs, &places, text, guitar_words, &mut items, &mut sky);
+    let before = super::techmarks::run_before(staff, &part.techs, plan.first_bar);
+    super::techmarks::draw(
+        &techs,
+        &places,
+        text,
+        guitar_words,
+        before,
+        &mut items,
+        &mut sky,
+    );
     if top {
         marks::tempo(score, cols, plan, text, &mut items, &mut sky);
     }

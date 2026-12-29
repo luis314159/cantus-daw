@@ -583,3 +583,203 @@ pub fn all() -> Vec<Passage> {
         guitar(),
     ]
 }
+
+/// r51:conductor — a string section and a piano in D major, eight bars written for this
+/// suite: phrases under the Legato technique with a bow at each start (the slurs), a
+/// double bass in pizzicato written an octave up, the piano in two hands — what a
+/// conductor's score stacks (public issue #4). Ids: a thousand per part.
+pub fn ensemble() -> Passage {
+    use cantus_core::note_art::Bow;
+    use cantus_core::play_profile::{tech, NoteTech, Tech};
+    const H: i64 = 2 * Q;
+    const W: i64 = 4 * Q;
+    const B: i64 = 4 * Q;
+    // A line whose bars grow from piano to forte and close softly.
+    let level = |mut ns: Vec<SourceNote>| {
+        for n in ns.iter_mut() {
+            n.velocity = [54, 54, 70, 70, 92, 92, 70, 54][(n.start / B).clamp(0, 7) as usize];
+        }
+        ns
+    };
+    let settings = |dynamics: bool| ScoreSettings {
+        dynamics,
+        ..Default::default()
+    };
+    // Each phrase starts at one of `starts` with a bow and runs on in legato.
+    let phrased = |name: &str, ns: Vec<SourceNote>, starts: &[i64], bows: bool| {
+        let mut p = part(name, level(ns), settings(true));
+        for n in &p.notes {
+            let t = match starts.iter().position(|s| *s == n.start) {
+                Some(i) if bows => {
+                    let mut t = NoteTech::EMPTY;
+                    t.dir = Some(if i % 2 == 0 { Bow::Down } else { Bow::Up });
+                    t
+                }
+                Some(_) => continue,
+                None => NoteTech::of(tech::LEGATO),
+            };
+            p.techs.insert(n.id, t);
+        }
+        p
+    };
+    let violins1 = notes(
+        &line(
+            0,
+            &[
+                (H, 78),
+                (Q, 76),
+                (Q, 74),
+                (H, 71),
+                (Q, 74),
+                (Q, 78),
+                (H + Q, 83),
+                (Q, 81),
+                (H, 79),
+                (Q, 76),
+                (Q, 73),
+                (H + Q, 78),
+                (E, 81),
+                (E, 79),
+                (Q, 83),
+                (Q, 81),
+                (Q, 79),
+                (Q, 74),
+                (H, 76),
+                (Q, 73),
+                (Q, 76),
+                (W, 74),
+            ],
+        ),
+        54,
+        1000,
+    );
+    let violins2 = notes(
+        &line(
+            0,
+            &[
+                (H, 74),
+                (H, 73),
+                (H, 66),
+                (H, 71),
+                (H, 67),
+                (H, 74),
+                (H, 74),
+                (H, 73),
+                (H, 69),
+                (H, 74),
+                (H, 71),
+                (H, 74),
+                (H, 71),
+                (H, 69),
+                (W, 69),
+            ],
+        ),
+        54,
+        2000,
+    );
+    let mut moving: Vec<(i64, u8)> = [
+        [62, 66, 69, 66, 62, 66, 69, 66],
+        [59, 62, 66, 62, 59, 62, 66, 62],
+        [59, 62, 67, 62, 59, 62, 67, 62],
+        [57, 62, 64, 62, 57, 61, 64, 61],
+        [62, 66, 69, 66, 62, 66, 69, 66],
+        [59, 62, 67, 62, 59, 62, 67, 62],
+        [59, 64, 67, 64, 57, 61, 67, 64],
+    ]
+    .concat()
+    .into_iter()
+    .map(|p| (E, p))
+    .collect();
+    moving.push((W, 66));
+    let violas = notes(&line(0, &moving), 54, 3000);
+    let halves: Vec<i64> = (0..16).map(|b| b * H).collect();
+    let cellos = notes(
+        &line(
+            0,
+            &[
+                (H + Q, 50),
+                (Q, 49),
+                (H, 47),
+                (H, 45),
+                (H, 43),
+                (H, 47),
+                (H, 45),
+                (H, 43),
+                (H, 42),
+                (H, 45),
+                (H, 43),
+                (H, 47),
+                (H, 40),
+                (H, 45),
+                (W, 50),
+            ],
+        ),
+        54,
+        4000,
+    );
+    let mut plucked: Vec<(i64, u8)> = [38, 33, 35, 30, 31, 38, 33, 33, 30, 38, 31, 35, 28, 33]
+        .iter()
+        .flat_map(|p| [(Q, *p), (Q, 0)])
+        .collect();
+    plucked.push((W, 38));
+    let mut violas = phrased("Violas", violas, &halves, false);
+    violas.settings.clef = cantus_core::notation::ClefChoice::Alto;
+    let mut basses = part(
+        "Contrabajos",
+        level(notes(&line(0, &plucked), 54, 5000)),
+        ScoreSettings {
+            dynamics: true,
+            transpose: 12,
+            clef: cantus_core::notation::ClefChoice::Bass,
+            ..Default::default()
+        },
+    );
+    for n in basses.notes.iter().filter(|n| n.start < 7 * B) {
+        let t = NoteTech::EMPTY.with(Tech::of(tech::PIZZICATO));
+        basses.techs.insert(n.id, t);
+    }
+    // The piano: chords against the beat, then broken chords, over held octaves.
+    let mut keys: Vec<(i64, i64, u8)> = Vec::new();
+    for (b, chord) in [[66, 69, 74], [66, 71, 74], [67, 71, 74], [64, 69, 73]]
+        .iter()
+        .enumerate()
+    {
+        for beat in [1, 3] {
+            keys.extend(chord.map(|p| (b as i64 * B + beat * Q, Q, p)));
+        }
+    }
+    for (b, run) in [[69, 74, 78, 74], [67, 71, 74, 71], [67, 71, 76, 71]]
+        .iter()
+        .enumerate()
+    {
+        for k in 0..8 {
+            keys.push(((4 + b as i64) * B + k * E, E, run[k as usize % 4]));
+        }
+    }
+    keys.extend([66, 69, 74].map(|p| (7 * B, W, p)));
+    for (h, root) in [38, 38, 35, 35, 43, 43, 45, 45, 42, 42, 43, 43, 40, 45]
+        .iter()
+        .enumerate()
+    {
+        keys.push((h as i64 * H, H, *root));
+        keys.push((h as i64 * H, H, *root + 12));
+    }
+    keys.extend([38, 50].map(|p| (7 * B, W, p)));
+    keys.sort_by_key(|n| (n.0, n.2));
+    let bars: Vec<i64> = (0..8).map(|b| b * B).collect();
+    let pairs: Vec<i64> = (0..4).map(|b| 2 * b * B).collect();
+    Passage {
+        name: "ensemble",
+        title: "Amanecer",
+        tempo: four_four(72.0),
+        key: Some(Key::new(2, ScaleKind::Major)),
+        parts: vec![
+            phrased("Violines I", violins1, &pairs, true),
+            phrased("Violines II", violins2, &bars, false),
+            violas,
+            phrased("Violonchelos", cellos, &bars, false),
+            basses,
+            part("Piano", level(notes(&keys, 54, 6000)), settings(true)),
+        ],
+    }
+}
