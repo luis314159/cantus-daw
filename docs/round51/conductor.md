@@ -201,3 +201,26 @@ It also brings slurs, which is part of point 2. **Point 2 would then still lack*
 by hand, hairpins and text; the reply to the issue must say so.
 
 Note that the manual voice bumps the schema and touches `Note`, so it should not share a leg with points 1 and 3.
+
+## For the reply to issue #4
+
+To send only once the interface is merged and released, and only with the owner's word.
+
+**Answered:** selected tracks, a folder or the whole song as one conductor's score, in the
+song's order or an orchestra's; two voices on a staff, found from the notes; slurs from
+*Legato* and the marks of the Techniques lane; notes chosen on several staves with clicks or a
+box, moved together with the keys or the mouse in one undo step, and heard as they move; PDF
+and MusicXML of what is shown.
+
+**Still missing, to say plainly:**
+
+- a note's voice cannot be chosen by hand, and a staff has two voices at most;
+- hairpins (dynamics come from the notes' velocity), written expression text, lyrics and chord
+  symbols;
+- a percussion staff: drum kits are left out, and the source's menu names them;
+- hiding staves that are empty in a system;
+- one file with each part apart: today one exports a track at a time;
+- cut and copy hold one clip's notes. Moving, duplicating, quantizing and deleting take every
+  chosen note.
+
+No dates.
