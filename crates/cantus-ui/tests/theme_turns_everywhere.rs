@@ -2,7 +2,9 @@
 //! `tools/test/theme_turns.py`): `theme::apply` installs its palette and the kit's tokens for
 //! the whole process, so in a binary of two tests or more, one applying a theme repaints
 //! another's words mid-measure. A new test file that applies a theme and has no turn fails
-//! here — run the script on it. (The library's own tests install a theme per thread,
+//! here — run the script on it. A look put on through the application (`apply_appearance`, or
+//! `popup_audit::wear`) installs the same palette: the three menu tests of round 51 did it in
+//! parallel, unseen by this test, which only read for `theme::apply`. (The library's own tests install a theme per thread,
 //! `theme::current`.)
 
 use std::path::Path;
@@ -21,7 +23,10 @@ fn every_binary_that_applies_a_theme_takes_turns() {
     for p in files {
         let src = std::fs::read_to_string(&p).unwrap();
         let tests = src.matches("#[test]").count();
-        if src.contains("theme::apply") && tests >= 2 && !src.contains("fn theme_turn()") {
+        let through_the_app = src.contains("apply_appearance(") || src.contains("wear(&mut");
+        let installs =
+            src.contains("theme::apply") || (through_the_app && !src.contains("fn serial()"));
+        if installs && tests >= 2 && !src.contains("fn theme_turn()") {
             missing.push(p.file_name().unwrap().to_string_lossy().into_owned());
         }
     }

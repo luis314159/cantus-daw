@@ -124,6 +124,7 @@ instead; plug-in editors then open as ordinary windows that are not kept above i
 | What you see | What to do |
 |---|---|
 | No sound, the driver list has only ALSA | PipeWire or JACK is not running for your user. Try ALSA with the *default* device, or start your desktop's sound service. |
+| The main window stays as small as the opening picture and cannot be made larger | A fault of 0.1.0-beta.24 and earlier on some X11 desktops, corrected in 0.1.0-beta.26. In an older version, start Cantus with `--no-splash`. |
 | Clicks and dropouts | Raise the buffer (*Settings ▸ Audio ▸ Buffer size*); check the **Real-time priority** line (see above); close programs that use the CPU heavily. |
 | A plug-in's window stays empty or does not open | Cantus is running with `CANTUS_WAYLAND=1`, or the plug-in needs a library your system lacks: start Cantus from a terminal and read what the plug-in prints. |
 | The AppImage does not start (*FUSE*) | Very old AppImages needed `libfuse2`; Cantus's does not. If your system blocks AppImages, run `./Cantus-*.AppImage --appimage-extract` and start `squashfs-root/AppRun`. |

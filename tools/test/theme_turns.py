@@ -6,6 +6,9 @@ fx_limiter's dark-theme demo test cut another test's "GAIN REDUCTION").
 
     python tools/test/theme_turns.py crates/cantus-ui/tests   prints each file changed
 
+A look put on through the application does the same: `apply_appearance`, or popup_audit's
+`wear(&mut …)`. Those are given turns too, unless the file already has its own `serial()`.
+
 A file already holding `theme_turn` is left alone, so it can run again after new tests are
 written. Each turn first applies the default theme: a test found its label only while another
 test had left Slate applied (beta.16: inst_pulsus, inst_sampler, modulators). Tests that look for
@@ -33,11 +36,18 @@ fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
 '''
 
 
+def installs_a_look(s):
+    if 'theme::apply' in s:
+        return True
+    through_the_app = 'apply_appearance(' in s or 'wear(&mut' in s
+    return through_the_app and 'fn serial()' not in s
+
+
 def process(path):
     src = open(path, encoding='utf-8').read()
     crlf = '\r\n' in src
     s = src.replace('\r\n', '\n')
-    if 'theme::apply' not in s or 'fn theme_turn()' in s:
+    if not installs_a_look(s) or 'fn theme_turn()' in s:
         return 0
     lines = s.split('\n')
     out = []

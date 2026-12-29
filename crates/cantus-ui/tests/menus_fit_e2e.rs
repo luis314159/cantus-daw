@@ -174,6 +174,7 @@ fn the_clip_menu_fits(window: Vec2, size: Vec2, name: &str, look: (&str, bool)) 
 
 #[test]
 fn the_clip_menu_after_a_recording_fits_1080p_at_125_percent() {
+    let _theme_turn = theme_turn();
     for look in [("slate_lapis_calm", false), ("slate_lapis_paper", true)] {
         the_clip_menu_fits(
             Vec2::new(1920.0, 1020.0),
@@ -186,6 +187,7 @@ fn the_clip_menu_after_a_recording_fits_1080p_at_125_percent() {
 
 #[test]
 fn the_clip_menu_after_a_recording_fits_1440p_at_125_percent() {
+    let _theme_turn = theme_turn();
     for look in [("slate_lapis_calm", false), ("slate_lapis_paper", true)] {
         the_clip_menu_fits(
             Vec2::new(2560.0, 1366.25),
@@ -199,6 +201,7 @@ fn the_clip_menu_after_a_recording_fits_1440p_at_125_percent() {
 /// With File open, the pointer on Edit opens Edit (and closes File), then on Clip, Clip.
 #[test]
 fn hovering_another_word_of_the_bar_opens_its_menu() {
+    let _theme_turn = theme_turn();
     data();
     let mut r = Rig::new(cantus_ui::starter_project());
     r.screen = Some(Physical::maximised(Vec2::new(1920.0, 1080.0), 1.25));
@@ -239,4 +242,19 @@ fn hovering_another_word_of_the_bar_opens_its_menu() {
         !(0..6).any(|i| open(&r, i)),
         "no menu opens by hovering alone"
     );
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

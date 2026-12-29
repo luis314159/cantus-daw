@@ -127,6 +127,7 @@ que no se mantienen encima.)
 | Qué ves | Qué hacer |
 |---|---|
 | No hay sonido y la lista de controladores solo tiene ALSA | PipeWire o JACK no están en marcha para tu usuario. Prueba ALSA con el dispositivo *default*, o arranca el servicio de sonido de tu escritorio. |
+| La ventana principal se queda del tamaño de la imagen de inicio y no se puede agrandar | Un fallo de 0.1.0-beta.24 y anteriores en algunos escritorios X11, corregido en 0.1.0-beta.26. En una versión anterior, arranca Cantus con `--no-splash`. |
 | Chasquidos y cortes | Sube el búfer (*Ajustes ▸ Audio ▸ Tamaño del búfer*); mira la línea **Prioridad de tiempo real** (arriba); cierra programas que usen mucho el procesador. |
 | La ventana de un plug-in queda vacía o no se abre | Cantus funciona con `CANTUS_WAYLAND=1`, o el plug-in necesita una biblioteca que falta en tu sistema: arranca Cantus desde una terminal y lee lo que imprime el plug-in. |
 | La AppImage no arranca (*FUSE*) | Las AppImage muy antiguas necesitaban `libfuse2`; la de Cantus no. Si tu sistema bloquea las AppImage, ejecuta `./Cantus-*.AppImage --appimage-extract` y arranca `squashfs-root/AppRun`. |

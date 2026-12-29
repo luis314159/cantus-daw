@@ -393,6 +393,7 @@ fn audit(
 
 #[test]
 fn every_menu_opens_opaque_where_it_was_asked_its_submenus_beside_their_rows() {
+    let _theme_turn = theme_turn();
     let sounds = sound_folder();
     let mut r = Rig::new(cantus_ui::starter_project());
     r.app.add_sample_folder(sounds.path().to_path_buf());
@@ -429,6 +430,7 @@ fn every_menu_opens_opaque_where_it_was_asked_its_submenus_beside_their_rows() {
 /// its submenus beside their rows.
 #[test]
 fn every_menu_fits_a_1080p_screen_at_125_percent() {
+    let _theme_turn = theme_turn();
     let sounds = sound_folder();
     let mut r = Rig::new(cantus_ui::starter_project());
     r.screen = Some(Physical::maximised(egui::vec2(1920.0, 1080.0), 1.25));
@@ -454,4 +456,19 @@ fn every_menu_fits_a_1080p_screen_at_125_percent() {
         out.len(),
         out.iter().map(Finding::line).collect::<Vec<_>>().join("\n")
     );
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }
