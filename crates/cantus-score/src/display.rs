@@ -49,14 +49,15 @@ pub enum Item {
         gap: f32,
     },
     /// A beam: the parallelogram whose top edge runs from `(x0, y0)` to `(x1, y1)`, `h`
-    /// thick vertically.
+    /// thick vertically. `notes` are the ids of the stems it joins, in order: it belongs to
+    /// all of them, so it is drawn as selected when they all are.
     Beam {
         x0: f32,
         y0: f32,
         x1: f32,
         y1: f32,
         h: f32,
-        owner: Owner,
+        notes: Vec<u64>, // r51:conductor
     },
     /// A tie or slur: the cubic `p` is its middle line; it is `end` thick at its ends and
     /// `mid` at its middle, thickening away from the notes (`up` bows upward).
@@ -101,7 +102,6 @@ impl Item {
         match self {
             Item::Glyph { owner, .. }
             | Item::Line { owner, .. }
-            | Item::Beam { owner, .. }
             | Item::Curve { owner, .. }
             | Item::Fret { owner, .. } => *owner, // r45:tab-staff
             _ => None,
@@ -266,7 +266,7 @@ impl DisplayList {
                     x1,
                     y1,
                     h,
-                    owner,
+                    notes,
                 } => writeln!(
                     o,
                     "beam {} {} {} {} h{}{}",
@@ -275,7 +275,7 @@ impl DisplayList {
                     f(*x1),
                     f(*y1),
                     f(*h),
-                    own(owner)
+                    notes.iter().map(|n| format!(" #{n}")).collect::<String>()
                 ),
                 Item::Curve {
                     p,

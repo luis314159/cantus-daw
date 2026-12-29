@@ -72,7 +72,9 @@ fn auto_clef(steps: &[i32]) -> Clef {
     let mut best = (cost(Clef::Treble, 0.0), Clef::Treble);
     for (c, bias) in [
         (Clef::Bass, 0.0),
-        (Clef::Treble8va, 0.6),
+        // r51:conductor — flutes and violins are read on ledger lines up there; the octave
+        // clef is for what lies above them (a piccolo at its sounding pitch).
+        (Clef::Treble8va, 2.0),
         (Clef::Treble8vb, 0.6),
         (Clef::Bass8vb, 0.6),
     ] {

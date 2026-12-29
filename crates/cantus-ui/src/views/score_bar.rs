@@ -246,6 +246,7 @@ pub fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, scope: Scope, place: Plac
             t("score.entry_tip")
         });
         if r.is_some_and(|r| r.clicked()) {
+            app.score.place = place;
             toggle_entry(app, t_id, c_id);
         }
     }
@@ -333,5 +334,6 @@ pub fn toggle_entry(app: &mut CantusApp, track: TrackId, clip: cantus_core::Clip
         dur: Dur::new(2, 0),
         last,
     });
-    app.score.focused = true;
+    let place = app.score.place;
+    app.score.take_keys(place);
 }

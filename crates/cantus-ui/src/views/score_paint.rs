@@ -290,15 +290,18 @@ fn paint_ranges(
                 x1,
                 y1,
                 h,
-                owner,
+                notes,
             } => {
+                // r51:conductor — it belongs to every note it joins.
+                let all = !notes.is_empty() && notes.iter().all(|n| selected(*n));
+                let color = if all { ink.selected } else { ink.ink };
                 let pts = vec![
                     pl.at(*x0, *y0),
                     pl.at(*x1, *y1),
                     pl.at(*x1, y1 + h),
                     pl.at(*x0, y0 + h),
                 ];
-                shapes.push(Shape::convex_polygon(pts, color_of(*owner), Stroke::NONE));
+                shapes.push(Shape::convex_polygon(pts, color, Stroke::NONE));
             }
             Item::Curve {
                 p,

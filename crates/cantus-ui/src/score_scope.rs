@@ -63,6 +63,18 @@ pub fn tracks(app: &CantusApp, scope: Scope, kits: bool) -> Vec<TrackId> {
     }
 }
 
+/// Why a scope of several tracks has nothing to draw, as a string's key: they have no notes,
+/// or only kits have.
+pub fn nothing(app: &CantusApp, scope: Scope) -> Option<&'static str> {
+    if !tracks(app, scope, false).is_empty() {
+        None
+    } else if tracks(app, scope, true).is_empty() {
+        Some("score.empty.notes")
+    } else {
+        Some("score.empty.kits")
+    }
+}
+
 /// Each track's section by the instrument it plays, for a name that says none.
 pub fn sections(app: &CantusApp, tracks: &[TrackId]) -> Vec<Option<Section>> {
     let p = app.project();

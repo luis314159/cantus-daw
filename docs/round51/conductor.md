@@ -1,9 +1,9 @@
 # The conductor's score (public issue #4, BACKLOG §6p.1)
 
 Branch `r51/conductor`. First leg: the engraver's side, the pictures for the owner, and this
-plan. **Second leg (below): what does not depend on the look.** The bar, the menus and the
-margin wait for the owner's word on the pictures, so a user still has no way to reach the new
-scopes. The decisions are in ADR 0202.
+plan. **Second leg (below): what does not depend on the look**, compiled and tested. The bar,
+the menus and the margin wait for the owner's word on the pictures, so a user still has no way
+to reach the new scopes. The decisions are in ADR 0202.
 
 Pictures: `docs/round51/conductor/`. The music in them is engraved by the real engraver
 (`cargo run -p cantus-score --example conductor_png`); the toolbar, menus and colours around it
@@ -11,43 +11,67 @@ are painted over in Python (`compose.py` there) after the built toolbars of roun
 
 ## The second leg
 
-**Compiled and tested** (`cantus-score`, 94 tests, clippy clean):
+- `cantus-score`: `build::Builder` (an edit reads again only the parts it touched),
+  `Page::visible`, `SystemMap::ink`, `DisplayList::notes_in` (the notes in a box),
+  `source::Names` (each drawn note's place in the project; it also fixes a fault of today's
+  score, where a click on the right half of a split clip took the left half's hidden note), and
+  slurs in MusicXML, written and read.
+- `cantus-ui`: `score_scope.rs`, `score_select.rs`, `score_job.rs` and what the pane, the bar
+  and `app.rs` need for them. `tests/score_conductor.rs` holds it through
+  `CantusApp::assemble`.
+- `cantus-core/tests/undo_invariants.rs`: the fuzz draws a batch of `SetNotes` over several
+  clips.
 
-- `build::Builder`: an edit reads again only the parts it touched; always the score `build`
-  gives.
-- `Page::visible` and `SystemMap::ink`: what a painter must draw for a window.
-- `DisplayList::notes_in`: the notes in a box.
-- `source::Names`: each drawn note's place in the project. **It also fixes a fault of today's
-  score**: the halves of a split clip hold the same note ids, so a click on a note of the right
-  half selected the left half's hidden one.
-- Slurs in MusicXML, written and read (`musicxml_slurs.rs`), against the W3C suite's
-  `33c-Spanners-Slurs.musicxml`, kept in `tests/outside`. One older test said that Legato writes
-  no `<slur>`; it now says where the slur starts and stops.
+## The review of the second leg, finding by finding
 
-**Written, not yet compiled** (the release suite had the machine):
+An independent reading found eight faults and left two questions. All were true.
 
-- `cantus-ui`: `score_scope.rs`, `score_select.rs`, `score_job.rs`; changes to `score.rs`,
-  `views/score_view.rs`, `views/score_paint.rs`, `views/score_bar.rs` and `app.rs` (the arrow keys
-  and Shift+↑ ↓ for a selection over several clips, `audition_together`).
-- `cantus-ui/tests/score_conductor.rs`: ten tests through `CantusApp::assemble`, the frame budget
-  among them. Its two ratios (a still frame under a quarter of the engraving, an edited one under
-  half) are a reckoning from the costs below, not yet a measurement.
-- `cantus-core/tests/undo_invariants.rs`: the fuzz drew no batch of `SetNotes` over several
-  clips. Now it does, from draws it already made, as round 51's recolouring did.
+| | Fault | Test that fails without the fix |
+|---|---|---|
+| 1 | A score seen, left for one track and asked for again kept the track's picture | `a_score_seen_before_is_drawn_again` |
+| 2 | An empty score kept the keys after a press elsewhere; it said nothing | `an_empty_score_says_so_and_lets_the_keys_go` |
+| 3 | An edit reached notes of tracks the score no longer showed | `only_what_the_score_shows_is_edited` |
+| 4 | A click on a linked copy took its sibling's track and clip | `a_linked_note_is_taken_where_it_is_clicked` |
+| 5 | The keyboard's move to the area already focused left the score its keys | `the_arrows_are_the_scores_only_while_it_has_the_focus` |
+| 6 | A job that failed took the newer one waiting with it. **Only a development build can show it**: the released one ends on a panic | `a_failed_job_does_not_take_the_next_with_it` |
+| 7 | A piano's brace and its section's bracket were drawn on each other | `a_brace_inside_a_section_stands_within_its_bracket` |
+| 8 | Linked clips that share ids with an unlinked one lit up apart | `linked_clips_sharing_ids_with_another_stay_a_pair` |
+| – | One `<voice>` number on both staves of a part put the left hand under the right hand's slur | `a_voice_number_used_again_on_the_other_staff_is_another_line` |
+| – | Cut, duplicate and quantize over several staves did one clip's part in silence | `edits_take_every_staff_or_none` |
 
-`tests/score.rs` still holds its older budget with fixed milliseconds; it should become a ratio
-when it can be measured.
+Duplicate, quantize and delete now take every chosen note shown. Cut and copy hold one clip's
+notes, as the clipboard does, and say so when there are more.
 
-**For the interface's leg:**
+For the MusicXML question the outside files are MuseScore's `testVoiceMapper2` (Sibelius 7's
+numbering) and the W3C suite's `43i`. Neither holds a slur, so the tests add one `<slur>` to
+each in the form of the W3C's `33c`: the voices are from outside, the slur is not.
 
-- *The selection's box must not cut a mark.* In the night picture it crosses the violas' *mp*.
-  Draw the box under the ink, or let its edge pass outside the marks of the staves it covers.
-- The box itself: `notes_in` finds its notes, `score_take` selects them; the drag and its look are
-  not written.
-- The bar shows nothing for a scope of several tracks (its fields are one part's).
+## The engraving, looked at again at 32 pixels a space
+
+Corrected in `cantus-score`, for every score (the goldens changed with them): the tempo over
+the time signature; dynamics centred under their notes, clear of the bar line, level with their
+neighbours, midway between a keyboard's staves; *pizz.* and *arco* upright; slur tips in the
+white; a beam lit when all its notes are; long names on two lines and short ones from the first
+system when the page is narrow; the octave treble clef only above a flute's range.
+
+## The design, second pass
+
+`docs/round51/conductor/`: `partitura2-*.png` beside the first pass's pictures; `draw.sh` makes
+them all (`compose2.py` paints what is not engraved). What the interface's leg must build:
+
+- **The bar gives way in a set order**: the count at the right, the title, the word *Tamaño*,
+  the four choices (they go into the source's field and its menu), *Seguir* and *Exportar* (into
+  a `⋯` menu), the word *Parte*.
+- *Archivos* becomes **Exportar**. It also holds *Import MusicXML* today, which is that
+  command's only place in the program: it moves to the main File menu.
+- The chosen part is its name's cell in the margin; no band runs through the music.
+- The rubber band is drawn under the ink. `notes_in` finds its notes, `score_take` selects them.
+- Notes being moved: the old heads pale, the new ones lit, the distance in a tag in the white
+  under the staff.
+- Scrolled inside a tall system: a ruler with its bar numbers at the top.
+- The first engraving on its way: names, brackets and empty staves at once, and the count's
+  place says *Dibujando 19 partes…*.
 - Saving what the pane follows with the song or the workspace.
-- A word on screen while the first engraving of a big score is on its way: the pane is blank
-  until then.
 
 ## What already works
 

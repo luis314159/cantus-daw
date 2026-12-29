@@ -164,6 +164,16 @@ pub fn draw(
             continue;
         }
         let (mut y0, mut y1) = (a.y * m - GAP, z.y * m - GAP);
+        // A tip lying on a staff line reads as a thickened line: into the white beyond it.
+        let off = |y: f32| {
+            let line = (y * m).round();
+            if (0.0..=4.0).contains(&line) && (y * m - line).abs() < 0.24 {
+                line * m - 0.24
+            } else {
+                y
+            }
+        };
+        (y0, y1) = (off(y0), off(y1));
         // Never steeper than a third: the inner end comes out to meet the slope.
         let steep = 0.33 * (x1 - x0);
         y0 = y0.min(y1 + steep);

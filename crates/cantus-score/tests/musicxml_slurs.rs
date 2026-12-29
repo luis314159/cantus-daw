@@ -239,3 +239,48 @@ fn two_voices_slurred_at_once_keep_their_own_ends() {
         [(1, 77), (2, 62), (2, 79), (3, 81)]
     );
 }
+
+/// Sibelius numbers the voices from 1 on every staff of a part (`testVoiceMapper2.xml`, as
+/// MuseScore keeps it): the right hand's slur is not the left hand's. The file has no slur of
+/// its own, so its right hand's second voice (F4, G4) is given one in the W3C file's form.
+#[test]
+fn a_voice_number_used_again_on_the_other_staff_is_another_line() {
+    let xml = outside("testVoiceMapper2.xml").replace("\r\n", "\n");
+    let mut at = 0;
+    let mut slurred = xml.clone();
+    for (step, kind) in [("F", "start"), ("G", "stop")] {
+        let from = at + slurred[at..].find(&format!("<step>{step}</step>")).unwrap();
+        let end = from + slurred[from..].find("</note>").unwrap();
+        let mark = format!("<notations><slur number=\"1\" type=\"{kind}\"/></notations>");
+        slurred.insert_str(end, &mark);
+        at = end;
+    }
+    assert!(with(&notes(&xml), tech::LEGATO).is_empty());
+    let ns = notes(&slurred);
+    assert_eq!(ns.len(), 6);
+    // G4 on the third beat, and not the left hand's B2 there, its second voice's too.
+    assert_eq!(with(&ns, tech::LEGATO), [(2, 67)]);
+}
+
+/// A line that crosses to the other staff under its slur is still one line: the W3C suite's
+/// `43i` keeps voice 2 through both, and its own first and last notes are given the slur.
+#[test]
+fn a_line_that_changes_staff_stays_under_its_slur() {
+    let xml = outside("43i-MultiStaff-StaffChange-SingleVoice.musicxml").replace("\r\n", "\n");
+    let before = notes(&xml);
+    let (first, last) = (xml.find("</note>").unwrap(), xml.rfind("</note>").unwrap());
+    let mark = |kind: &str| format!("<notations><slur number=\"1\" type=\"{kind}\"/></notations>");
+    let slurred = [
+        &xml[..first],
+        &mark("start"),
+        &xml[first..last],
+        &mark("stop"),
+        &xml[last..],
+    ]
+    .concat();
+    let ns = notes(&slurred);
+    let legato = with(&ns, tech::LEGATO);
+    let first = before.iter().map(|n| n.start).min().unwrap();
+    let after = before.iter().filter(|n| n.start > first).count();
+    assert_eq!(legato.len(), after, "{legato:?} of {before:?}");
+}

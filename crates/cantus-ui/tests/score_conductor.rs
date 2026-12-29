@@ -11,10 +11,12 @@ use cantus_core::*;
 use cantus_engine::EngineHandle;
 use cantus_score::layout::Format;
 use cantus_score::{Glyph, Item};
-use cantus_ui::app::Files;
+use cantus_ui::app::{EditFocus, Files};
+use cantus_ui::keymap::Action;
 use cantus_ui::score::{self, Scope};
-use cantus_ui::score_scope::{pane_scope, tracks, Source};
+use cantus_ui::score_scope::{nothing, pane_scope, tracks, Source};
 use cantus_ui::score_select::NoteAt;
+use cantus_ui::views::workspace::Pane as Dock;
 use cantus_ui::{views, CantusApp};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect};
 use std::path::Path;
@@ -23,7 +25,8 @@ use std::time::{Duration, Instant};
 
 const Q: i64 = 960;
 const W: f32 = 1200.0;
-const H: f32 = 800.0;
+const H: f32 = 860.0;
+const ELSEWHERE: f32 = 60.0;
 
 fn data() -> &'static Path {
     static DIR: OnceLock<tempfile::TempDir> = OnceLock::new();
@@ -70,8 +73,9 @@ struct Pane {
     a: CantusApp,
     ctx: egui::Context,
     time: f64,
-    /// Where the last frame's staves were drawn.
+    /// Where the last frame's staves were drawn, and all its words.
     body: Rect,
+    words: Vec<String>,
 }
 
 impl Pane {
@@ -97,6 +101,7 @@ impl Pane {
             ctx: support::ctx(),
             time: 0.0,
             body: Rect::NOTHING,
+            words: Vec::new(),
         };
         p.settle();
         p
@@ -119,7 +124,14 @@ impl Pane {
             a.global_shortcuts(ui.ctx());
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
-                .show(ui, |ui| views::score_view::show(a, ui));
+                .show(ui, |ui| {
+                    // The pane, and under it a strip of window that is something else's.
+                    let mut r = ui.max_rect();
+                    r.max.y -= ELSEWHERE;
+                    let mut pane = ui.new_child(egui::UiBuilder::new().max_rect(r));
+                    pane.set_clip_rect(r);
+                    views::score_view::show(a, &mut pane);
+                });
         });
         out.textures_delta.clear();
         // The staves are the only thing drawn with the music font, clipped to their area.
@@ -127,6 +139,11 @@ impl Pane {
             egui::Shape::Text(t) => t.galley.text().chars().any(|c| c as u32 >= 0xE000),
             _ => false,
         };
+        let words = |s: &egui::epaint::ClippedShape| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        };
+        self.words = out.shapes.iter().filter_map(words).collect();
         if let Some(s) = out.shapes.iter().find(|s| music(&s.shape)) {
             self.body = s.clip_rect;
         }
@@ -137,7 +154,8 @@ impl Pane {
         let t0 = Instant::now();
         loop {
             self.frame(Modifiers::NONE, vec![]);
-            if self.a.score.pane_current && self.a.score.pane_cache.is_some() {
+            let blank = pane_scope(&self.a).is_none_or(|s| nothing(&self.a, s).is_some());
+            if self.a.score.pane_current && (blank || self.a.score.pane_cache.is_some()) {
                 return;
             }
             assert!(t0.elapsed() < Duration::from_secs(120), "never engraved");
@@ -162,7 +180,7 @@ impl Pane {
     /// Click the head of a note, where the picture has it.
     fn click(&mut self, at: NoteAt, modifiers: Modifiers) {
         let cache = self.a.score.pane_cache.as_ref().unwrap();
-        let id = cache.names.id(at.clip, None, at.note).expect("drawn");
+        let id = cache.names.id(at.clip, at.note).expect("drawn");
         let head = cache.engraved.pages[0]
             .list
             .of_note(id)
@@ -185,6 +203,10 @@ impl Pane {
             self.body.top() + pad + (head[1] + head[3]) / 2.0 * space - self.a.score.pane_scroll,
         );
         assert!(self.body.contains(p), "{p:?} is out of {:?}", self.body);
+        self.press(p, modifiers);
+    }
+
+    fn press(&mut self, p: Pos2, modifiers: Modifiers) {
         self.frame(modifiers, vec![Event::PointerMoved(p)]);
         for pressed in [true, false] {
             self.frame(
@@ -378,6 +400,64 @@ fn notes_of_several_staves_move_as_one() {
     assert!(p.a.project().tracks == now.tracks);
 }
 
+/// The arrows are the score's only while it was the last thing clicked and the keyboard has
+/// not gone elsewhere: with the arrangement or the mixer in focus they do what they did,
+/// however many notes the score still has selected.
+#[test]
+fn the_arrows_are_the_scores_only_while_it_has_the_focus() {
+    let mut p = Pane::open(quartet(), Source::Song);
+    let (vln, vc) = (note(&p.a, "Violins I", 1), note(&p.a, "Cellos", 2));
+    p.a.piano_roll.grid = Ticks(Q / 2);
+    p.a.arrangement.grid = Ticks(Q);
+    let at = |a: &CantusApp| {
+        let clip = a.project().track(vc.track).unwrap().clip(vc.clip).unwrap();
+        (get(a, vln).start.0, get(a, vc).start.0, clip.start.0)
+    };
+    let choose = |p: &mut Pane| {
+        p.settle();
+        p.click(vln, Modifiers::NONE);
+        p.click(vc, Modifiers::SHIFT);
+        assert_eq!(p.a.score_notes().len(), 2);
+    };
+    let strips: Vec<StripId> = p.a.project().strips.iter().map(|s| s.id).collect();
+    assert!(strips.len() > 2, "strips to step through");
+    // The score clicked last, whatever had the arrows before: they move its notes.
+    for focus in [EditFocus::Arrangement, EditFocus::Mixer] {
+        p.a.focus = focus;
+        choose(&mut p);
+        let strip = p.a.selected_strip;
+        p.key(egui::Key::ArrowRight, Modifiers::NONE);
+        assert_eq!(at(&p.a), (Q + Q / 2, 2 * Q + Q / 2, 0), "{focus:?}");
+        assert_eq!(p.a.selected_strip, strip, "{focus:?}");
+        p.a.undo();
+    }
+    let elsewhere = Pos2::new(W / 2.0, H - ELSEWHERE / 2.0);
+    for by_mouse in [true, false] {
+        let go = |p: &mut Pane, pane: Dock| {
+            if by_mouse {
+                p.press(elsewhere, Modifiers::NONE);
+            }
+            p.a.follow_area_focus(pane);
+        };
+        // The arrangement: its clip moves, the notes stay in it.
+        p.a.focus = EditFocus::Arrangement;
+        choose(&mut p);
+        go(&mut p, Dock::Arrangement);
+        p.a.selected_clips = vec![(vc.track, vc.clip)];
+        p.key(egui::Key::ArrowRight, Modifiers::NONE);
+        assert_eq!(at(&p.a), (Q, 2 * Q, Q), "by mouse: {by_mouse}");
+        p.a.undo();
+        // The mixer: the next strip.
+        p.a.focus = EditFocus::Arrangement;
+        choose(&mut p);
+        go(&mut p, Dock::Mixer);
+        p.a.select_strip(strips[0]);
+        p.key(egui::Key::ArrowRight, Modifiers::NONE);
+        assert_eq!(at(&p.a), (Q, 2 * Q, 0), "by mouse: {by_mouse}");
+        assert_ne!(p.a.selected_strip, Some(strips[0]), "by mouse: {by_mouse}");
+    }
+}
+
 #[test]
 fn a_note_that_cannot_follow_holds_the_others() {
     let mut p = Pane::open(quartet(), Source::Song);
@@ -487,6 +567,224 @@ fn linked_and_split_clips_keep_their_notes_apart() {
     };
     p.click(at, Modifiers::NONE);
     assert_eq!(p.a.score_notes(), [at]);
+}
+
+/// A score shown, then another, then the first again with no edit between: it is drawn again
+/// (the review's first finding: the pane kept the single track's picture).
+#[test]
+fn a_score_seen_before_is_drawn_again() {
+    let mut p = Pane::open(quartet(), Source::Song);
+    let ids = ["Violins I", "Violas", "Cellos"].map(|t| id_of(&p.a, t));
+    let wait = |p: &mut Pane, want: usize| {
+        for _ in 0..2000 {
+            p.frame(Modifiers::NONE, vec![]);
+            if p.names().len() == want {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("still {:?}", p.names());
+    };
+    for source in [Source::Track, Source::Song, Source::Track, Source::Song] {
+        p.a.score.source = source;
+        wait(&mut p, if source == Source::Song { 3 } else { 1 });
+    }
+    // The same with the tracks chosen in the arrangement: three, one, the same three.
+    p.a.score.source = Source::Selection;
+    for _ in 0..2 {
+        p.a.select_track(ids[0]);
+        p.a.selected_tracks = ids.to_vec();
+        wait(&mut p, 3);
+        p.a.selected_tracks.clear();
+        wait(&mut p, 1);
+    }
+}
+
+/// Tracks with nothing to write: a sentence says why, the last picture goes, and a press
+/// elsewhere still takes the keys (a clip then selected is what Delete deletes).
+#[test]
+fn an_empty_score_says_so_and_lets_the_keys_go() {
+    let mut p = Pane::open(quartet(), Source::Song);
+    let vln = note(&p.a, "Violins I", 0);
+    p.click(vln, Modifiers::NONE);
+    let choose = |p: &mut Pane, names: [&str; 2]| {
+        let ids = names.map(|t| id_of(&p.a, t));
+        p.a.score.source = Source::Selection;
+        p.a.select_track(ids[0]);
+        p.a.selected_tracks = ids.to_vec();
+        p.settle();
+    };
+    let more = p.a.bus.new_track("Also empty");
+    let index = p.a.project().tracks.len();
+    let track = Box::new(more);
+    assert!(p.a.exec(Command::InsertTrack { index, track }));
+    choose(&mut p, ["Empty", "Also empty"]);
+    let said = |p: &Pane, w: &str| p.words.iter().any(|x| x.contains(w));
+    assert!(said(&p, "no notes to write"), "{:?}", p.words);
+    assert!(p.a.score.pane_cache.is_none());
+    choose(&mut p, ["Drums", "Empty"]);
+    assert!(said(&p, "Drum kits"), "{:?}", p.words);
+    assert!(p.a.score.focused, "nothing else was clicked yet");
+    p.press(Pos2::new(W / 2.0, H - ELSEWHERE / 2.0), Modifiers::NONE);
+    assert!(!p.a.score.focused);
+    // Even had the arrangement not said it was clicked: nothing shown, nothing taken.
+    let violas = id_of(&p.a, "Violas");
+    let clip = p.a.project().track(violas).unwrap().clips[0].id;
+    p.a.focus = EditFocus::Arrangement;
+    p.a.selected_clips = vec![(violas, clip)];
+    p.key(egui::Key::Delete, Modifiers::NONE);
+    assert!(p.a.project().track(violas).unwrap().clips.is_empty());
+}
+
+/// The score never changes what it does not show, whatever is selected.
+#[test]
+fn only_what_the_score_shows_is_edited() {
+    let mut p = Pane::open(quartet(), Source::Song);
+    let (vln, vc) = (note(&p.a, "Violins I", 1), note(&p.a, "Cellos", 1));
+    p.click(vln, Modifiers::NONE);
+    p.click(vc, Modifiers::SHIFT);
+    // Another score with one of the two in it.
+    p.a.score.source = Source::Track;
+    p.settle();
+    assert_eq!(p.names(), ["Cellos"]);
+    assert_eq!(p.a.score_notes(), [vc]);
+    let violin = p.a.project().track(vln.track).unwrap().clone();
+    p.a.piano_roll.grid = Ticks(Q / 2);
+    for key in [
+        egui::Key::ArrowUp,
+        egui::Key::ArrowRight,
+        egui::Key::ArrowLeft,
+        egui::Key::ArrowDown,
+    ] {
+        let was = get(&p.a, vc);
+        p.key(key, Modifiers::NONE);
+        assert_ne!(get(&p.a, vc), was, "{key:?}");
+        assert_eq!(*p.a.project().track(vln.track).unwrap(), violin, "{key:?}");
+    }
+    p.key(egui::Key::Delete, Modifiers::NONE);
+    assert_eq!(*p.a.project().track(vln.track).unwrap(), violin, "Delete");
+    assert_eq!(
+        p.a.project().track(vc.track).unwrap().clips[0].notes.len(),
+        7
+    );
+    // Notes chosen in the piano roll of a track the score leaves out: Shift+click on the
+    // score does not bring them along.
+    let kick = note(&p.a, "Drums", 0);
+    p.a.score.source = Source::Song;
+    p.a.select_clip(kick.track, kick.clip);
+    p.a.selected_notes = vec![kick.note];
+    p.settle();
+    p.click(vln, Modifiers::SHIFT);
+    assert_eq!(p.a.score_notes(), [vln]);
+    let kit = p.a.project().track(kick.track).unwrap().clone();
+    p.key(egui::Key::ArrowUp, Modifiers::NONE);
+    p.key(egui::Key::Delete, Modifiers::NONE);
+    assert_eq!(*p.a.project().track(kick.track).unwrap(), kit);
+    // Nor a note its clip's window hides.
+    let (t, c) = (vln.track, vln.clip);
+    let (start, length) = (Ticks::ZERO, Ticks(4 * Q));
+    assert!(p.a.exec(Command::SetClipBounds {
+        track: t,
+        clip: c,
+        start,
+        length
+    }));
+    let hidden = note(&p.a, "Violins I", 6);
+    p.a.select_clip(t, c);
+    p.a.selected_notes = vec![hidden.note];
+    assert!(p.a.score_notes().is_empty());
+}
+
+/// A linked clip on two staves: a click takes the staff that was clicked, both show it
+/// selected, that one sounds, and a move either window can show is made, once.
+#[test]
+fn a_linked_note_is_taken_where_it_is_clicked() {
+    let mut song = quartet();
+    song.tracks[0].clips[0].link = Some(LinkId(song.alloc_id()));
+    let mut copy = song.tracks[0].clips[0].clone();
+    copy.id = ClipId(song.alloc_id());
+    copy.length = Ticks(4 * Q);
+    song.tracks[1].clips = vec![copy];
+    let mut p = Pane::open(song, Source::Song);
+    let (a, b) = (note(&p.a, "Violins I", 3), note(&p.a, "Violas", 3));
+    p.click(b, Modifiers::NONE);
+    assert_eq!(p.a.score_notes(), [b]);
+    assert_eq!(
+        (p.a.selected_track, p.a.selected_clip),
+        (Some(b.track), Some(b.clip))
+    );
+    let names = &p.a.score.pane_cache.as_ref().unwrap().names;
+    assert_eq!(p.a.score_drawn(names).len(), 2, "lit in both places");
+    // Past the violas' window, within the violins': one edit.
+    let before = p.a.project().clone();
+    p.a.piano_roll.grid = Ticks(Q);
+    p.key(egui::Key::ArrowRight, Modifiers::NONE);
+    assert_eq!(get(&p.a, a).start, Ticks(4 * Q));
+    assert_eq!(undo_steps(&mut p.a, &before), 1);
+    p.settle();
+    p.click(b, Modifiers::NONE);
+    p.key(egui::Key::ArrowUp, Modifiers::NONE);
+    assert_eq!(get(&p.a, a).pitch, get(&p.a, b).pitch);
+    assert_eq!(sounding(&p.a, b), [get(&p.a, b).pitch]);
+    assert!(sounding(&p.a, a).is_empty(), "the violins were not clicked");
+    // Shift+click on the other copy lets the note go: it is one note.
+    p.click(a, Modifiers::SHIFT);
+    assert!(p.a.score_notes().is_empty());
+}
+
+/// The commands that know one clip only act on every note selected on the score, or say why
+/// not; never on a part of them.
+#[test]
+fn edits_take_every_staff_or_none() {
+    let mut p = Pane::open(quartet(), Source::Song);
+    let (vln, vc) = (note(&p.a, "Violins I", 1), note(&p.a, "Cellos", 2));
+    let count = |a: &CantusApp, n: NoteAt| a.project().track(n.track).unwrap().clips[0].notes.len();
+    let start = p.a.project().clone();
+    // The arrangement had the focus, with a clip selected: the score is what was clicked.
+    p.a.focus = EditFocus::Arrangement;
+    p.click(vln, Modifiers::NONE);
+    p.click(vc, Modifiers::SHIFT);
+    // A menu is used: the keys go, the edits stay the score's.
+    p.press(Pos2::new(W / 2.0, H - ELSEWHERE / 2.0), Modifiers::NONE);
+    for refused in [Action::Cut, Action::Copy] {
+        p.a.set_status(String::new());
+        p.a.run_action(refused);
+        assert!(p.a.project().tracks == start.tracks, "{refused:?}");
+        let said = cantus_ui::i18n::t("score.status.one_clip");
+        assert_eq!(p.a.status.text, said, "{refused:?}");
+    }
+    // Two beats from the first note's start to the last one's end: the copies start there.
+    p.a.piano_roll.grid = Ticks(Q);
+    p.a.run_action(Action::Duplicate);
+    assert_eq!((count(&p.a, vln), count(&p.a, vc)), (9, 9));
+    let copies = p.a.score_notes();
+    assert_eq!(copies.len(), 2);
+    assert_eq!(
+        copies
+            .iter()
+            .map(|n| get(&p.a, *n).start.0)
+            .collect::<Vec<_>>(),
+        [3 * Q, 4 * Q]
+    );
+    p.a.undo();
+    assert!(p.a.project().tracks == start.tracks);
+    // Off the grid, and back on it together.
+    p.settle();
+    p.click(vln, Modifiers::NONE);
+    p.click(vc, Modifiers::SHIFT);
+    p.a.score_nudge(Ticks(100));
+    let off = p.a.project().clone();
+    p.a.run_action(Action::Quantize);
+    assert_eq!((get(&p.a, vln).start.0, get(&p.a, vc).start.0), (Q, 2 * Q));
+    assert_eq!(undo_steps(&mut p.a, &off), 1);
+    p.a.run_action(Action::Delete);
+    assert_eq!((count(&p.a, vln), count(&p.a, vc)), (7, 7));
+    p.a.undo();
+    // Of one clip, a cut is a cut.
+    p.settle();
+    p.click(vln, Modifiers::NONE);
+    p.a.run_action(Action::Cut);
+    assert_eq!((count(&p.a, vln), count(&p.a, vc)), (7, 8));
 }
 
 /// While an engraving is on its way the last one stays; what lands is the newest edit's, and

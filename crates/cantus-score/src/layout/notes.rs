@@ -251,7 +251,9 @@ pub fn draw_staff(
                     );
                 }
                 if let Some(d) = e.dynamic {
-                    dynamics.push((ex, d));
+                    // r51:conductor — centred on the head beside the stem.
+                    let w = sh.heads.first().map_or(1.18, |h| h.glyph.width());
+                    dynamics.push((ex + w / 2.0, d));
                 }
             }
         }
@@ -287,7 +289,9 @@ pub fn draw_staff(
     super::slurs::draw(slurs, staff, plan, &places, &techs, &mut items, &mut sky);
     marks::tuplets(staff, plan, &places, &mut items, &mut sky);
     marks::ottavas(staff, plan, &places, &mut items, &mut sky);
-    marks::dynamics(&dynamics, &mut items, &mut sky);
+    let first_dynamic = items.len();
+    marks::dynamics(&dynamics, plan, &mut items, &mut sky);
+    let dynamics = first_dynamic..items.len();
     // r45:roll-views; r45:tab-staff — with a tablature under it, the guitar's words (P.M.,
     // H, P, T, a bend's amount, vib.) are the tab's, written once.
     let guitar_words = !part.tab_staff.has_tab();
@@ -302,9 +306,15 @@ pub fn draw_staff(
         &mut sky,
     );
     if top {
-        marks::tempo(score, cols, plan, text, &mut items, &mut sky);
+        let end = |sig| preamble(staff.clef, part.key, sig, plan.x0, None);
+        let at = marks::tempo_x(score, plan, end);
+        marks::tempo(score, cols, plan, text, at, &mut items, &mut sky);
     }
-    StaffDrawn { items, sky }
+    StaffDrawn {
+        items,
+        sky,
+        dynamics,
+    }
 }
 
 fn glyph(g: Glyph, x: f32, y: f32, owner: Option<u64>) -> Item {

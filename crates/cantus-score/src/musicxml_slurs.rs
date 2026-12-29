@@ -8,11 +8,16 @@
 use crate::musicxml_in::InNote;
 use cantus_core::play_profile::{tech, Group, NoteTech, Tech};
 
+/// A voice as a file numbers it, and the staff it is on. The number alone does not say whose
+/// line a note is in: some programs count from 1 on every staff of a part (Sibelius 7:
+/// `tests/outside/testVoiceMapper2.xml`), others keep one number for a line that crosses.
+type Voice = (u32, u32);
+
 /// One end of a slur: when, and in which voice.
 #[derive(Copy, Clone, Debug, PartialEq)]
 struct End {
     at: i64,
-    voice: u32,
+    voice: Voice,
     /// The end is a grace note, which sounds before the note written at the same tick.
     grace: bool,
 }
@@ -26,15 +31,18 @@ pub(crate) struct Slurs {
     starts: Vec<(u8, End)>,
     stops: Vec<(u8, End)>,
     pairs: Vec<(End, End)>,
-    voices: Vec<u32>,
+    voices: Vec<Voice>,
 }
 
-fn voice_of(note: roxmltree::Node) -> u32 {
-    note.children()
-        .find(|c| c.has_tag_name("voice"))
-        .and_then(|c| c.text())
-        .and_then(|t| t.trim().parse().ok())
-        .unwrap_or(1)
+fn voice_of(note: roxmltree::Node) -> Voice {
+    let number = |name: &str| {
+        note.children()
+            .find(|c| c.has_tag_name(name))
+            .and_then(|c| c.text())
+            .and_then(|t| t.trim().parse().ok())
+            .unwrap_or(1)
+    };
+    (number("voice"), number("staff"))
 }
 
 impl Slurs {
@@ -93,9 +101,24 @@ impl Slurs {
     /// are in the order they were made.
     pub(crate) fn write_into(&self, notes: &mut [InNote]) {
         for (from, to) in &self.pairs {
+            // When the slur's own line sounds: a note of its voice on another staff is in it
+            // only where it does not (the line crossed over); with it, it is another line of
+            // the same number.
+            let line: Vec<(i64, i64)> = notes
+                .iter()
+                .zip(&self.voices)
+                .filter(|(n, v)| **v == from.voice && n.start >= from.at && n.start < to.at)
+                .map(|(n, _)| (n.start, n.start + n.len))
+                .collect();
             for (n, voice) in notes.iter_mut().zip(&self.voices) {
                 let last = n.start == to.at && *voice == to.voice && !to.grace;
-                let under = n.start < to.at && *voice == from.voice;
+                let crossed = || {
+                    voice.0 == from.voice.0
+                        && !line
+                            .iter()
+                            .any(|(a, b)| *a < n.start + n.len && n.start < *b)
+                };
+                let under = n.start < to.at && (*voice == from.voice || crossed());
                 if n.start <= from.at || !(last || under) {
                     continue;
                 }

@@ -162,7 +162,8 @@ fn glyph(g: Glyph, x: f32, y: f32, scale: f32) -> Item {
     }
 }
 
-/// The size of the technique words, in spaces (Gould: italic, smaller than the dynamics).
+/// The size of the technique words, in spaces. They say how to play, so they stand in
+/// roman; italic is for expression (Gould, *Behind Bars*, "Playing instructions").
 const WORDS: f32 = 1.6;
 
 /// Draw every event's techniques, after the notes, ties and beams (their skyline known).
@@ -349,14 +350,14 @@ fn words(
     sky: &mut Skyline,
 ) {
     let put = |s: &str, x: f32, out: &mut Vec<Item>, sky: &mut Skyline| -> f32 {
-        let w = text.width(s, WORDS, Face::Italic);
+        let w = text.width(s, WORDS, Face::Regular);
         let base = sky.top_in(x - 0.2, x + w + 0.2).min(-0.6) - 0.5;
         let it = Item::Text {
             text: s.to_string(),
             x,
             y: base,
             size: WORDS,
-            face: Face::Italic,
+            face: Face::Regular,
             anchor: crate::display::Anchor::Left,
         };
         sky.add([x, base - text.cap_height(WORDS), x + w, base]);

@@ -135,9 +135,17 @@ pub struct ScoreUi {
     pub order: Order,
     /// r51:conductor — the notes selected on the score, over any of its tracks and clips.
     pub selection: crate::score_select::Selection,
-    /// r51:conductor — the score has the keys this frame: it was clicked last and it is on
-    /// screen (a closed pane keeps `focused`).
+    /// r51:conductor — the score has the keys this frame: it was clicked last, it is on
+    /// screen (a closed pane keeps `focused`), and the keyboard has not gone to another area.
     pub has_keys: bool,
+    /// r51:conductor — of the staff under the piano roll and the pane, the one last clicked:
+    /// what it shows is what an edit may reach.
+    pub place: crate::views::score_view::Place,
+    /// r51:conductor — the score is what is being edited: clicked last of the areas and on
+    /// screen. Unlike the keys it stays while a menu is used, so Edit ▸ Delete takes what the
+    /// Delete key would.
+    pub edits: bool,
+    working: bool,
     /// r51:conductor — the pane shows the project as it is now; false while an engraving is
     /// on its way (`crate::score_job`).
     pub pane_current: bool,
@@ -167,9 +175,29 @@ impl Default for ScoreUi {
             order: Order::Song,
             selection: Default::default(),
             has_keys: false,
+            place: crate::views::score_view::Place::Pane,
+            edits: false,
+            working: false,
             pane_current: true,
             engraver: None,
         }
+    }
+}
+
+impl ScoreUi {
+    /// r51:conductor — the score in `place` was clicked: the keys and the edits are its own.
+    pub fn take_keys(&mut self, place: crate::views::score_view::Place) {
+        self.focused = true;
+        self.working = true;
+        self.place = place;
+    }
+
+    /// r51:conductor — another area was clicked, or the keyboard went to it.
+    pub fn let_go(&mut self) {
+        self.focused = false;
+        self.working = false;
+        self.edits = false;
+        self.has_keys = false;
     }
 }
 
@@ -800,7 +828,9 @@ pub fn keys(app: &mut CantusApp, ctx: &egui::Context) {
     use egui::{Key, Modifiers};
     poll_print(app);
     let pass = crate::windows::pass_nr(ctx);
-    app.score.has_keys = app.score.focused && app.score.drawn_pass + 1 >= pass;
+    let shown = app.score.drawn_pass + 1 >= pass;
+    app.score.has_keys = app.score.focused && shown;
+    app.score.edits = app.score.working && shown;
     if !app.score.has_keys {
         return;
     }

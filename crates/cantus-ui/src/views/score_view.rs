@@ -64,27 +64,7 @@ pub fn carve(
 /// The Score pane: the selected track's part, or what `ScoreUi::source` follows.
 pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let Some(scope) = crate::score_scope::pane_scope(app) else {
-        let s = Style::current();
-        let r = ui.available_rect_before_wrap();
-        crate::kit::with_brush(ui.painter(), |b| {
-            b.register(
-                r,
-                "empty",
-                &[crate::kit::Tok::Panel, crate::kit::Tok::TextDim],
-                &[],
-            );
-            b.rect(b.snap_rect(r), crate::kit::Fill::Solid(s.t.panel));
-            let tx = crate::kit::text::Text::key(
-                "score.none",
-                crate::kit::text::Role::Title,
-                s.t.text_dim,
-            )
-            .policy(crate::kit::text::Policy::Elide(
-                crate::kit::text::Elide::End,
-            ));
-            let _ = crate::kit::text::paint(b, r.shrink(16.0), &tx, s.tk());
-        });
-        return;
+        return say(ui, ui.available_rect_before_wrap(), "score.none");
     };
     super::score_bar::toolbar(app, ui, scope, Place::Pane);
     let rect = ui.available_rect_before_wrap();
@@ -108,6 +88,15 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
             width: ((rect.width() - 2.0 * pad) / space).max(30.0),
         },
     };
+    release(app, ui, rect);
+    if let Some(why) = crate::score_scope::nothing(app, scope) {
+        // Not the last picture either: it is of other tracks.
+        put_back(app, place, None);
+        if place == Place::Pane {
+            app.score.pane_current = true;
+        }
+        return say(ui, rect, why);
+    }
     let painter = ui.painter().with_clip_rect(rect);
     painter.rect_filled(rect, 0.0, s.t.well);
     let mut cache = match place {
@@ -245,18 +234,49 @@ fn body(app: &mut CantusApp, ui: &mut egui::Ui, rect: Rect, scope: Scope, place:
             *v = (*v * (1.0 + dz * 0.002)).clamp(score::SPACE_RANGE.0, score::SPACE_RANGE.1);
         }
         if let Some((note, tick)) = hit {
-            app.score.focused = true;
+            app.score.take_keys(place);
             click_at(app, note.map(Into::into), tick, shift);
         }
     }
-    // A press elsewhere takes the keys away from the score.
-    if ui.input(|i| i.pointer.primary_pressed())
-        && !ui.rect_contains_pointer(rect)
-        && !app.score.bar_hovered
-    {
-        app.score.focused = false;
-    }
     put_back(app, place, cache);
+}
+
+/// A press elsewhere takes the keys away from the score; one in another area of the workspace,
+/// the edits too (a menu is no area: Edit ▸ Delete is chosen there for the score's notes).
+fn release(app: &mut CantusApp, ui: &egui::Ui, rect: Rect) {
+    use super::workspace::Pane;
+    use super::workspace_fold::PaneAt;
+    if !ui.input(|i| i.pointer.primary_pressed())
+        || ui.rect_contains_pointer(rect)
+        || app.score.bar_hovered
+    {
+        return;
+    }
+    app.score.focused = false;
+    let at = ui.ctx().pointer_latest_pos();
+    let area = at.map(|p| app.workspace.pane_at(ui.ctx(), p));
+    if matches!(area, Some(PaneAt::Area(p)) if p != Pane::Score) {
+        app.score.let_go();
+    }
+}
+
+/// One plain sentence where there is no score to draw.
+fn say(ui: &egui::Ui, r: Rect, key: &'static str) {
+    let s = Style::current();
+    crate::kit::with_brush(ui.painter(), |b| {
+        b.register(
+            r,
+            "empty",
+            &[crate::kit::Tok::Panel, crate::kit::Tok::TextDim],
+            &[],
+        );
+        b.rect(b.snap_rect(r), crate::kit::Fill::Solid(s.t.panel));
+        let tx = crate::kit::text::Text::key(key, crate::kit::text::Role::Title, s.t.text_dim)
+            .policy(crate::kit::text::Policy::Elide(
+                crate::kit::text::Elide::End,
+            ));
+        let _ = crate::kit::text::paint(b, r.shrink(16.0), &tx, s.tk());
+    });
 }
 
 fn put_back(app: &mut CantusApp, place: Place, cache: Option<score::Cached>) {

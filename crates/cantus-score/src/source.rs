@@ -114,18 +114,23 @@ pub struct Place {
     pub track: TrackId,
     pub clip: ClipId,
     pub note: NoteId,
-    /// The clip's link group: its note is the same note in every member.
+    /// The clip's link group: an edit of its note reaches every member.
     pub link: Option<LinkId>,
 }
 
 /// r51:conductor — the names a score's notes are drawn under, and the note each one is.
 ///
-/// A note's id is not enough: the two halves of a split clip hold the same ids, and so does
-/// a linked copy made unique, on its own track or another. They are different notes, and a
-/// click on one must not select the other. So a note is drawn under its id unless another
-/// note took it first; then under a name of its clip's, the same after every edit.
+/// A note's id is not enough: the two halves of a split clip hold the same ids, and so do a
+/// linked copy and one made unique, on its own track or another. Each is drawn in a place of
+/// its own, with its own track's sound and its own window, and a click on one must not land
+/// on the other. So a note is drawn under its id unless another clip's took it first; then
+/// under a name of its clip's, the same after every edit. [`Names::drawn`] gives every place
+/// of a linked note.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Names(HashMap<u64, Place>);
+pub struct Names {
+    places: HashMap<u64, Place>,
+    linked: HashMap<LinkId, Vec<ClipId>>,
+}
 
 impl Names {
     fn own(clip: ClipId, note: NoteId) -> u64 {
@@ -134,28 +139,42 @@ impl Names {
 
     /// The note drawn as `id`.
     pub fn place(&self, id: u64) -> Option<Place> {
-        self.0.get(&id).copied()
+        self.places.get(&id).copied()
     }
 
-    /// What a note of `clip` (of the link group `link`) is drawn as, if it is.
-    pub fn id(&self, clip: ClipId, link: Option<LinkId>, note: NoteId) -> Option<u64> {
-        let same = |p: &Place| p.clip == clip || (link.is_some() && p.link == link);
+    /// What a note of `clip` is drawn as, if it is.
+    pub fn id(&self, clip: ClipId, note: NoteId) -> Option<u64> {
         [note.0, Names::own(clip, note)]
             .into_iter()
-            .find(|id| self.0.get(id).is_some_and(same))
+            .find(|id| self.places.get(id).is_some_and(|p| p.clip == clip))
     }
 
-    /// Name a note of `clip`, new or met before (a repeat, or a linked copy).
+    /// All a note of `clip` (of the link group `link`) is drawn as: there, and in every
+    /// linked clip of the picture.
+    pub fn drawn(
+        &self,
+        clip: ClipId,
+        link: Option<LinkId>,
+        note: NoteId,
+    ) -> impl Iterator<Item = u64> + '_ {
+        let members = link.and_then(|l| self.linked.get(&l));
+        let others = members.into_iter().flatten().copied();
+        std::iter::once(clip)
+            .chain(others.filter(move |c| *c != clip))
+            .filter_map(move |c| self.id(c, note))
+    }
+
+    /// Name a note of `clip`, new or met before (a repeat).
     fn name(&mut self, track: TrackId, clip: &Clip, note: NoteId) -> u64 {
-        if let Some(id) = self.id(clip.id, clip.link, note) {
+        if let Some(id) = self.id(clip.id, note) {
             return id;
         }
-        let id = if self.0.contains_key(&note.0) {
+        let id = if self.places.contains_key(&note.0) {
             Names::own(clip.id, note)
         } else {
             note.0
         };
-        self.0.insert(
+        self.places.insert(
             id,
             Place {
                 track,
@@ -175,6 +194,9 @@ impl Names {
             techs: Default::default(),
         };
         for c in clips {
+            if let Some(l) = c.link {
+                self.linked.entry(l).or_default().push(c.id);
+            }
             let techs = techs(std::iter::once(c));
             for mut n in clip_notes(c, false) {
                 let note = NoteId(n.id);
@@ -255,25 +277,53 @@ mod tests {
         );
         assert_eq!(names.place(ids[1]).unwrap().clip, a.clips[0].id);
         assert_eq!(names.place(ids[2]).unwrap().clip, a.clips[1].id);
-        // The linked copy is the same note; the one made unique is another.
+        // The linked copy and the one made unique each have a name, and lead to themselves.
         let n = a.clips[2].notes[0].id;
         assert_eq!(parts[0].notes[4].id, n.0);
-        assert_eq!(parts[1].notes[0].id, n.0);
-        let own = parts[1].notes[1].id;
-        assert_ne!(own, n.0);
-        assert_eq!(names.place(own).unwrap().clip, b.clips[1].id);
-        assert_eq!(names.place(own).unwrap().note, n);
-        // And back: from the note to what it is drawn as.
-        let id = |c: &Clip| names.id(c.id, c.link, n);
-        assert_eq!(id(&a.clips[2]), Some(n.0));
-        assert_eq!(id(&b.clips[0]), Some(n.0));
-        assert_eq!(id(&b.clips[1]), Some(own));
-        assert_eq!(
-            names.id(a.clips[0].id, None, NoteId(ids[2])),
-            None,
-            "hidden"
-        );
+        let (copy, own) = (parts[1].notes[0].id, parts[1].notes[1].id);
+        assert!(copy != n.0 && own != n.0 && copy != own);
+        for (id, t, c) in [(n.0, a, 2), (copy, b, 0), (own, b, 1)] {
+            let p = names.place(id).unwrap();
+            assert_eq!((p.track, p.clip, p.note), (t.id, t.clips[c].id, n));
+            assert_eq!(names.id(t.clips[c].id, n), Some(id));
+        }
+        // A linked note is drawn in all its places, from whichever it is asked; the unique
+        // one in its own.
+        let drawn = |c: &Clip| {
+            let mut v: Vec<u64> = names.drawn(c.id, c.link, n).collect();
+            v.sort_unstable();
+            v
+        };
+        assert_eq!(drawn(&a.clips[2]), [n.0, copy]);
+        assert_eq!(drawn(&b.clips[0]), [n.0, copy]);
+        assert_eq!(drawn(&b.clips[1]), [own]);
+        assert_eq!(names.id(a.clips[0].id, NoteId(ids[2])), None, "hidden");
         assert_eq!(names.place(u64::MAX), None);
+    }
+
+    /// Linked clips C and D whose notes keep the ids of an unlinked A (a copy linked after it
+    /// was made): each is one name, and C and D light up together, never A.
+    #[test]
+    fn linked_clips_sharing_ids_with_another_stay_a_pair() {
+        let mut p = song();
+        let n = p.tracks[0].clips[2].notes[0].id;
+        p.tracks[0].clips[2].link = None;
+        let link = Some(LinkId(p.alloc_id()));
+        for c in &mut p.tracks[1].clips {
+            c.link = link;
+        }
+        let mut names = Names::default();
+        for t in &p.tracks {
+            names.track_part(t);
+        }
+        let [c, d] = &p.tracks[1].clips[..] else {
+            panic!()
+        };
+        let pair: std::collections::HashSet<u64> = names.drawn(c.id, link, n).collect();
+        assert_eq!(pair.len(), 2);
+        assert_eq!(pair, names.drawn(d.id, link, n).collect());
+        let a = names.id(p.tracks[0].clips[2].id, n).unwrap();
+        assert!(!pair.contains(&a));
     }
 
     /// Where every id is one note's, the part is the one `track_part` gives.

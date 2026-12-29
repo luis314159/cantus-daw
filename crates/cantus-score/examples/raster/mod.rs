@@ -108,8 +108,17 @@ pub fn render_with(
                 }
             }
             Item::Beam {
-                x0, y0, x1, y1, h, ..
+                x0,
+                y0,
+                x1,
+                y1,
+                h,
+                notes,
             } => {
+                // Coloured when all it joins is.
+                let first = notes.first().copied();
+                let same = notes.iter().all(|n| ink(Some(*n)) == ink(first));
+                paint.set_color(ink(first.filter(|_| same)));
                 polys.push(vec![[*x0, *y0], [*x1, *y1], [*x1, y1 + h], [*x0, y0 + h]]);
             }
             Item::Curve {

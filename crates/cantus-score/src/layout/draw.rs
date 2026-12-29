@@ -34,6 +34,8 @@ pub struct SystemPlan {
 pub struct StaffDrawn {
     pub items: Vec<Item>,
     pub sky: Skyline,
+    /// r51:conductor — which of the items are its dynamics.
+    pub dynamics: std::ops::Range<usize>,
 }
 
 /// The clef glyph and the y of its origin.

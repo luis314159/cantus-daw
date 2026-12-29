@@ -275,12 +275,24 @@ pub fn ottavas(
     }
 }
 
-/// Dynamics under the staff, clear of the notes above them.
-pub fn dynamics(list: &[(f32, crate::model::Dynamic)], out: &mut Vec<Item>, sky: &mut Skyline) {
-    for &(x, d) in list {
+/// Dynamics under the staff, clear of the notes above them: each centred on its note
+/// (Gould, *Behind Bars*, "Dynamics"), never over the bar line before it, and those of a
+/// system near one level brought to it.
+pub fn dynamics(
+    list: &[(f32, crate::model::Dynamic)],
+    plan: &SystemPlan,
+    out: &mut Vec<Item>,
+    sky: &mut Skyline,
+) {
+    // r51:conductor — how far one comes down to stand level with the lowest.
+    const LEVEL: f32 = 1.3;
+    let from = out.len();
+    for &(centre, d) in list {
         let g = dynamic_glyph(d);
         let b = g.bounds();
-        let x = x - 0.2;
+        let bar = plan.bar_x.iter().rev().find(|x| **x < centre);
+        let wall = bar.map_or(f32::MIN, |x| x + 0.35);
+        let x = (centre - (b[0] + b[2]) / 2.0).max(wall - b[0]);
         let baseline = (sky.bottom_in(x + b[0] - 0.3, x + b[2] + 0.3) + 0.5 - b[1]).max(6.4);
         let it = Item::Glyph {
             glyph: g,
@@ -292,16 +304,44 @@ pub fn dynamics(list: &[(f32, crate::model::Dynamic)], out: &mut Vec<Item>, sky:
         sky.add(it.bounds());
         out.push(it);
     }
+    let base = |it: &Item| match it {
+        Item::Glyph { y, .. } => *y,
+        _ => f32::MIN,
+    };
+    let lowest = out[from..].iter().map(base).fold(f32::MIN, f32::max);
+    for it in &mut out[from..] {
+        if let Item::Glyph { y, .. } = it {
+            if lowest - *y <= LEVEL {
+                *y = lowest;
+            }
+        }
+        sky.add(it.bounds());
+    }
+}
+
+/// r51:conductor — where a tempo mark at a system's first bar starts: over the time
+/// signature when the system shows one (Gould, *Behind Bars*, "Tempo"), else none (its
+/// first note, as in any other bar). `end` is where the preamble ends with a signature or
+/// without.
+pub fn tempo_x(
+    score: &Score,
+    plan: &SystemPlan,
+    end: impl Fn(Option<cantus_core::time::TimeSignature>) -> f32,
+) -> Option<f32> {
+    let bar = &score.bars[plan.first_bar];
+    (plan.first || bar.show_sig).then(|| end(Some(bar.sig)) - super::draw::time_width(bar.sig))
 }
 
 /// Tempo marks over the top staff: *accel.* or *rit.* when a ramp starts, then ♩ = 120
-/// (a dotted quarter in compound metres), bold, at the bar's first note.
+/// (a dotted quarter in compound metres), bold, at the bar's time signature or, without
+/// one, its first note; `first` is the system's first bar's place (`tempo_x`).
 #[allow(clippy::needless_range_loop)] // `b` names the bar in the score and the plan both.
 pub fn tempo(
     score: &Score,
     cols: &[BarCols],
     plan: &SystemPlan,
     text: &TextMeasure,
+    first: Option<f32>,
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
@@ -312,8 +352,13 @@ pub fn tempo(
             continue;
         };
         let local = b - plan.first_bar;
-        let x = if b == plan.first_bar {
-            plan.x0 + 0.75
+        let sig = if b == plan.first_bar {
+            first
+        } else {
+            score.bars[b].show_sig.then(|| plan.bar_x[local] + 0.75)
+        };
+        let x = if let Some(x) = sig {
+            x
         } else {
             plan.col_x[local]
                 .first()

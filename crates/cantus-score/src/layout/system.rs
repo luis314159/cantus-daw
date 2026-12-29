@@ -12,6 +12,12 @@ use crate::model::Score;
 use crate::text::Face;
 
 const NAME_SIZE: f32 = 2.2;
+/// r51:conductor — a name's second line under its first; the widest a name may be (a longer
+/// one goes on two lines, and past that it is cut); and the most of a system's width the
+/// names may take before the first system shows the short ones.
+const NAME_LINE: f32 = 2.4;
+const NAME_MOST: f32 = 20.0;
+const NAME_SHARE: f32 = 0.13;
 const TITLE_SIZE: f32 = 4.2;
 const COMPOSER_SIZE: f32 = 2.2;
 const BAR_NUMBER_SIZE: f32 = 1.5;
@@ -307,11 +313,11 @@ fn draw_system(
     cols: &[BarCols],
     p: &SystemPlan,
     opts: &LayoutOptions,
-    names: bool,
+    names: &[Vec<String>], // r51:conductor — each part's, line by line
     number: bool,
     slurs: &[Vec<super::slurs::Slur>], // r51:conductor
 ) -> Drawn {
-    let drawn: Vec<StaffDrawn> = (0..staves.len())
+    let mut drawn: Vec<StaffDrawn> = (0..staves.len())
         .map(|si| notes::draw_staff(score, staves, si, cols, p, &opts.text, si == 0, &slurs[si]))
         .collect();
     // Stack the staves: within a part (a grand staff) closer, between parts wider.
@@ -340,6 +346,7 @@ fn draw_system(
             .max(least);
         tops.push(tops[si - 1] + d);
     }
+    centre_dynamics(staves, &tops, &heights, &mut drawn);
     let mut items: Vec<Item> = Vec::new();
     for (si, d) in drawn.iter().enumerate() {
         let dy = tops[si];
@@ -460,22 +467,36 @@ fn draw_system(
         let (Some((s0, _)), Some((_, s1))) = (span(g.first), span(g.last)) else {
             continue;
         };
-        name_x = name_x.min(group_bracket(p.x0, tops[s0], bottom_of(s1), g.sub, &mut items) - 1.0);
+        // A keyboard's brace (or a tablature's bracket) inside the section stays next to its
+        // staves: the section's bracket stands outside it (Gould, *Behind Bars*, "Brackets"),
+        // and so does the one of two parts in it.
+        let whole = score
+            .groups
+            .iter()
+            .find(|w| !w.sub && w.first <= g.first && w.last >= g.last)
+            .unwrap_or(g);
+        let inner = parts
+            .iter()
+            .filter(|p| p.1 > p.0 && (whole.first..=whole.last).contains(&staves[p.0].part))
+            .map(|&(a, b)| {
+                if staves[a..=b].iter().any(|r| r.tab) {
+                    BRACKET_GAP + defaults::BRACKET_THICKNESS
+                } else {
+                    BRACE_GAP + brace_w(bottom_of(b) - tops[a])
+                }
+            })
+            .fold(0.0, f32::max);
+        let x = p.x0 - inner;
+        name_x = name_x.min(group_bracket(x, tops[s0], bottom_of(s1), g.sub, &mut items) - 1.0);
     }
-    // r51:conductor — the short names on the systems after the first.
-    let short = !names && score.parts.iter().any(|p| !p.short.is_empty());
-    if names || short {
-        for &(s0, s1) in &parts {
-            let part = &score.parts[staves[s0].part];
-            let name = if names { &part.name } else { &part.short };
-            if name.is_empty() {
-                continue;
-            }
-            let cy = (tops[s0] + bottom_of(s1)) / 2.0;
+    for &(s0, s1) in &parts {
+        let lines = &names[staves[s0].part];
+        let cy = (tops[s0] + bottom_of(s1)) / 2.0 + opts.text.cap_height(NAME_SIZE) / 2.0;
+        for (i, line) in lines.iter().enumerate() {
             items.push(Item::Text {
-                text: name.clone(),
+                text: line.clone(),
                 x: name_x,
-                y: cy + opts.text.cap_height(NAME_SIZE) / 2.0,
+                y: cy + (i as f32 - (lines.len() - 1) as f32 / 2.0) * NAME_LINE,
                 size: NAME_SIZE,
                 face: Face::Regular,
                 anchor: Anchor::Right,
@@ -538,6 +559,79 @@ fn draw_system(
             items: (0, 0),   // set where the system is placed
             ink: (0.0, 0.0), // and so is this
         },
+    }
+}
+
+/// r51:conductor — a name in one line or, when it is wider than `most`, two: broken at the
+/// space that leaves them most even or, when no break fits, after the words the first line
+/// holds; what the second cannot hold ends in an ellipsis.
+fn name_lines(name: &str, most: f32, text: &crate::text::TextMeasure) -> Vec<String> {
+    let fits = |s: &str| text.width(s, NAME_SIZE, Face::Regular) <= most;
+    let name = name.trim();
+    if name.is_empty() {
+        return Vec::new();
+    }
+    if fits(name) {
+        return vec![name.to_string()];
+    }
+    let cut = |l: &str| {
+        if fits(l) {
+            return l.to_string();
+        }
+        let ends = l.char_indices().map(|(i, _)| i).rev();
+        ends.map(|i| format!("{}…", l[..i].trim_end()))
+            .find(|s| fits(s))
+            .unwrap_or_default()
+    };
+    let halves: Vec<(&str, &str)> = name
+        .match_indices(' ')
+        .map(|(i, _)| (name[..i].trim_end(), name[i..].trim_start()))
+        .filter(|(a, _)| fits(a))
+        .collect();
+    let even = |(a, b): &&(&str, &str)| a.chars().count().abs_diff(b.chars().count());
+    let both = halves.iter().filter(|(_, b)| fits(b)).min_by_key(even);
+    match both.or(halves.last()) {
+        Some((a, b)) => vec![a.to_string(), cut(b)],
+        None => vec![cut(name)],
+    }
+}
+
+/// r51:conductor — a keyboard's dynamics belong to both hands, so they stand halfway
+/// between its staves (Gould, *Behind Bars*, "Keyboard"), on one level where the notes of
+/// both leave room.
+fn centre_dynamics(staves: &[StaffRef], tops: &[f32], heights: &[f32], drawn: &mut [StaffDrawn]) {
+    for si in 0..staves.len().saturating_sub(1) {
+        let (a, b) = (&staves[si], &staves[si + 1]);
+        if a.part != b.part || a.tab || b.tab {
+            continue;
+        }
+        let gap = tops[si + 1] - tops[si];
+        let middle = (heights[si] + gap) / 2.0;
+        let (upper, lower) = drawn.split_at_mut(si + 1);
+        let (d, below) = (&mut upper[si], &lower[0].sky);
+        let marks = &mut d.items[d.dynamics.clone()];
+        // Each may go from where it stands down to the lower staff's ink.
+        let room: Vec<(f32, f32)> = marks
+            .iter()
+            .filter_map(|it| match it {
+                Item::Glyph { y, .. } => {
+                    let r = it.bounds();
+                    let floor = below.top_in(r[0] - 0.3, r[2] + 0.3) + gap - 0.4;
+                    Some((*y, (floor - (r[3] - y)).max(*y)))
+                }
+                _ => None,
+            })
+            .collect();
+        let lo = room.iter().map(|r| r.0).fold(f32::MIN, f32::max);
+        let hi = room.iter().map(|r| r.1).fold(f32::MAX, f32::min);
+        // The letters' own middle is half their x-height over the baseline.
+        let level = middle + 0.55;
+        let level = if lo <= hi { level.clamp(lo, hi) } else { level };
+        for (it, (top, floor)) in marks.iter_mut().zip(room) {
+            if let Item::Glyph { y, .. } = it {
+                *y = level.clamp(top, floor);
+            }
+        }
     }
 }
 
@@ -657,21 +751,41 @@ pub fn engrave(score: &Score, opts: &LayoutOptions) -> Engraved {
     let w = widths(score, &staves, &cols);
     // r45:tab-staff — a part on two staves of any kind (a grand staff, a staff and its tab).
     let grand = (1..staves.len()).any(|i| staves[i].part == staves[i - 1].part);
-    let name_w = score
-        .parts
-        .iter()
-        .map(|p| opts.text.width(&p.name, NAME_SIZE, Face::Regular))
-        .fold(0.0, f32::max);
     let brace = if grand { 1.6 } else { 0.0 };
     // r51:conductor — the room the sections' brackets take, and the short names'.
     let brace = score.groups.iter().fold(brace, |b: f32, g| {
-        b.max(BRACKET_GAP + defaults::BRACKET_THICKNESS + if g.sub { SUB_GAP + 0.2 } else { 0.0 })
+        let two =
+            |s: &[StaffRef]| s[0].part == s[1].part && (g.first..=g.last).contains(&s[0].part);
+        let inner = if staves.windows(2).any(two) { 1.6 } else { 0.0 };
+        b.max(
+            inner
+                + BRACKET_GAP
+                + defaults::BRACKET_THICKNESS
+                + if g.sub { SUB_GAP + 0.2 } else { 0.0 },
+        )
     });
-    let short_w = score
-        .parts
-        .iter()
-        .map(|p| opts.text.width(&p.short, NAME_SIZE, Face::Regular))
-        .fold(0.0, f32::max);
+    let (page_w, page_h, margin) = match opts.format {
+        Format::Pages(paper) => paper.spaces(),
+        Format::Wrap { width } => (width, f32::MAX, 1.0),
+        Format::Continuous => (f32::MAX, f32::MAX, 1.0),
+    };
+    let content_w = page_w - 2.0 * margin;
+    let most = NAME_MOST.min(content_w * 0.25).max(6.0);
+    let widest = |names: &[Vec<String>]| {
+        let w = |l: &String| opts.text.width(l, NAME_SIZE, Face::Regular);
+        names.iter().flatten().map(w).fold(0.0, f32::max)
+    };
+    let write = |of: fn(&crate::model::Part) -> &str| -> Vec<Vec<String>> {
+        let lines = |p| name_lines(of(p), most, &opts.text);
+        score.parts.iter().map(lines).collect()
+    };
+    let mut full = write(|p| &p.name);
+    let short = write(|p| &p.short);
+    let short_w = widest(&short);
+    if short_w > 0.0 && widest(&full) > content_w * NAME_SHARE {
+        full = short.clone();
+    }
+    let name_w = widest(&full);
     let later = if short_w > 0.0 {
         short_w + 1.5 + brace
     } else {
@@ -682,12 +796,6 @@ pub fn engrave(score: &Score, opts: &LayoutOptions) -> Engraved {
     } else {
         brace + 0.5
     };
-    let (page_w, page_h, margin) = match opts.format {
-        Format::Pages(paper) => paper.spaces(),
-        Format::Wrap { width } => (width, f32::MAX, 1.0),
-        Format::Continuous => (f32::MAX, f32::MAX, 1.0),
-    };
-    let content_w = page_w - 2.0 * margin;
     let systems: Vec<(usize, usize)> = match opts.format {
         Format::Continuous => vec![(0, score.bars.len())],
         _ => breaks(score, &w, content_w, indent, later),
@@ -720,7 +828,14 @@ pub fn engrave(score: &Score, opts: &LayoutOptions) -> Engraved {
         };
         let p = plan(score, &cols, &w, a, b, x0, width, first, &staves);
         drawn.push(draw_system(
-            score, &staves, &cols, &p, opts, first, !first, &slurs,
+            score,
+            &staves,
+            &cols,
+            &p,
+            opts,
+            if first { &full } else { &short },
+            !first,
+            &slurs,
         ));
     }
     // Stack the systems, onto pages when there are pages.

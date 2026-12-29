@@ -7,10 +7,11 @@
 mod raster;
 
 use cantus_score::build::{build, Builder, Song};
-use cantus_score::conductor::{arrange, Order};
+use cantus_score::conductor::{arrange, Order, Section};
 use cantus_score::display::{Anchor, Item};
 use cantus_score::layout::slurs::{self, Slur};
 use cantus_score::layout::{engrave, Engraved, Format, LayoutOptions, Paper};
+use cantus_score::model::Clef;
 use cantus_score::text::TextMeasure;
 use cantus_score::{samples, Glyph, Score};
 
@@ -382,4 +383,212 @@ fn a_box_takes_heads_across_the_staves() {
         .list
         .notes_in((-90.0, -90.0), (-80.0, -80.0))
         .is_empty());
+}
+
+/// A keyboard inside a bracketed section (two staves of one part among the strings): its
+/// brace stands next to its staves, the section's bracket outside it, the names outside both.
+#[test]
+fn a_brace_inside_a_section_stands_within_its_bracket() {
+    let mut s = score(&samples::ensemble());
+    s.parts.truncate(6);
+    arrange(&mut s, &[Some(Section::Strings); 6], Order::Song);
+    s.groups[0].last = 5;
+    let e = engraved(&s, WRAP);
+    let page = &e.pages[0];
+    for sys in &page.systems {
+        let inside = |i: &&Item| {
+            let b = i.bounds();
+            b[3] > sys.top - 1.0 && b[1] < sys.bottom + 1.0
+        };
+        let items = page.list.items.iter().filter(inside);
+        let brace = items.clone().find(|i| matches!(i, Item::Brace { .. }));
+        let brace = brace.expect("a brace").bounds();
+        assert!(brace[2] < sys.x0, "clear of the staves");
+        let thick = |i: &&Item| matches!(i, Item::Line { x0, x1, w, .. } if x0 == x1 && *w > 0.4 && *x0 < sys.x0);
+        let bracket = items.clone().find(thick).expect("a bracket").bounds();
+        assert!(bracket[2] < brace[0], "{bracket:?} against {brace:?}");
+        for i in items {
+            if let Item::Text {
+                x,
+                anchor: Anchor::Right,
+                ..
+            } = i
+            {
+                assert!(*x < bracket[0], "a name over the bracket");
+            }
+        }
+    }
+}
+
+fn of_glyph(page: &cantus_score::layout::Page, is: impl Fn(Glyph) -> bool) -> Vec<[f32; 4]> {
+    page.list
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Glyph { glyph, .. } if is(*glyph)))
+        .map(|i| i.bounds())
+        .collect()
+}
+
+fn is_dynamic(g: Glyph) -> bool {
+    g.name().starts_with("dynamic")
+}
+
+/// Gould, *Behind Bars*: a dynamic is centred on its note, clear of the bar line; those of a
+/// staff read along one line; a keyboard's stand between its staves.
+#[test]
+fn dynamics_stand_where_a_player_looks_for_them() {
+    for format in [WRAP, Format::Wrap { width: 201.0 }] {
+        let e = engraved(&conductor(), format);
+        let page = &e.pages[0];
+        let marks = of_glyph(page, is_dynamic);
+        let heads = of_glyph(page, |g| g.name().starts_with("notehead"));
+        let bars: Vec<[f32; 4]> = page
+            .list
+            .items
+            .iter()
+            .filter(|i| matches!(i, Item::Line { x0, x1, y0, y1, owner: None, w, .. } if x0 == x1 && *w < 0.2 && y1 - y0 > 3.9))
+            .map(|i| i.bounds())
+            .collect();
+        for sys in &page.systems {
+            for (si, top) in sys.staff_tops.iter().enumerate() {
+                let next = sys
+                    .staff_tops
+                    .get(si + 1)
+                    .copied()
+                    .unwrap_or(sys.bottom + 8.0);
+                let here = |b: &&[f32; 4]| b[1] > top + 4.0 && b[3] < next;
+                let row: Vec<&[f32; 4]> = marks.iter().filter(here).collect();
+                if row.is_empty() {
+                    continue;
+                }
+                // `f` hangs lower than `p`: by the middle of the letters.
+                let mid = |b: &[f32; 4]| (b[1] + b[3]) / 2.0;
+                let (lo, hi) = row.iter().fold((f32::MAX, f32::MIN), |(a, z), b| {
+                    (a.min(mid(b)), z.max(mid(b)))
+                });
+                assert!(hi - lo < 1.0, "staff {si}: {lo} to {hi}");
+                for b in &row {
+                    let cx = (b[0] + b[2]) / 2.0;
+                    let near = heads
+                        .iter()
+                        .filter(|h| h[1] > top - 6.0 && h[3] < next + 6.0)
+                        .map(|h| ((h[0] + h[2]) / 2.0 - cx).abs())
+                        .fold(f32::MAX, f32::min);
+                    assert!(near < 0.75, "staff {si}: {near} off its note");
+                    for l in &bars {
+                        let apart = l[2] < b[0] - 0.15 || l[0] > b[2] + 0.15;
+                        assert!(apart || l[3] < b[1] || l[1] > b[3], "{b:?} on {l:?}");
+                    }
+                }
+                if si == 5 {
+                    let middle = (top + 4.0 + next) / 2.0;
+                    for b in &row {
+                        assert!(
+                            (mid(b) - middle).abs() < 1.6,
+                            "{b:?} is not between the hands"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The tempo stands over the time signature, and over whatever the first note carries.
+#[test]
+fn the_tempo_is_over_the_time_signature() {
+    let e = engraved(&conductor(), WRAP);
+    let page = &e.pages[0];
+    let note = of_glyph(page, |g| g == Glyph::MetNoteQuarterUp)[0];
+    let sig = of_glyph(page, |g| g == Glyph::time_digit(4))[0];
+    assert!((note[0] - sig[0]).abs() < 0.3, "{note:?} over {sig:?}");
+    let bow = of_glyph(page, |g| g.name().starts_with("strings"))[0];
+    assert!(note[3] < bow[1], "{note:?} on the bow {bow:?}");
+}
+
+/// A slur's tip lying along a staff line reads as a thick line, not as a slur.
+#[test]
+fn slurs_end_in_the_white() {
+    let e = engraved(&conductor(), Format::Wrap { width: 201.0 });
+    let page = &e.pages[0];
+    let lines: Vec<f32> = page
+        .systems
+        .iter()
+        .flat_map(|s| &s.staff_tops)
+        .flat_map(|t| (0..5).map(move |k| t + k as f32))
+        .collect();
+    let mut tips = 0;
+    for i in &page.list.items {
+        if let Item::Curve { p, owner: None, .. } = i {
+            for y in [p[0][1], p[3][1]] {
+                tips += 1;
+                let off = lines.iter().map(|l| (l - y).abs()).fold(f32::MAX, f32::min);
+                assert!(off > 0.2, "a tip at {y} is {off} from a line");
+            }
+        }
+    }
+    assert!(tips > 30);
+}
+
+/// The names never take the staves' room: a narrow page starts with the short ones, a long
+/// name goes on two lines, and one no page could hold is cut with an ellipsis.
+#[test]
+fn names_leave_the_staves_their_room() {
+    let measure = TextMeasure::new(Some(raster::faces()));
+    let names = |s: &Score, width: f32| -> Vec<(String, f32)> {
+        let e = engraved(s, Format::Wrap { width });
+        let page = &e.pages[0];
+        let first = page.systems[0].bottom;
+        page.list
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Text {
+                    text,
+                    x,
+                    y,
+                    size,
+                    face,
+                    anchor: Anchor::Right,
+                } if *y < first => {
+                    let left = x - measure.width(text, *size, *face);
+                    assert!(left > 0.0, "{text} starts at {left}");
+                    Some((text.clone(), page.systems[0].x0))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let mut s = conductor();
+    let wide = names(&s, 201.0);
+    assert_eq!(wide[0].0, "Violines I");
+    let narrow = names(&s, 92.0);
+    assert_eq!(narrow[0].0, "Vln. I");
+    assert!(narrow[0].1 < 14.0, "the staves start at {}", narrow[0].1);
+    s.parts[0].name = "Violines primeros con sordina en divisi".into();
+    s.parts[1].name = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerk".into();
+    let long: Vec<String> = names(&s, 201.0).into_iter().map(|n| n.0).collect();
+    let lines = ["Violines primeros", "con sordina en divisi"];
+    assert_eq!(long[..2], lines);
+    assert!(
+        long[2].ends_with('…') && long[2].chars().count() > 10,
+        "{}",
+        long[2]
+    );
+}
+
+/// A flute in its everyday octave is read in the plain treble clef, ledger lines and all; a
+/// piccolo written where it sounds gets the octave clef.
+#[test]
+fn a_flute_reads_the_plain_treble_clef() {
+    let clef = |lo: u8, hi: u8| {
+        let mut p = samples::ensemble();
+        p.parts.truncate(1);
+        for (i, n) in p.parts[0].notes.iter_mut().enumerate() {
+            n.pitch = if i % 2 == 0 { lo } else { hi };
+        }
+        score(&p).parts[0].staves[0].clef
+    };
+    assert_eq!(clef(81, 86), Clef::Treble);
+    assert_eq!(clef(90, 95), Clef::Treble8va);
 }

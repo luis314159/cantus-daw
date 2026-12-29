@@ -13,6 +13,7 @@ use cantus_score::build::{Builder, PartSource, Song};
 use cantus_score::conductor::{arrange, Section};
 use cantus_score::layout::{engrave, Format, LayoutOptions};
 use cantus_score::source::Names;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 /// Everything an engraving is made from, copied out of the project.
@@ -87,11 +88,36 @@ impl Job {
     }
 }
 
-/// The thread that engraves, and what it was last asked for.
+/// The thread that engraves, and what it was last asked for and has not answered.
 pub struct Engraver {
     jobs: Sender<Job>,
-    done: Receiver<Cached>,
+    /// An engraving, or the key of the one that failed.
+    done: Receiver<Result<Cached, CacheKey>>,
     asked: Option<CacheKey>,
+}
+
+/// Do the newest of the jobs in `inbox` until there are no more senders: what was asked
+/// before it is of an older edit. `run` answers each; one that panics is answered by its
+/// `name`, and those that came after it are still done (a build that aborts on a panic, as
+/// the released one, never comes back here).
+fn serve<J, T, N>(
+    inbox: Receiver<J>,
+    outbox: Sender<Result<T, N>>,
+    name: impl Fn(&J) -> N,
+    mut run: impl FnMut(J) -> T,
+    woken: impl Fn(),
+) {
+    while let Ok(mut job) = inbox.recv() {
+        while let Ok(newer) = inbox.try_recv() {
+            job = newer;
+        }
+        let n = name(&job);
+        let made = catch_unwind(AssertUnwindSafe(|| run(job)));
+        if outbox.send(made.map_err(|_| n)).is_err() {
+            return;
+        }
+        woken();
+    }
 }
 
 impl Engraver {
@@ -104,16 +130,20 @@ impl Engraver {
             .name("cantus-score".into())
             .spawn(move || {
                 let mut with = Builder::default();
-                while let Ok(mut job) = inbox.recv() {
-                    // Only the newest: what was asked before it is of an older edit.
-                    while let Ok(newer) = inbox.try_recv() {
-                        job = newer;
-                    }
-                    if outbox.send(job.run(&mut with)).is_err() {
-                        return;
-                    }
-                    ctx.request_repaint();
-                }
+                // Out of `with` while it runs: a job that fails leaves nothing half read.
+                let run = |job: Job| {
+                    let mut parts = std::mem::take(&mut with);
+                    let made = job.run(&mut parts);
+                    with = parts;
+                    made
+                };
+                serve(
+                    inbox,
+                    outbox,
+                    |j| j.key.clone(),
+                    run,
+                    || ctx.request_repaint(),
+                );
             })
             .ok()?;
         Some(Engraver {
@@ -144,12 +174,27 @@ pub fn bring(
         score::engraved(app, cache, scope, format);
         return true;
     }
-    if let Some(w) = app.score.engraver.as_ref() {
-        while let Ok(c) = w.done.try_recv() {
-            if c.key.same_view(&key) {
-                *cache = Some(c);
+    let mut failed = false;
+    if let Some(w) = app.score.engraver.as_mut() {
+        while let Ok(made) = w.done.try_recv() {
+            match made {
+                Ok(c) => {
+                    // Answered, kept or not: the same score may be asked for again after
+                    // another took its place.
+                    if w.asked.as_ref() == Some(&c.key) {
+                        w.asked = None;
+                    }
+                    if c.key.same_view(&key) {
+                        *cache = Some(c);
+                    }
+                }
+                // Left as asked, so it is not tried again until something changes.
+                Err(k) => failed |= k == key,
             }
         }
+    }
+    if failed {
+        app.set_error(crate::i18n::t("score.engrave_failed"));
     }
     if cache.as_ref().is_some_and(|c| c.key == key) {
         return true;
@@ -159,8 +204,7 @@ pub fn bring(
         return false;
     }
     let mut job = Job::new(app, key.clone(), format);
-    // A thread that died (an engraving that panicked) is replaced for the next edit; the one
-    // that killed it is not asked again, since `asked` holds it.
+    // A thread that is gone is replaced.
     for _ in 0..2 {
         if app.score.engraver.is_none() {
             app.score.engraver = Engraver::start(ctx);
@@ -182,4 +226,35 @@ pub fn bring(
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A job that panics is answered, and the newer one already waiting is still done.
+    #[test]
+    fn a_failed_job_does_not_take_the_next_with_it() {
+        let (jobs, inbox) = channel::<u32>();
+        let (outbox, done) = channel();
+        let more = jobs.clone();
+        jobs.send(1).unwrap();
+        drop(jobs);
+        let mut more = Some(more);
+        serve(
+            inbox,
+            outbox,
+            |j| *j,
+            move |j| {
+                // While the first runs, a newer edit asks; then no one is left to.
+                if let Some(m) = more.take() {
+                    m.send(2).unwrap();
+                    panic!("the first job fails");
+                }
+                j * 10
+            },
+            || {},
+        );
+        assert_eq!(done.iter().collect::<Vec<_>>(), [Err(1), Ok(20)]);
+    }
 }
