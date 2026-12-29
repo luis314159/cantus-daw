@@ -530,27 +530,81 @@ fn a_linked_piece_stays_in_its_take_through_two_edits() {
 }
 
 /// Review 5 (finding 12): a top-bar drag over a take sliced into 2 000 windows (one
-/// track, one origin) — sixty merged frames, every window re-anchored each frame — stays
-/// within a frame's budget a frame, best of three.
+/// track, one origin) — sixty merged frames, every window re-anchored each frame — costs
+/// what its windows cost, never their square, and no more late in the drag than early.
+///
+/// r51:timing (RELEASING L3): it was 3 ms a frame, a time only a quiet machine keeps (3.47
+/// beside other work). Each frame is timed alone, three drags taking turns with their
+/// references, and each cost is the least of its frames (a frame fits between two of the
+/// scheduler's interruptions):
+/// - against the same drag over 250 windows, an eighth: eight times the cost is what the
+///   windows ask for. The lookup a window that finding 12 found (5.46 ms a frame against 0.81
+///   mended, over 2 000) makes it about thirty;
+/// - its last frames against its first ones: a step that grew with the drag shows here;
+/// - against a copy of the song, every window of it: a frame slower all over shows here.
 #[test]
 fn a_drag_over_two_thousand_windows_keeps_to_its_budget() {
-    let w: Vec<W> = (0..2000)
-        .map(|i| (64 * B + i * 240, 240, 64 * B + i * 240, 0, false))
-        .collect();
-    let mut best = f64::MAX;
-    for _ in 0..3 {
-        let (mut bus, _, _) = song(vec![], &w);
+    const FRAMES: usize = 60;
+    let sliced = |n: i64| -> Vec<W> {
+        (0..n)
+            .map(|i| (64 * B + i * 240, 240, 64 * B + i * 240, 0, false))
+            .collect()
+    };
+    let (many, few) = (sliced(2000), sliced(250));
+    // One drag: the least of its early frames (the first makes the step, the rest merge into
+    // it) and of its last ones, in seconds.
+    let drag = |w: &[W]| -> (f64, f64) {
+        let (mut bus, _, _) = song(vec![], w);
         let key = MergeKey::of(&"tempo");
-        let t0 = std::time::Instant::now();
-        for i in 1..=60 {
-            let bpm = 120.0 + 0.37 * f64::from(i);
+        let mut frames = Vec::with_capacity(FRAMES);
+        for i in 1..=FRAMES {
+            let bpm = 120.0 + 0.37 * i as f64;
+            let t0 = std::time::Instant::now();
             bus.execute_merging(Command::SetTempo { bpm }, Origin::User, key)
                 .unwrap();
+            frames.push(t0.elapsed().as_secs_f64());
         }
-        best = best.min(t0.elapsed().as_secs_f64() / 60.0);
+        let least = |f: &[f64]| f.iter().copied().fold(f64::MAX, f64::min);
+        (least(&frames[1..16]), least(&frames[FRAMES - 15..]))
+    };
+    let (whole, _, _) = song(vec![], &many);
+    let (mut early, mut late, mut small, mut copy) = (f64::MAX, f64::MAX, f64::MAX, f64::MAX);
+    for _ in 0..3 {
+        let (a, b) = drag(&many);
+        early = early.min(a);
+        late = late.min(b);
+        // As many tries for the references as for the drag's own frames.
+        for _ in 0..15 {
+            let t0 = std::time::Instant::now();
+            let song = std::hint::black_box(whole.project().clone());
+            copy = copy.min(t0.elapsed().as_secs_f64());
+            drop(song);
+        }
+        small = small.min(drag(&few).1);
     }
-    println!("a drag frame over 2 000 windows: {:.2} ms", best * 1e3);
-    assert!(best < 0.003, "{:.2} ms a frame", best * 1e3);
+    println!(
+        "a drag frame over 2 000 windows: {:.3} ms late in the drag, {:.3} early; over 250: \
+         {:.3}; a copy of the song: {:.3}",
+        late * 1e3,
+        early * 1e3,
+        small * 1e3,
+        copy * 1e3
+    );
+    assert!(
+        late < 16.0 * small,
+        "eight times the windows cost {:.1} times as much",
+        late / small
+    );
+    assert!(
+        late < 3.0 * early,
+        "a frame late in the drag costs {:.1} early ones",
+        late / early
+    );
+    assert!(
+        late < 16.0 * copy,
+        "a frame costs {:.1} copies of the song",
+        late / copy
+    );
 }
 
 /// Review 6 (findings 0, 4, 10): a linked piece's rounding is half a tick where its offset
