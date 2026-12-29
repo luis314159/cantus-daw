@@ -1,6 +1,6 @@
 # Capas: las notas de una pista en varios instrumentos
 
-*Cantus 0.1.0-beta.25 · [Read in English](../en/layers.md) · volver al [manual](README.md)*
+*Cantus 0.1.0-beta.26 · [Read in English](../en/layers.md) · volver al [manual](README.md)*
 
 Una pista puede tocar **las notas de otra pista** con su propio instrumento. Escribe o toca una
 parte una vez y óyela a la vez en un piano, unas cuerdas y un pad; cambia una nota y cambia en

@@ -27,13 +27,25 @@ pub struct Shipped {
 }
 
 /// Newest last, as in COMMUNITY.md.
-pub const SHIPPED: &[Shipped] = &[Shipped {
-    who: "kurotansan",
-    what: "community.notes_between_tracks",
-    version: "0.1.0-beta.25",
-}];
+pub const SHIPPED: &[Shipped] = &[
+    Shipped {
+        who: "kurotansan",
+        what: "community.notes_between_tracks",
+        version: "0.1.0-beta.26",
+    },
+    Shipped {
+        who: "vgezer",
+        what: "community.menus_fit",
+        version: "0.1.0-beta.26",
+    },
+    Shipped {
+        who: "Axel-Erfurt",
+        what: "community.window_resized",
+        version: "0.1.0-beta.26",
+    },
+];
 
-/// A version as a line has room for it: "beta.25".
+/// A version as a line has room for it: "beta.26".
 fn short(version: &str) -> &str {
     version.split_once('-').map_or(version, |(_, pre)| pre)
 }

@@ -24,7 +24,9 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 
 | Who | What they asked for | Where | In |
 |---|---|---|---|
-| [@kurotansan](https://github.com/kurotansan) | The notes of one track play another's instrument | a question on GitHub | 0.1.0-beta.25 |
+| [@kurotansan](https://github.com/kurotansan) | The notes of one track play another's instrument | a question on GitHub | 0.1.0-beta.26 |
+| [@vgezer](https://github.com/vgezer) | Menus that fit the screen, and the next menu under the pointer | [#6](https://github.com/luis314159/cantus-daw/issues/6) | 0.1.0-beta.26 |
+| [@Axel-Erfurt](https://github.com/Axel-Erfurt) | A window that can be resized on Linux | [#7](https://github.com/luis314159/cantus-daw/discussions/7) | 0.1.0-beta.26 |
 
 ## On the way
 

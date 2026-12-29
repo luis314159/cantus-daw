@@ -1691,6 +1691,27 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
 
+### Ronda 51 — Halitus, las carátulas y los temas <!-- r51:integration -->
+
+- [ ] **Halitus, tocado.** Pon un Halitus en una pista y toca una frase con tu teclado: notas largas,
+  ligadas y picadas. ¿Qué lo delata? **Por qué**: tus pruebas fueron de notas sueltas; las frases
+  completas no se han comparado con un saxofón real.
+- [ ] **Una canción tuya con las carátulas nuevas.** Ábrela con varios plug-ins a la vista y sonando.
+  ¿Se mueven con soltura? ¿Hay alguna que te estorbe para trabajar? **Por qué**: las pruebas cuentan
+  redibujos y memoria, no los milisegundos en tu tarjeta de vídeo.
+- [ ] **Los cinco temas nuevos.** Trabaja un rato con cada uno. Las pruebas miden el contraste;
+  tú dirás si cansan. La luz suave de los temas se apaga en los ajustes de apariencia.
+- [ ] **El mezclador en automático.** Cambia el tamaño de la ventana y añade pistas: los canales deben
+  ensancharse o estrecharse solos, sin que se pierda nada que uses.
+- [ ] **El tempo por dígitos.** Pon el ratón sobre un dígito del tempo y cámbialo; Alt + doble clic
+  vuelve a 120.
+- [ ] **En un Linux de verdad** (o alguien de la comunidad): la ventana se agranda, se maximiza y
+  vuelve a su tamaño. **Por qué**: nos lo avisó una persona en GitHub y aquí solo tenemos WSL.
+- [ ] **Sin prisa, y no para esta versión: un trombón medido con la vara afuera.** Si algún día un taller
+  o una universidad puede medir la impedancia de entrada de un trombón tenor moderno en 5.ª, 6.ª y
+  7.ª posición, sirve para el modelo. **Por qué**: no encontramos ninguna publicada
+  (`docs/winds/w2-brass.md`).
+
 ### Ronda 50 — una interfaz que se detiene (ADR 0192) <!-- r50:desk -->
 
 Todo lo de aquí se probó con dispositivos inventados dentro del motor de verdad; lo que hace un
