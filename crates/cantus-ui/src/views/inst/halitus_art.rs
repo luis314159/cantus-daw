@@ -817,7 +817,7 @@ pub fn tile(ctx: &Context, inst: usize, high: f32) -> Option<(TextureId, f32)> {
             .unwrap_or_default();
         // The heights of a window being resized: the oldest go.
         if t.len() >= 12 {
-            t.remove(0);
+            drop(t.remove(0));
         }
         t.push(((inst, high), handle));
         d.insert_temp(key, Arc::new(t));

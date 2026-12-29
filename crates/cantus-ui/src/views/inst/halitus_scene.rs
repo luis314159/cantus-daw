@@ -13,7 +13,7 @@
 //! The breath is computed from the note and the bore, a cone's standing wave that ends at the
 //! first open hole; it is not the engine's own state.
 
-use super::super::fingers::{Fingering, BELL, CUPS, LADDER};
+use super::super::fingers::{Fingering, BELL, LADDER};
 use super::super::{art, places};
 use super::parts::Cx;
 use crate::kit::color::{mix, with_alpha};
@@ -500,7 +500,7 @@ pub(super) fn paint(
     c: &Cx<'_>,
     d: Rect,
     inst: usize,
-    mut what: Shows<'_>,
+    what: Shows<'_>,
 ) -> (Stage, bool) {
     let (p, k, ppp) = (c.p, c.m.k, ui.ctx().pixels_per_point());
     let st = Stage::new(d, k, ppp, inst, what.fine);

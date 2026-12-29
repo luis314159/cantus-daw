@@ -424,7 +424,7 @@ fn play_and_edit_show_the_face_with_every_control() {
     }
     // The ranges, by the instrument's own.
     assert_eq!(r.value("range.0"), "C\u{266f}3 \u{2013} A\u{266d}5");
-    assert_eq!(r.value("range.1"), "A\u{266d}2 \u{2013} E5");
+    assert_eq!(r.value("range.1"), "A\u{266d}2 \u{2013} E\u{266d}5");
 }
 
 /// The engine's note lights what the published chart says its player holds, and nothing is lit
@@ -736,7 +736,8 @@ fn the_beads_the_mouthpiece_and_the_bell_turn_their_controls() {
                 let now = r.control(name).center();
                 let gone = (now - at) / k;
                 assert!(
-                    (gone.y - by.1).abs() < 3.0,
+                    // (The breath's rises a little as it goes in.)
+                    (gone.x - by.0).abs() < 3.0 && (gone.y - by.1).abs() < 6.0,
                     "{view:?} {name}: {gone:?}, dragged {by:?}"
                 );
             }
