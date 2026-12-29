@@ -246,20 +246,35 @@ fn two_voices_slurred_at_once_keep_their_own_ends() {
 #[test]
 fn a_voice_number_used_again_on_the_other_staff_is_another_line() {
     let xml = outside("testVoiceMapper2.xml").replace("\r\n", "\n");
-    let mut at = 0;
-    let mut slurred = xml.clone();
-    for (step, kind) in [("F", "start"), ("G", "stop")] {
-        let from = at + slurred[at..].find(&format!("<step>{step}</step>")).unwrap();
-        let end = from + slurred[from..].find("</note>").unwrap();
-        let mark = format!("<notations><slur number=\"1\" type=\"{kind}\"/></notations>");
-        slurred.insert_str(end, &mark);
-        at = end;
-    }
+    // From the `from`th note of the file to the `to`th, right hand and left counted as written.
+    let slurred = |xml: &str, from: usize, to: usize| {
+        let mut out = String::new();
+        for (i, note) in xml.split_inclusive("</note>").enumerate() {
+            let kind = match i {
+                _ if i == from => "start",
+                _ if i == to => "stop",
+                _ => {
+                    out.push_str(note);
+                    continue;
+                }
+            };
+            let mark = format!("<notations><slur number=\"1\" type=\"{kind}\"/></notations>");
+            out.push_str(&note.replace("</note>", &format!("{mark}</note>")));
+        }
+        out
+    };
     assert!(with(&notes(&xml), tech::LEGATO).is_empty());
-    let ns = notes(&slurred);
+    let ns = notes(&slurred(&xml, 1, 2));
     assert_eq!(ns.len(), 6);
     // G4 on the third beat, and not the left hand's B2 there, its second voice's too.
     assert_eq!(with(&ns, tech::LEGATO), [(2, 67)]);
+    // The same bar twice, the slur from its first F4 to the second G4: of the notes between,
+    // the right hand's two and none of the left's.
+    let bar = xml.find("<measure").unwrap()..xml.find("</measure>").unwrap() + 10;
+    let twice = xml.replacen("</measure>", &format!("</measure>{}", &xml[bar]), 1);
+    let ns = notes(&slurred(&twice, 1, 8));
+    assert_eq!(ns.len(), 12);
+    assert_eq!(with(&ns, tech::LEGATO), [(2, 67), (4, 65), (6, 67)]);
 }
 
 /// A line that crosses to the other staff under its slur is still one line: the W3C suite's

@@ -7,7 +7,7 @@
 //! ```
 //!
 //! `--orchestra` draws nineteen parts instead of six, `--long` gives two of them long names,
-//! `--moved=<semitones>` moves the selected notes.
+//! `--braced` puts the piano inside the strings' bracket, `--moved=<semitones>` moves the selected notes.
 //!
 //! The picture is `samples::ensemble` played twice, wrapped to `<width>` spaces on a transparent ground,
 //! with `<out>.map.txt` beside it: each system's edges, staves and ticks, and the heads.
@@ -73,6 +73,9 @@ fn main() {
     let parts: Vec<PartSource> = p.parts.iter().map(|s| again(s, 2, 10_000)).collect();
     let mut score = build(&song, &parts, None);
     arrange(&mut score, &[], Order::Song);
+    if has("--braced") {
+        score.groups[0].last = score.parts.len() - 1;
+    }
     let width: f32 = args[1].parse().expect("the width");
     let k: f32 = args[2].parse().expect("the scale");
     let format = if width > 0.0 {
