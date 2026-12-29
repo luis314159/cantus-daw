@@ -80,6 +80,7 @@ fn names() -> Vec<String> {
 
 #[test]
 fn the_preset_list_is_opaque_in_every_look_and_reaches_its_last_preset() {
+    let _theme_turn = theme_turn();
     let (project, track) = with_unda();
     let mut r = Rig::new(project);
     r.screen = Some(Physical::maximised(Vec2::new(2880.0, 1800.0), 2.0));
@@ -203,6 +204,7 @@ fn the_preset_list_is_opaque_in_every_look_and_reaches_its_last_preset() {
 
 #[test]
 fn in_a_short_window_the_preset_list_scrolls_to_its_last_preset() {
+    let _theme_turn = theme_turn();
     let (project, track) = with_unda();
     let mut r = Rig::new(project);
     r.screen = Some(Physical {
@@ -245,4 +247,19 @@ fn in_a_short_window_the_preset_list_scrolls_to_its_last_preset() {
         screen.contains_rect(list),
         "scrolled, {list:?} runs off {screen:?}"
     );
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }
