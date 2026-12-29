@@ -318,7 +318,8 @@ impl Rig {
 
     /// A board point, in screen points.
     fn k(&self) -> f32 {
-        self.hits().picture.width() / 440.0
+        // (By the keyboard, which both views have.)
+        self.control("keys").width() / 1016.0
     }
 
     /// The editor's window at `scale`.
@@ -535,6 +536,7 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
     let _turn = turn();
     let mut r = Rig::new();
     r.screen = egui::vec2(2300.0, 1600.0);
+    r.idle(2);
     r.scale(2.0);
     for (inst, keys) in [(0, [50u8, 55, 60, 63, 70]), (1, [45, 50, 55, 58, 65])] {
         r.set("inst", inst as f32);
@@ -915,6 +917,7 @@ fn the_board_keeps_its_shape_at_every_scale() {
     let mut r = Rig::new();
     let mut seen: Vec<(f32, f32)> = Vec::new();
     r.screen = egui::vec2(2300.0, 1600.0);
+    r.idle(2);
     for scale in [0.75, 1.0, 2.0] {
         r.scale(scale);
         assert!(r.hits().ready);

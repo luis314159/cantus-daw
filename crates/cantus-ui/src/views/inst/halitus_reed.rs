@@ -184,6 +184,7 @@ fn beak(b: &mut Brush, c: &Cx<'_>, cut: &Cut) {
     b.between(&top, &foot, p.ebonite);
     b.polyline(&top, k, p.ebonite_edge);
     b.polyline(&foot, k, p.ebonite_edge);
+    b.segment(top[0], foot[0], k, p.ebonite_edge, true);
 }
 
 /// The reed with its tip open by `q`: cane, lit along its upper face.

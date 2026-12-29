@@ -184,10 +184,11 @@ fn turn(ui: &mut egui::Ui, c: &Cx<'_>, face: &mut Face, (x, y): (f32, f32), page
     }
 }
 
-/// From a macro's column: its knob's middle at 26, its name after it, 7 clear at its end.
+/// From a macro's column: its knob's middle at 26, its name after it, clear of the next one's
+/// ring (which starts 5 into its own column).
 const KNOB: f32 = 26.0;
 const NAME: f32 = KNOB + parts::MACRO_NAME;
-const AFTER: f32 = 7.0;
+const AFTER: f32 = 2.5;
 
 /// The macros' columns along `room`: even ones, as the board, while every name fits, else
 /// shared out by what each needs.
@@ -432,6 +433,7 @@ mod tests {
         }
         assert_eq!(columns(&[34.0, 30.0, 20.0, 34.0], 388.0), vec![97.0; 4]);
         let wide = columns(&[80.0, 30.0, 20.0, 34.0], 388.0);
-        assert!(wide[0] >= 138.0 && wide.iter().sum::<f32>() <= 388.1);
+        assert!(wide[0] > 125.0 && wide.iter().all(|w| *w > 80.0), "{wide:?}");
+        assert!(wide.iter().sum::<f32>() <= 388.1);
     }
 }
