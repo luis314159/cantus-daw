@@ -538,9 +538,9 @@ fn a_linked_piece_stays_in_its_take_through_two_edits() {
 /// references, and each cost is the least of its frames (a frame fits between two of the
 /// scheduler's interruptions):
 /// - against the same drag over 250 windows, a sixteenth: 16 times the cost is what the
-///   windows ask for, up to 26 as they outgrow the processor's caches. The lookup a window that
-///   finding 12 found (5.46 ms a frame against 0.81 mended, over 2 000) makes it some 80: with
-///   it brought back, 2 000 windows cost 20 to 24 times 250, against 9 to 13 without;
+///   windows ask for, and 20 to 30 is measured as they outgrow the processor's caches. The
+///   lookup a window that finding 12 found (5.46 ms a frame against 0.81 mended, over 2 000)
+///   makes it 67 to 74 when it is brought back;
 /// - its last frames against its first ones: a step that grew with the drag shows here;
 /// - against a copy of the song, every window of it: a frame slower all over shows here.
 #[test]

@@ -41,6 +41,15 @@ const OUT_CONTOUR: &str = "StatefulPartitionedCall:0";
 /// A WAV file mixed to mono (`librosa.load(mono=True)`: the channels' mean in `float32`),
 /// and its rate.
 pub fn read_mono(path: &Path) -> Result<(Vec<f32>, u32), JobError> {
+    Ok(read_mono_until(path, &mut |_| false)?.expect("never cancelled"))
+}
+
+/// [`read_mono`], telling `cancelled` before each block how much is read (0 to 1): `None`
+/// once it says so. A long file on a slow disk or a share takes its time and is not hung.
+pub fn read_mono_until(
+    path: &Path,
+    cancelled: &mut dyn FnMut(f32) -> bool,
+) -> Result<Option<(Vec<f32>, u32)>, JobError> {
     // A block at a time, so a long file costs its mono samples and no more.
     let mut input = crate::audio::Input::open(path)?;
     let n = input.frames as usize;
@@ -49,6 +58,9 @@ pub fn read_mono(path: &Path) -> Result<(Vec<f32>, u32), JobError> {
     let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
     let mut at = 0usize;
     while at < n {
+        if cancelled(at as f32 / n as f32) {
+            return Ok(None);
+        }
         let k = BLOCK.min(n - at);
         input.read(at as u64, &mut l[..k], &mut r[..k])?;
         if input.channels == 1 {
@@ -58,14 +70,19 @@ pub fn read_mono(path: &Path) -> Result<(Vec<f32>, u32), JobError> {
         }
         at += k;
     }
-    Ok((mono, input.sample_rate))
+    Ok(Some((mono, input.sample_rate)))
 }
 
 pub fn job(args: serde_json::Value, ctx: &mut Ctx) -> Result<serde_json::Value, Stop> {
     let a: TranscribeArgs = jobs::args(args)?;
     let t0 = Instant::now();
     ctx.report.progress(0.0, "read");
-    let (x, rate) = read_mono(&a.input)?;
+    let report = &mut ctx.report;
+    let (x, rate) = read_mono_until(&a.input, &mut |done| {
+        report.progress(0.02 * done, "read");
+        report.cancelled()
+    })?
+    .ok_or(Stop::Cancelled)?;
     let duration = x.len() as f64 / rate.max(1) as f64;
     ctx.report.check()?;
     let mut out = Transcription {
@@ -104,8 +121,8 @@ pub fn job(args: serde_json::Value, ctx: &mut Ctx) -> Result<serde_json::Value, 
                     })?;
                     let net = t.elapsed().as_secs_f64();
                     report.progress(0.9, "drums");
-                    // Each factorisation step says it is alive: an hour's detector runs
-                    // longer than the client waits for a silent helper.
+                    // The detector says it is alive all along (`d::ALIVE_FRAMES`): an hour's
+                    // runs longer than the client waits for a silent helper.
                     let report = std::cell::RefCell::new(report);
                     let alive = || {
                         report.borrow_mut().progress(0.9, "drums");
@@ -348,7 +365,7 @@ pub fn drums(x: &[f32], rate: u32, sensitivity: f32) -> Vec<DrumHit> {
     drums_until(x, rate, sensitivity, &|| false).unwrap_or_default()
 }
 
-/// [`drums`] that stops when `cancelled` says so (asked each factorisation iteration).
+/// [`drums`] that stops when `cancelled` says so (asked all along, `onset::drums::ALIVE_FRAMES`).
 pub fn drums_until(
     x: &[f32],
     rate: u32,

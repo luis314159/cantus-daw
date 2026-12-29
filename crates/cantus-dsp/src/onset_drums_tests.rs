@@ -259,3 +259,67 @@ fn the_frame_grid_follows_the_rate() {
         assert_eq!((kicks, snares), (3, 3), "{rate}: {found:?}");
     }
 }
+
+/// Round 51: every pass over a take says it is alive at least every [`ALIVE_FRAMES`] — the
+/// machine-learning helper is ended for hung when it is silent — so what is done between two
+/// signs does not grow with the take. The signs are counted against the work, never timed: a
+/// pass that lost its own, or a pass more without one, changes the count.
+#[test]
+fn every_pass_says_it_is_alive_however_long_the_take() {
+    let asked = std::cell::Cell::new(0usize);
+    let sign = || {
+        asked.set(asked.get() + 1);
+        false
+    };
+    for blocks in [1usize, 3] {
+        // A kick every half second, a shade under `blocks` whole blocks of frames.
+        let hop = (SR as f64 / FPS).round() as usize;
+        let mut x = vec![0.0f32; (blocks * ALIVE_FRAMES - 1) * hop];
+        for (i, v) in x.iter_mut().enumerate() {
+            let t = (i % (SR as usize / 2)) as f64 / SR as f64;
+            *v = (0.8 * math::sin(std::f64::consts::TAU * 60.0 * t) * math::exp(-t / 0.1)) as f32;
+        }
+        let s = spectrogram_until(&x, SR, &sign).unwrap();
+        assert_eq!(asked.replace(0), blocks, "the spectrogram");
+        let f = factorise_until(&s, SPARSITY, &sign).unwrap();
+        let (comps, bands) = (f.comps, s.bands());
+        // Two products, the activations a template at a time, the templates a band at a time.
+        let each = 2 * blocks + comps * blocks + comps * bands;
+        assert_eq!(asked.replace(0), ITERATIONS * each, "the factorisation");
+        let found = hits_until(&s, &f, 0.5, &Tuning::default(), &sign).unwrap();
+        assert!(asked.replace(0) >= found.len(), "each hit weighed");
+        let want = blocks * ALIVE_FRAMES / 60;
+        assert!(found.len() >= want, "{} hits", found.len());
+    }
+}
+
+/// A cancel is heard inside a pass, not at its end: whichever sign answers it, the first, one
+/// in the middle or the last, the work stops there and asks no more.
+#[test]
+fn a_cancel_stops_the_work_at_the_sign_that_hears_it() {
+    let x: Vec<f32> = (0..SR as usize * 3)
+        .map(|i| {
+            let t = (i % (SR as usize / 2)) as f64 / SR as f64;
+            (0.8 * math::sin(std::f64::consts::TAU * 60.0 * t) * math::exp(-t / 0.1)) as f32
+        })
+        .collect();
+    let run = |stop: usize| {
+        let asked = std::cell::Cell::new(0usize);
+        let r = transcribe_until(&x, SR, 0.5, &Tuning::default(), &|| {
+            asked.set(asked.get() + 1);
+            asked.get() == stop
+        });
+        (r, asked.get())
+    };
+    let (whole, signs) = run(usize::MAX);
+    assert_eq!(
+        whole.unwrap().len(),
+        transcribe(&x, SR, 0.5).len(),
+        "the same hits, listened to or not"
+    );
+    for stop in [1, 2, signs / 2, signs] {
+        let (r, asked) = run(stop);
+        assert!(r.is_none(), "stopped at sign {stop} of {signs}");
+        assert_eq!(asked, stop, "and no further");
+    }
+}

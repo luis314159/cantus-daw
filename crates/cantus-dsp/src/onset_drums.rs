@@ -120,9 +120,24 @@ impl Spectrogram {
     }
 }
 
+/// The frames (10 ms each) worked on between two signs of life: what the `_until` functions
+/// ask their `cancelled` at least once every so many frames of every pass, so what a caller
+/// hears of a long take does not depend on its length (round 51: an hour's
+/// spectrogram and each factorisation step said nothing until they ended).
+pub const ALIVE_FRAMES: usize = 256;
+
 /// The spectrogram on a logarithmic bank of triangular filters: a Hann window of about
 /// 46 ms, a frame each 10 ms, frame `t` centred on sample `t · hop`.
 pub fn spectrogram(x: &[f32], rate: f32) -> Spectrogram {
+    spectrogram_until(x, rate, &|| false).expect("never cancelled")
+}
+
+/// [`spectrogram`], asking `cancelled` every [`ALIVE_FRAMES`]: `None` once it says so.
+pub fn spectrogram_until(
+    x: &[f32],
+    rate: f32,
+    cancelled: &dyn Fn() -> bool,
+) -> Option<Spectrogram> {
     let sr = rate as f64;
     let n = ((0.046 * sr) as usize)
         .next_power_of_two()
@@ -172,6 +187,9 @@ pub fn spectrogram(x: &[f32], rate: f32) -> Spectrogram {
     let mut mag = vec![0.0f32; frames * count];
     let mut spec = vec![0.0f32; half];
     for t in 0..frames {
+        if t % ALIVE_FRAMES == 0 && cancelled() {
+            return None;
+        }
         let c = (t * hop) as i64 - (n / 2) as i64;
         for i in 0..n {
             let at = c + i as i64;
@@ -193,13 +211,13 @@ pub fn spectrogram(x: &[f32], rate: f32) -> Spectrogram {
             mag[t * count + b] = m.sqrt();
         }
     }
-    Spectrogram {
+    Some(Spectrogram {
         centres,
         mag,
         frames,
         hop,
         rate,
-    }
+    })
 }
 
 /// A spectrum drawn as straight lines in decibels over log-frequency between `knots`
@@ -357,7 +375,8 @@ pub fn factorise_with(s: &Spectrogram, sparsity: f32) -> Factors {
     factorise_until(s, sparsity, &|| false).expect("never cancelled")
 }
 
-/// [`factorise_with`], asking `cancelled` before each iteration: `None` once it says so.
+/// [`factorise_with`], asking `cancelled` every [`ALIVE_FRAMES`] of every pass (each band of
+/// the templates' own): `None` once it says so.
 pub fn factorise_until(
     s: &Spectrogram,
     sparsity: f32,
@@ -396,8 +415,12 @@ pub fn factorise_until(
     let lambda = sparsity * v.iter().sum::<f32>() / v.len().max(1) as f32;
     let mut wh = vec![0.0f32; frames * bands];
     let mut ratio = vec![0.0f32; frames * bands];
-    let product = |w: &[f32], h: &[f32], wh: &mut [f32]| {
+    // Whether it went to the end.
+    let product = |w: &[f32], h: &[f32], wh: &mut [f32]| -> bool {
         for t in 0..frames {
+            if t % ALIVE_FRAMES == 0 && cancelled() {
+                return false;
+            }
             for b in 0..bands {
                 let mut acc = 0.0f32;
                 for k in 0..comps {
@@ -406,13 +429,13 @@ pub fn factorise_until(
                 wh[t * bands + b] = acc + eps;
             }
         }
+        true
     };
     for it in 0..ITERATIONS {
-        if cancelled() {
+        // H ← H ⊙ Wᵀ(V / WH) / Wᵀ1 (each template's column sums to one).
+        if !product(&w, &h, &mut wh) {
             return None;
         }
-        // H ← H ⊙ Wᵀ(V / WH) / Wᵀ1 (each template's column sums to one).
-        product(&w, &h, &mut wh);
         for i in 0..frames * bands {
             ratio[i] = v[i] / wh[i];
         }
@@ -421,6 +444,9 @@ pub fn factorise_until(
                 + eps
                 + if k < drums { lambda } else { 0.0 };
             for t in 0..frames {
+                if t % ALIVE_FRAMES == 0 && cancelled() {
+                    return None;
+                }
                 let mut acc = 0.0f32;
                 for b in 0..bands {
                     acc += w[b * comps + k] * ratio[t * bands + b];
@@ -435,7 +461,9 @@ pub fn factorise_until(
             smooth(row, (FREE_SMOOTH * FPS) as usize);
         }
         // W ← W ⊙ (V / WH) Hᵀ / 1Hᵀ, then the drums pulled toward their start.
-        product(&w, &h, &mut wh);
+        if !product(&w, &h, &mut wh) {
+            return None;
+        }
         for i in 0..frames * bands {
             ratio[i] = v[i] / wh[i];
         }
@@ -444,6 +472,9 @@ pub fn factorise_until(
             let rowsum: f32 = (0..frames).map(|t| h[k * frames + t]).sum::<f32>() + eps;
             let mut col = vec![0.0f32; bands];
             for b in 0..bands {
+                if cancelled() {
+                    return None;
+                }
                 let mut acc = 0.0f32;
                 for t in 0..frames {
                     acc += ratio[t * bands + b] * h[k * frames + t];
@@ -610,8 +641,8 @@ pub fn transcribe_with(x: &[f32], rate: f32, sensitivity: f32, tuning: &Tuning) 
     transcribe_until(x, rate, sensitivity, tuning, &|| false).unwrap_or_default()
 }
 
-/// [`transcribe_with`] that stops when `cancelled` says so (it is asked before each of the
-/// factorisation's iterations): `None` then.
+/// [`transcribe_with`] that stops when `cancelled` says so (it is asked all along, never
+/// more than [`ALIVE_FRAMES`] of one pass apart, and at each hit weighed): `None` then.
 pub fn transcribe_until(
     x: &[f32],
     rate: f32,
@@ -622,9 +653,9 @@ pub fn transcribe_until(
     if x.is_empty() || rate <= 0.0 {
         return Some(Vec::new());
     }
-    let s = spectrogram(x, rate);
+    let s = spectrogram_until(x, rate, cancelled)?;
     let fac = factorise_until(&s, SPARSITY, cancelled)?;
-    Some(hits(&s, &fac, sensitivity, tuning))
+    hits_until(&s, &fac, sensitivity, tuning, cancelled)
 }
 
 /// What an activation rose by into frame `t`: above its lowest over the 40 ms before.
@@ -653,6 +684,18 @@ struct Candidate {
 /// Last, a hit that is only another's leak (it rose little beside a big rise of a class
 /// that lights its template) is dropped.
 pub fn hits(s: &Spectrogram, fac: &Factors, sensitivity: f32, tune: &Tuning) -> Vec<Hit> {
+    hits_until(s, fac, sensitivity, tune, &|| false).expect("never cancelled")
+}
+
+/// [`hits`], asking `cancelled` at each hit it weighs against the others: `None` once it says
+/// so.
+pub fn hits_until(
+    s: &Spectrogram,
+    fac: &Factors,
+    sensitivity: f32,
+    tune: &Tuning,
+    cancelled: &dyn Fn() -> bool,
+) -> Option<Vec<Hit>> {
     let frames = s.frames;
     let d = delta(sensitivity);
     let act = |k: usize| &fac.h[k * frames..(k + 1) * frames];
@@ -821,21 +864,24 @@ pub fn hits(s: &Spectrogram, fac: &Factors, sensitivity: f32, tune: &Tuning) -> 
         .iter()
         .enumerate()
         .map(|(i, c)| {
+            if cancelled() {
+                return None;
+            }
             if !louder(c.t, c.group) || groups[c.group][c.t] < FLOOR * loudest {
-                return false;
+                return Some(false);
             }
             if matches!(c.class, Class::Toms | Class::Cymbals)
                 && rises[i] < tune.rare * d * tops[c.group]
             {
-                return false;
+                return Some(false);
             }
-            !cands.iter().enumerate().any(|(j, o)| {
+            Some(!cands.iter().enumerate().any(|(j, o)| {
                 j != i
                     && o.t.abs_diff(c.t) <= 3
                     && rises[i] < tune.leak[c.class as usize][o.class as usize] * rises[j]
-            })
+            }))
         })
-        .collect();
+        .collect::<Option<_>>()?;
     let picked: Vec<(Class, f64, f32, Kind)> = cands
         .iter()
         .zip(&keep)
@@ -866,7 +912,7 @@ pub fn hits(s: &Spectrogram, fac: &Factors, sensitivity: f32, tune: &Tuning) -> 
         })
         .collect();
     out.sort_by(|a, b| a.time.total_cmp(&b.time).then(a.class.cmp(&b.class)));
-    out
+    Some(out)
 }
 /// What a hit adds above 7 kHz against what it adds from 2 to 5 kHz (frames `t − 3` to
 /// `t + 1`).
