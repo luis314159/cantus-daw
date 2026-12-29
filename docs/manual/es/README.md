@@ -49,6 +49,14 @@ Además: [Chorda: pianos grabados y el mezclador del piano](chorda-pianos.md) �
 
 Además: [Tympanum, el baterista acústico](tympanum.md) — baterías modeladas y grabadas en su sala, sus micrófonos en canales, la fuga entre micros, la voz híbrida. <!-- r40:docs -->
 
+Además: [Arcus, la cuerda frotada](arcus.md) — un chelo y un contrabajo que se tocan, su arco, su dinámica y las articulaciones. <!-- r51:docs -->
+
+Además: [Halitus, el saxofón](halitus.md) — un alto y un tenor, notas ligadas o picadas, un controlador de soplo, el registro y lo que todavía no hace. <!-- r51:docs -->
+
+Además: [Fides, el resonador](fides.md) — cuerdas, barras, placas, tubos y campanas, qué los excita y el cuerpo que los radia. <!-- r51:docs -->
+
+Además: [Cantus en Linux](linux.md) — instalar el AppImage, PipeWire y JACK, las ventanas de los plug-ins y qué probar cuando algo no arranca. <!-- r51:docs -->
+
 Además: [El editor de audio](audio-editor.md) — cortar, silenciar, fundidos, normalizar, quitar ruido, quitar silencio y ver el espectro, sobre la toma de un clip.
 
 Además: [Saltator, un personaje que baila tu canción](dancer.md) — la ventana del bailarín, sus pasos, Reaccionar a; Fuga, el ninja, y Volta, el mecha, encabezan el reparto. <!-- r35:dancer, r37:chars -->
@@ -2466,6 +2474,9 @@ mezcla y su puenteo.
 | Organum | Órgano de ruedas fónicas con barras y altavoz rotatorio |
 | Chorda | Piano de cola tocado desde un modelo físico: cuerdas, martillos, tabla armónica, pedales |
 | Tympanum | Baterista acústico: kits modelados con micrófonos que se mueven y kits grabados con varios micrófonos, cada micro en su canal ([Tympanum](tympanum.md)) |
+| Fides | Resonador: cuerdas, barras, placas, tubos y campanas, pulsados, golpeados, frotados o soplados ([Fides](fides.md)) |
+| Arcus | Chelo y contrabajo, con arco, pizzicato y trémolo, modelados ([Arcus](arcus.md)) |
+| Halitus | Saxofón alto y tenor, modelado ([Halitus](halitus.md)) |
 
 Los efectos son Aequalis (EQ), Comprimo (compresor), Porta (puerta y expansor), Sibilus
 (de-esser), Multiplex (dinámica multibanda), Terminus (limitador), Culmen (maximizador),

@@ -48,6 +48,14 @@ Also: [Chorda: recorded pianos and the piano's mixer](chorda-pianos.md) — the 
 
 Also: [Tympanum, the acoustic drummer](tympanum.md) — modelled and recorded drum kits in their room, their microphones on strips, the bleed, the hybrid voice. <!-- r40:docs -->
 
+Also: [Arcus, the bowed string](arcus.md) — a cello and a double bass that are played, their bow, their dynamics and the articulations. <!-- r51:docs -->
+
+Also: [Halitus, the saxophone](halitus.md) — an alto and a tenor, slurred or tongued notes, a breath controller, the range and what it does not do yet. <!-- r51:docs -->
+
+Also: [Fides, the resonator](fides.md) — strings, bars, plates, tubes and bells, what excites them and the body that radiates them. <!-- r51:docs -->
+
+Also: [Cantus on Linux](linux.md) — installing the AppImage, PipeWire and JACK, plug-in windows, and what to try when something does not start. <!-- r51:docs -->
+
 Also: [The audio editor](audio-editor.md) — cut, silence, fade, normalise, take the noise out, remove silence and see the spectrum, on a clip's take.
 
 Also: [Saltator, a character that dances to your song](dancer.md) — the dancer's window, its moves, React to; Fuga the ninja and Volta the mecha lead the cast. <!-- r35:dancer, r37:chars -->
@@ -2270,6 +2278,9 @@ clips, mixer strip and effects; swapping an effect keeps its slot, mix and bypas
 | Organum | Tonewheel organ with drawbars and a rotary speaker |
 | Chorda | Grand piano played from a physical model: strings, hammers, soundboard, pedals |
 | Tympanum | Acoustic drummer: modelled kits with movable microphones and recorded multi-mic kits, each mic on its own strip ([Tympanum](tympanum.md)) |
+| Fides | Resonator: strings, bars, plates, tubes and bells, plucked, struck, bowed or blown ([Fides](fides.md)) |
+| Arcus | Cello and double bass, bowed, plucked and tremolo, modelled ([Arcus](arcus.md)) |
+| Halitus | Alto and tenor saxophone, modelled ([Halitus](halitus.md)) |
 
 The effects are Aequalis (EQ), Comprimo (compressor), Porta (gate and expander), Sibilus
 (de-esser), Multiplex (multiband dynamics), Terminus (limiter), Culmen (maximizer), Tonsor
