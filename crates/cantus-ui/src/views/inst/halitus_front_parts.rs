@@ -131,16 +131,20 @@ pub(super) fn card(b: &mut Brush, c: &Cx<'_>, (x, y, w, h): Board, title: &str) 
     let (m, p) = (c.m, c.p);
     let k = m.k;
     let rect = m.r(x, y, w, h);
-    let ground = [
-        (0.0, p.top),
-        ((40.0 / h).min(0.5), p.panel),
-        (1.0, p.panel),
-    ];
+    let ground = [(0.0, p.top), ((40.0 / h).min(0.5), p.panel), (1.0, p.panel)];
     b.rrect(rect, 5.0 * k, Fill::Stops(&ground));
     b.rrect_stroke(rect, 5.0 * k, k, p.edge);
     b.rrect(m.r(x + 11.0, y + 8.5, 3.0, 11.0), k, Fill::Solid(p.tick));
     let at = (x + 20.0, y + 18.5);
-    x + 20.0 + put(b, c, sans(13.0, p.title, true), at, Align2::LEFT_CENTER, title)
+    x + 20.0
+        + put(
+            b,
+            c,
+            sans(13.0, p.title, true),
+            at,
+            Align2::LEFT_CENTER,
+            title,
+        )
 }
 
 /// A dark glass: a display's ground.
@@ -431,7 +435,12 @@ pub(super) fn cell(
     with_brush(ui.painter(), |b| {
         put(b, c, words, (lx, y - 7.0), Align2::LEFT_CENTER, &word);
     });
-    let rect = (x - R - OUT, y - R - OUT, 2.0 * R + 2.0 * OUT + w, 2.0 * (R + OUT));
+    let rect = (
+        x - R - OUT,
+        y - R - OUT,
+        2.0 * R + 2.0 * OUT + w,
+        2.0 * (R + OUT),
+    );
     fn typed(q: Rect, _: &Style) -> Rect {
         let k = q.height() / (2.0 * (R + OUT));
         let min = pos2(q.left() + (2.0 * (R + OUT)) * k, q.center().y + k);

@@ -254,7 +254,10 @@ mod tests {
     /// The 64 notes the two instruments reach: (instrument, sounding key).
     fn notes() -> Vec<(usize, u8)> {
         let mut out = Vec::new();
-        for (i, inst) in [Instrument::Alto, Instrument::Tenor].into_iter().enumerate() {
+        for (i, inst) in [Instrument::Alto, Instrument::Tenor]
+            .into_iter()
+            .enumerate()
+        {
             let (lo, hi) = inst.range();
             out.extend((lo..=hi).map(|n| (i, n)));
         }

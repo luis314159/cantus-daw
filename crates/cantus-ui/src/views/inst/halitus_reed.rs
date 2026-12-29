@@ -63,7 +63,10 @@ fn face(q: f32, a: f32) -> f32 {
 
 /// How thick the cane is there.
 fn thick(a: f32) -> f32 {
-    1.0 + 11.0 * (std::f32::consts::FRAC_PI_2 * (a / 84.0).clamp(0.0, 1.0)).sin().powf(1.7)
+    1.0 + 11.0
+        * (std::f32::consts::FRAC_PI_2 * (a / 84.0).clamp(0.0, 1.0))
+            .sin()
+            .powf(1.7)
 }
 
 /// The middle and the half height of the breath past the tip.
@@ -125,13 +128,7 @@ impl Cut {
 }
 
 /// The mouthpiece cut open in `r` (board), and its bead lit when `hot`.
-pub(super) fn view(
-    ui: &egui::Ui,
-    c: &Cx<'_>,
-    hits: &mut Hits,
-    r: Board,
-    (now, hot): (&Now, bool),
-) {
+pub(super) fn view(ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, r: Board, (now, hot): (&Now, bool)) {
     let (p, k) = (c.p, c.m.k);
     let cut = Cut::of(c, r);
     with_brush(ui.painter(), |b| glass(b, c, r));
@@ -296,7 +293,10 @@ pub(super) fn opening(b: &mut Brush, c: &Cx<'_>, hits: &mut Hits, r: Board, now:
         let j = at as usize;
         let u = at - j as f32;
         let v = cycle[j % 48] * (1.0 - u) + cycle[(j + 1) % 48] * u;
-        m.p(x0 + (x1 - x0) * i as f32 / (N - 1) as f32, foot - high * v / 1.15)
+        m.p(
+            x0 + (x1 - x0) * i as f32 / (N - 1) as f32,
+            foot - high * v / 1.15,
+        )
     });
     b.area(&line, m.p(0.0, foot).y, fade(p.accent));
     b.polyline(&line, 2.0 * k, p.accent);
@@ -332,7 +332,10 @@ mod tests {
                 let want = reed[format!("{inst}.{m}")].as_array().unwrap();
                 assert_eq!(want.len(), 48);
                 for (a, z) in CYCLES[i][j].iter().zip(want) {
-                    assert!((f64::from(*a) - z.as_f64().unwrap()).abs() < 1e-4, "{inst} {m}");
+                    assert!(
+                        (f64::from(*a) - z.as_f64().unwrap()).abs() < 1e-4,
+                        "{inst} {m}"
+                    );
                 }
             }
         }

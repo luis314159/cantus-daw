@@ -43,8 +43,16 @@ macro_rules! files {
     ($inst:literal) => {
         Files {
             rest: include_bytes!(concat!("../../../assets/halitus/halitus-", $inst, ".png")),
-            cut: include_bytes!(concat!("../../../assets/halitus/halitus-", $inst, "-cut.png")),
-            keys: include_bytes!(concat!("../../../assets/halitus/halitus-", $inst, "-keys.png")),
+            cut: include_bytes!(concat!(
+                "../../../assets/halitus/halitus-",
+                $inst,
+                "-cut.png"
+            )),
+            keys: include_bytes!(concat!(
+                "../../../assets/halitus/halitus-",
+                $inst,
+                "-keys.png"
+            )),
             masks: include_bytes!(concat!(
                 "../../../assets/halitus/halitus-",
                 $inst,
@@ -125,6 +133,11 @@ impl Rest {
             masks,
             order,
         })
+    }
+
+    /// How much of the pixel (`x`, `y`) the keywork covers at rest, of 255.
+    pub fn covers(&self, x: usize, y: usize) -> u8 {
+        self.cut.get(y * PIXELS[0] + x).map_or(0, |c| c[0])
     }
 
     /// The sheet's bit of the key or cup `name`, 0 when it has no picture of its own.
@@ -637,7 +650,8 @@ impl Art {
             return;
         };
         self.made += 1;
-        let load = |name: &str, img: ColorImage| ctx.load_texture(name, img, TextureOptions::LINEAR);
+        let load =
+            |name: &str, img: ColorImage| ctx.load_texture(name, img, TextureOptions::LINEAR);
         let mut now = match (m.now, self.loaded.take()) {
             (Some(n), _) => n,
             (None, Some(l)) if Arc::ptr_eq(&l.now.rest, &m.rest) => l.now,
@@ -645,10 +659,8 @@ impl Art {
         };
         let [w, h] = m.want.size.map(|v| v as f32);
         let [x0, y0, x1, y1] = m.bell.0.map(|v| v as f32);
-        let bell_at = egui::Rect::from_min_max(
-            egui::pos2(x0 / w, y0 / h),
-            egui::pos2(x1 / w, y1 / h),
-        );
+        let bell_at =
+            egui::Rect::from_min_max(egui::pos2(x0 / w, y0 / h), egui::pos2(x1 / w, y1 / h));
         // The textures come at rest: what is held is written into them again.
         let down = now.down();
         now.hold(0);
@@ -866,9 +878,7 @@ mod tests {
             let rest = h.now.clone();
             let line = [58u8, 71, 89, 66, 70, 81, 61];
             for w in line {
-                let bits = fingers::written(w)
-                    .down()
-                    .fold(0, |b, n| b | h.rest.bit(n));
+                let bits = fingers::written(w).down().fold(0, |b, n| b | h.rest.bit(n));
                 h.hold(bits);
                 assert!(h.now != rest, "{inst}: written {w} moved nothing");
                 let mut fresh = Held::new(h.rest.clone());

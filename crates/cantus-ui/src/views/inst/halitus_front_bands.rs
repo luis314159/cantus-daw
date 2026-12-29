@@ -46,10 +46,7 @@ fn rects(macros: bool, mods: bool, (x, y, w): (f32, f32, f32)) -> (Board, Board)
     } else {
         FOLDED_W
     };
-    (
-        (x, y, first, h),
-        (x + first + 6.0, y, w - 6.0 - first, h),
-    )
+    ((x, y, first, h), (x + first + 6.0, y, w - 6.0 - first, h))
 }
 
 /// The two bands from `x` along `w` at `y`.
@@ -244,7 +241,8 @@ fn macros(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &mut Face, r
         });
         parts::macro_knob(app, ui, c, &mut face.hits, (key, said), (left + KNOB, cy));
         // After the knob's cell, so it lies over it: the name is dragged, not turned.
-        let label = c.m.r(nx - 2.0, cy - 17.0, long.min(room).max(24.0) + 4.0, 15.0);
+        let label =
+            c.m.r(nx - 2.0, cy - 17.0, long.min(room).max(24.0) + 4.0, 15.0);
         frame::drag_source(ui, label, key);
         face.hits.note(format!("src.{key}"), label);
         left += step;
@@ -298,7 +296,11 @@ fn mods(ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits, (x, y, w, _): Board) {
             let hot = ui.rect_contains_pointer(chip);
             with_brush(ui.painter(), |b| {
                 let (p, k) = (c.p, c.m.k);
-                let ground = if hot { mix(p.well, p.accent, 0.18) } else { p.well };
+                let ground = if hot {
+                    mix(p.well, p.accent, 0.18)
+                } else {
+                    p.well
+                };
                 b.rrect(chip, 4.0 * k, Fill::Solid(ground));
                 b.rrect_stroke(chip, 4.0 * k, k, p.well_edge);
                 let bar = c.m.r(cx + 5.0, cy + 6.0, 2.5, h - 12.0);
@@ -367,7 +369,11 @@ pub(super) fn keyboard(
         b.rrect_stroke(bed, 5.0 * k, k, p.edge);
         for n in (lo..=hi).filter(|n| !black(*n)) {
             let ink = if lit(n) {
-                if p.light { p.key_lit } else { p.ice }
+                if p.light {
+                    p.key_lit
+                } else {
+                    p.ice
+                }
             } else if reach(n) {
                 p.key_w
             } else {

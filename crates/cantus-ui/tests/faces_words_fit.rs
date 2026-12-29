@@ -387,6 +387,10 @@ fn inst_words_at(
         }
     }
     app.open_inst_editor(track);
+    if kind == InstrumentKind::Reed {
+        cantus_ui::scene::set_blocking(true); // r51:halitus — its picture at once
+        cantus_ui::views::inst::halitus::demo_feed(&mut app);
+    }
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
     // r51:faces4 — and Lamina's.
     // r51:faces5 — and Calor's.
@@ -401,7 +405,9 @@ fn inst_words_at(
             | InstrumentKind::Wavetable
             | InstrumentKind::Fm
             | InstrumentKind::Organ // r51:faces7
-    ) {
+            | InstrumentKind::Reed // r51:halitus
+    ) && !HALITUS_EDIT.with(|e| e.get())
+    {
         cantus_ui::views::inst::View::Play
     } else {
         cantus_ui::views::inst::View::Edit
@@ -498,6 +504,11 @@ fn check_inst_at(
 }
 
 /// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
+thread_local! {
+    /// r51:halitus — whether the instrument is opened in Edit.
+    static HALITUS_EDIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn fits_inst(kind: InstrumentKind) {
     let mut failures = Vec::new();
     for locale in [Locale::Es, Locale::En] {
@@ -891,4 +902,17 @@ fn chorda() {
 #[test]
 fn arcus() {
     fits_inst(InstrumentKind::BowedString);
+}
+
+// r51:halitus — Play with the demo's note, and Edit, over the same scales.
+#[test]
+fn halitus() {
+    fits_inst(InstrumentKind::Reed);
+}
+
+#[test]
+fn halitus_edit() {
+    HALITUS_EDIT.with(|e| e.set(true));
+    fits_inst(InstrumentKind::Reed);
+    HALITUS_EDIT.with(|e| e.set(false));
 }

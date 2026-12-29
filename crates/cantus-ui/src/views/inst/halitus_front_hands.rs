@@ -96,7 +96,9 @@ fn plays() -> impl Iterator<Item = u8> {
 /// thumb's key with it.
 fn written(inst: usize, s: f32, octave: bool) -> u8 {
     let far = |w: &u8| (end_of(inst, fingers::written(*w).first) - s).abs();
-    let near = plays().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(58);
+    let near = plays()
+        .min_by(|a, b| far(a).total_cmp(&far(b)))
+        .unwrap_or(58);
     if octave && near <= 73 {
         near + 12
     } else {

@@ -157,7 +157,10 @@ mod tests {
             let n = crest(rate);
             let s = when(n, rate);
             assert!(s < SPAN - 0.1, "{rate}: off the view");
-            assert!((pitch(depth, rate, s) - depth).abs() < 1e-3 * depth, "{rate}");
+            assert!(
+                (pitch(depth, rate, s) - depth).abs() < 1e-3 * depth,
+                "{rate}"
+            );
             assert!((rate_at(n, s) - rate).abs() < 1e-3);
         }
         let q = Plot::of((735.0, 174.0, 287.0, 95.0));

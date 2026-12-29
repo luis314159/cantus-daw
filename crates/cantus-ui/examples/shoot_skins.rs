@@ -601,6 +601,35 @@ fn shoot_unit(
     if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
         app.inst.fm.matrix_view = true;
     }
+    // r51:halitus — the saxophone on its stage (`--tag tenor`, `rest`, `edit`, `ff`, `classic`,
+    // several in one word: `tenor-edit-rest`). The demo's note is the alto's C sharp 4.
+    if let (What::Inst(InstrumentKind::Reed), t) = (what, app.inst.open) {
+        use cantus_dsp::halitus::tel;
+        let has = |w: &str| tag.is_some_and(|t| t.split('-').any(|x| x == w));
+        app.inst.view = if has("edit") {
+            views::inst::View::Edit
+        } else {
+            views::inst::View::Play
+        };
+        if let (true, Some(t)) = (has("tenor"), t) {
+            app.set_inst_value(t, "inst", 1.0, false);
+        }
+        if let Some(told) = &mut app.inst.injected {
+            if has("tenor") {
+                told[tel::INSTRUMENT] = 1.0;
+                told[tel::KEY] = 51.0;
+            }
+            if has("ff") {
+                told[tel::DYNAMIC] = 4.0;
+            }
+        }
+        if has("rest") {
+            app.inst.injected = None;
+        }
+        if has("classic") {
+            views::fx::unit_view::set_view("halitus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
     // r51:faces7 — Arcus's bow (`--tag bass`, `violin`, `viola`, `pizz`, `trem`, `rest`,
     // `woman`, `classic`, several in one word: `violin-woman`). The demo's note is the
     // cello's bowed A3: another instrument or another way to play is shot at rest, and

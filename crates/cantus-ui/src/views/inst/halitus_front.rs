@@ -245,7 +245,11 @@ fn stage(
     with_brush(ui.painter(), |b| d = b.snap_rect(d));
     // The words' middle, beside the instrument, and the stage's top on the board.
     let (cx, y) = (381.5 + 0.5 * ex, 37.5 + ey);
-    let mut stand = app.inst.halitus_stands.remove(&c.track.0).unwrap_or_default();
+    let mut stand = app
+        .inst
+        .halitus_stands
+        .remove(&c.track.0)
+        .unwrap_or_default();
     let sound = now.sound();
     let shows = scene::Shows {
         sound,
@@ -371,14 +375,29 @@ fn edit(
             let note = read::note(key);
             put(b, c, sans(22.0, c.p.title, true), (x, y), end, &note);
             let written = read::written(now.inst, key);
-            put(b, c, sans(12.0, c.p.dim, false), (x, y + 18.0), end, &written);
+            put(
+                b,
+                c,
+                sans(12.0, c.p.dim, false),
+                (x, y + 18.0),
+                end,
+                &written,
+            );
             face.hits.read("note", note);
             face.hits.read("written", written);
         }
     });
     reed_view(app, ui, c, face, (18.0, y + 30.0, 410.0 + a, high), now);
     let foot = y + 291.0 + ey;
-    cell(app, ui, c, &mut face.hits, "aire", (52.0, foot), (62.0, 200.0));
+    cell(
+        app,
+        ui,
+        c,
+        &mut face.hits,
+        "aire",
+        (52.0, foot),
+        (62.0, 200.0),
+    );
     let x = 624.0 + a;
     with_brush(ui.painter(), |b| {
         card(b, c, (x, y, 408.0 + z, h), &t("halitus.vib.depth"));
@@ -446,7 +465,8 @@ fn vibrato_view(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, face: &mut F
     let (n, hot) = hands::vibrato(app, ui, c, face, &vib::Plot::of(r), set);
     let at = with_brush(ui.painter(), |b| vib::view(b, c, r, set, (n, hot)));
     face.hits.note("vibrato", c.m.r(r.0, r.1, r.2, r.3));
-    face.hits.read("vib.bead", format!("{:.1} {:.1}", at.0, at.1));
+    face.hits
+        .read("vib.bead", format!("{:.1} {:.1}", at.0, at.1));
 }
 
 /// What the hairpin says, on the help line.
@@ -458,13 +478,7 @@ fn hairpin_hint(ui: &mut egui::Ui, c: &Cx<'_>, hits: &Hits) {
 }
 
 /// The two instruments as tiles: each one's own picture, its name and the notes it reaches.
-fn tiles(
-    app: &mut CantusApp,
-    ui: &mut egui::Ui,
-    c: &Cx<'_>,
-    hits: &mut Hits,
-    (x, y, w, h): Board,
-) {
+fn tiles(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits, (x, y, w, h): Board) {
     let (m, p, k) = (c.m, c.p, c.m.k);
     let tw = (w - 8.0) * 0.5;
     let left = |i: usize| x + i as f32 * (tw + 8.0);
@@ -540,7 +554,13 @@ fn die(
         b.rrect(r, 5.0 * k, Fill::Solid(p.on));
         let edge = if st.hovered { p.accent } else { p.track };
         b.rrect_stroke(r, 5.0 * k, 1.4 * k, edge);
-        for (dx, dy) in [(-7.0, -7.0), (7.0, 7.0), (0.0, 0.0), (-7.0, 7.0), (7.0, -7.0)] {
+        for (dx, dy) in [
+            (-7.0, -7.0),
+            (7.0, 7.0),
+            (0.0, 0.0),
+            (-7.0, 7.0),
+            (7.0, -7.0),
+        ] {
             b.dot(m.p(x + dx, y + dy), 2.1 * k, p.text);
         }
         if st.focused {
@@ -551,7 +571,11 @@ fn die(
     if resp.clicked() {
         let was = c.spec.get("seed").round().clamp(0.0, 9999.0) as u32;
         let next = (scene::chance(was + 70_001) * 10_000.0) as u32 % 10_000;
-        let next = if next == was { (was + 1) % 10_000 } else { next };
+        let next = if next == was {
+            (was + 1) % 10_000
+        } else {
+            next
+        };
         app.set_inst_value(c.track, "seed", next as f32, false);
     }
     seed(app, ui, c, hits, (x - 0.5 * w, well, w));

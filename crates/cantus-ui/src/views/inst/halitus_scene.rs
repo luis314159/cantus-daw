@@ -124,7 +124,10 @@ pub fn nearest(inst: usize, q: Pos2) -> (f32, f32) {
     let b = &places(inst).bore;
     let mut best = (0.0, f32::MAX, 1.0);
     for w in b.windows(2) {
-        let (a, d) = (pos2(w[0][0], w[0][1]), vec2(w[1][0] - w[0][0], w[1][1] - w[0][1]));
+        let (a, d) = (
+            pos2(w[0][0], w[0][1]),
+            vec2(w[1][0] - w[0][0], w[1][1] - w[0][1]),
+        );
         let t = ((q - a).dot(d) / d.length_sq().max(1e-6)).clamp(0.0, 1.0);
         let far = (q - (a + d * t)).length();
         if far < best.1 {
@@ -237,10 +240,17 @@ fn pill(m: &mut Mesh, (a, z): (Pos2, Pos2), rings: &[(f32, Color32)]) {
     const CAP: u32 = 9;
     let first = m.vertices.len() as u32;
     let way = z - a;
-    let turn = if way.length() > 1e-3 { way.angle() } else { 0.0 };
+    let turn = if way.length() > 1e-3 {
+        way.angle()
+    } else {
+        0.0
+    };
     m.colored_vertex(a + way * 0.5, rings[0].1);
     for (r, color) in rings {
-        for (end, from) in [(z, turn - std::f32::consts::FRAC_PI_2), (a, turn + std::f32::consts::FRAC_PI_2)] {
+        for (end, from) in [
+            (z, turn - std::f32::consts::FRAC_PI_2),
+            (a, turn + std::f32::consts::FRAC_PI_2),
+        ] {
             for i in 0..CAP {
                 let q = from + std::f32::consts::PI * i as f32 / (CAP - 1) as f32;
                 m.colored_vertex(end + r.max(0.0) * Vec2::angled(q), *color);
@@ -285,7 +295,10 @@ fn inside(st: &Stage, p: &HalitusInk, now: &Sound) -> Mesh {
     let mut ways: Vec<f32> = places(inst).bore.iter().map(|q| q[3]).collect();
     ways.retain(|s| *s < near);
     ways.extend((0..=8).map(|i| near + (last - near) * i as f32 / 8.0));
-    let strip = |m: &mut Mesh, offs: &dyn Fn(f32, usize) -> f32, n: usize, ink: &dyn Fn(f32, f32) -> Color32| {
+    let strip = |m: &mut Mesh,
+                 offs: &dyn Fn(f32, usize) -> f32,
+                 n: usize,
+                 ink: &dyn Fn(f32, f32) -> Color32| {
         let base = m.vertices.len() as u32;
         for s in &ways {
             let ([x, y, half], cross) = (bore(inst, *s), across(inst, *s));
@@ -333,7 +346,12 @@ fn inside(st: &Stage, p: &HalitusInk, now: &Sound) -> Mesh {
         let r = (0.50 + 0.45 * chance(3 * i + 2)) * st.k();
         let soft = 0.35 * st.k();
         let c = with_alpha(p.spark, 0.85);
-        disc(&mut m, st.p(q.x, q.y), &[(r - soft * 0.3, c), (r + soft, Color32::TRANSPARENT)], 6);
+        disc(
+            &mut m,
+            st.p(q.x, q.y),
+            &[(r - soft * 0.3, c), (r + soft, Color32::TRANSPARENT)],
+            6,
+        );
     }
     // Where it leaves: the first open hole, and less at each one open after it.
     if let (false, Some([x, y, from])) = (bell, hole(inst, first)) {
@@ -362,7 +380,11 @@ fn marks(st: &Stage, p: &HalitusInk, f: &Fingering, ppp: f32) -> Mesh {
     for (ends, r) in &all {
         let glow: [(f32, Color32); 6] = std::array::from_fn(|i| {
             let out = [0.0f32, 2.0, 4.0, 6.0, 8.5, 11.0][i];
-            let a = if i == 5 { 0.0 } else { (-(out / 4.5).powi(2)).exp() * 0.55 };
+            let a = if i == 5 {
+                0.0
+            } else {
+                (-(out / 4.5).powi(2)).exp() * 0.55
+            };
             ((r + out) * k, art::glow(p.air, a))
         });
         pill(&mut m, *ends, &glow);
@@ -375,7 +397,11 @@ fn marks(st: &Stage, p: &HalitusInk, f: &Fingering, ppp: f32) -> Mesh {
         ];
         for (out, c) in lines {
             let r = (r + out) * k;
-            pill(&mut m, *ends, &[(r - soft, c), (r + soft, Color32::TRANSPARENT)]);
+            pill(
+                &mut m,
+                *ends,
+                &[(r - soft, c), (r + soft, Color32::TRANSPARENT)],
+            );
         }
     }
     m
@@ -428,7 +454,10 @@ fn picture(st: &Stage, tex: TextureId, tint: Color32) -> Mesh {
 fn curtain(st: &Stage, tex: TextureId, d: Rect, white: Color32) -> Mesh {
     let mut m = Mesh::with_texture(tex);
     let one = |lo: f32, hi: f32, o: f32, size: f32| {
-        (((lo - o) / size).floor() as i32, ((hi - o) / size).ceil() as i32)
+        (
+            ((lo - o) / size).floor() as i32,
+            ((hi - o) / size).ceil() as i32,
+        )
     };
     let (i0, i1) = one(d.left(), d.right(), st.o.x, st.size.x);
     let (j0, j1) = one(d.top(), d.bottom(), st.o.y, st.size.y);
@@ -454,7 +483,7 @@ fn curtain(st: &Stage, tex: TextureId, d: Rect, white: Color32) -> Mesh {
 }
 
 /// What [`paint`] shows over the picture this frame.
-pub struct Shows<'a> {
+pub(super) struct Shows<'a> {
     pub sound: Option<Sound>,
     /// `fine`, cents: the mouthpiece's place on the cork.
     pub fine: f32,
@@ -466,7 +495,13 @@ pub struct Shows<'a> {
 
 /// The stage in its brass frame over `d` (the screen, inside the frame), the picture's points
 /// `k` screen points each: where the picture stands, and whether it is there yet.
-pub fn paint(ui: &egui::Ui, c: &Cx<'_>, d: Rect, inst: usize, mut what: Shows<'_>) -> (Stage, bool) {
+pub(super) fn paint(
+    ui: &egui::Ui,
+    c: &Cx<'_>,
+    d: Rect,
+    inst: usize,
+    mut what: Shows<'_>,
+) -> (Stage, bool) {
     let (p, k, ppp) = (c.p, c.m.k, ui.ctx().pixels_per_point());
     let st = Stage::new(d, k, ppp, inst, what.fine);
     let sound = what.sound;
@@ -476,7 +511,9 @@ pub fn paint(ui: &egui::Ui, c: &Cx<'_>, d: Rect, inst: usize, mut what: Shows<'_
     let down = sound.iter().flat_map(|s| s.f.down());
     let shown = what.art.get(ui.ctx(), want, p.air, down);
     let Some(tex) = shown else {
-        with_brush(&painter, |b| b.rect(d, Fill::Solid(mix(p.black, p.bore, 0.5))));
+        with_brush(&painter, |b| {
+            b.rect(d, Fill::Solid(mix(p.black, p.bore, 0.5)))
+        });
         corners(ui, c, d);
         return (st, false);
     };
@@ -548,7 +585,8 @@ fn corners(ui: &egui::Ui, c: &Cx<'_>, d: Rect) {
         ] {
             let on = |i: usize| {
                 let a = std::f32::consts::FRAC_PI_2 * i as f32 / ARC as f32;
-                corner + way * (r * (1.0 - a.cos())) * vec2(1.0, 0.0)
+                corner
+                    + way * (r * (1.0 - a.cos())) * vec2(1.0, 0.0)
                     + way * (r * (1.0 - a.sin())) * vec2(0.0, 1.0)
             };
             for i in 0..ARC {
@@ -598,7 +636,10 @@ mod tests {
                 let s = 2.0 + i as f32 * 1.6;
                 let [x, y, _] = bore(inst, s);
                 let (found, off) = nearest(inst, pos2(x, y));
-                assert!((found - s).abs() < 0.05 && off < 0.01, "{inst} {s}: {found} {off}");
+                assert!(
+                    (found - s).abs() < 0.05 && off < 0.01,
+                    "{inst} {s}: {found} {off}"
+                );
             }
         }
     }

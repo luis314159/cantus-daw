@@ -394,7 +394,12 @@ pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
         let min = Pos2::new(whole(left), whole(rect.center().y - 0.5 * high));
         let at = Rect::from_min_size(min, Vec2::new(whole(high * wide), high));
         let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        painter.image(tex, at, uv, crate::kit::skin::boards::HALITUS_NIGHT.white.rgb());
+        painter.image(
+            tex,
+            at,
+            uv,
+            crate::kit::skin::boards::HALITUS_NIGHT.white.rgb(),
+        );
         left = at.right() + s.s(8.0);
     }
     with_brush(&painter, |b| {

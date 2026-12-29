@@ -33,6 +33,17 @@ const ON_THE_KIT: &[&str] = &[
     "scene/bowed_head.rs",
     "scene/bowed_mesh.rs",
     "scene/bowed_props.rs",
+    // r51:halitus — the saxophone on its stage: its palette is kit/skin/boards_halitus.rs.
+    "views/inst/halitus.rs",
+    "views/inst/halitus_art.rs",
+    "views/inst/halitus_front.rs",
+    "views/inst/halitus_front_bands.rs",
+    "views/inst/halitus_front_hands.rs",
+    "views/inst/halitus_front_parts.rs",
+    "views/inst/halitus_read.rs",
+    "views/inst/halitus_reed.rs",
+    "views/inst/halitus_scene.rs",
+    "views/inst/halitus_vib.rs",
     // r49:tympanum — the Proscenium face and the editor under it (ADR 0190).
     "views/inst/tympanum.rs",
     "views/inst/tympanum_bake.rs",

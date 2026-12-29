@@ -42,7 +42,14 @@ pub(super) fn words(b: &mut Brush, c: &Cx<'_>, hits: &mut Hits, (cx, y): (f32, f
     let mid = Align2::CENTER_CENTER;
     let said = [note(key), written(now.inst, key)];
     put(b, c, sans(46.0, p.big, true), (cx, y + 66.0), mid, &said[0]);
-    put(b, c, sans(13.0, p.said, false), (cx, y + 90.0), mid, &said[1]);
+    put(
+        b,
+        c,
+        sans(13.0, p.said, false),
+        (cx, y + 90.0),
+        mid,
+        &said[1],
+    );
     let m = MARKS[mark(now.dynamic)];
     put(b, c, italic(21.0, p.soft), (cx, y + 118.0), mid, m);
     let [note, written] = said;
@@ -127,13 +134,28 @@ pub(super) fn chart(
         b.rrect(r, 8.0 * k, Fill::Solid(with_alpha(p.black, 0.34)));
         b.rrect_stroke(r, 8.0 * k, k, with_alpha(p.ivory, 0.26));
         let at = (cx + 1.0, top + 17.0);
-        put(b, c, sans(12.0, p.said, false), at, Align2::CENTER_CENTER, &t(key));
+        put(
+            b,
+            c,
+            sans(12.0, p.said, false),
+            at,
+            Align2::CENTER_CENTER,
+            &t(key),
+        );
     }
     for (name, [dx, dy, w, h]) in PLACES {
         let on = f.is_some_and(|f| f.holds(name));
-        let (ring, fill) = if on { (p.lit, p.lit) } else { (p.ivory, p.chart) };
+        let (ring, fill) = if on {
+            (p.lit, p.lit)
+        } else {
+            (p.ivory, p.chart)
+        };
         let r = Rect::from_center_size(m.p(cx + dx, y + dy), egui::vec2(w, h) * k);
-        let (round, line) = if w == h { (0.5 * w, 1.5) } else { (0.5 * w.min(h), 1.3) };
+        let (round, line) = if w == h {
+            (0.5 * w, 1.5)
+        } else {
+            (0.5 * w.min(h), 1.3)
+        };
         let out = r.expand(0.5 * line * k);
         b.rrect(out, (round + 0.5 * line) * k, Fill::Solid(ring));
         let within = r.shrink(0.5 * line * k);

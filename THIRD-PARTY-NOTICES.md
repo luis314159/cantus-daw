@@ -870,6 +870,16 @@ it is given gladly, here and in *Help ▸ About Cantus*. No MakeHuman code (AGPL
 converter reads the assets' plain-text formats itself. The faces are original (generic
 averages and modifiers chosen by eye), not any person's.
 
+## Halitus's pictures (Cantus's own) <!-- r51:halitus -->
+
+The saxophones of Halitus's window (`crates/cantus-ui/assets/halitus/*.png`) are Cantus's own
+work: the instruments are modelled in `tools/design/r51halitus/` (`sax_model.py`,
+`sax_build.py`) and rendered by `render_sax.py` and `curtain.py`; no photograph and no
+generated image is in them. `assets/halitus/SHA256SUMS` holds the hash of each, and a test
+holds the files to it. Mitsuba 3 (BSD-3-Clause) made the renders; none of it is in Cantus. The
+fingerings shown are read from the published chart named in
+`crates/cantus-ui/src/views/inst/halitus_fingers.rs`.
+
 ## Content
 
 No samples are bundled with Cantus. *Sound packs…* (in the sample browser) downloads a pack only when you click *Install*, and installs it only with its licence file, which stays in the pack's folder (`%LOCALAPPDATA%\Cantus\Content\<pack>`) beside a receipt (`cantus-pack.json`) that keeps its credit. Content is accepted under **CC0 1.0** and **CC BY 3.0 / 4.0** only (ADR 0042); nothing non-commercial, no-derivatives or share-alike. Music you make with these sounds is yours. *Help ▸ About Cantus* shows the same credits.
