@@ -700,9 +700,10 @@ fn a_linked_first_piece_never_drags_its_take() {
 }
 
 /// Final review (finding A1): laying a large selection — 4 000 windows of one take, every
-/// other one linked, as a drag preview lays it across a tempo change — stays within its
-/// budget (best of three): the linked pieces join their take by line in one sorted pass,
-/// not each against every window. The take still moves as one.
+/// other one linked, as a drag preview lays it across a tempo change — costs its windows and
+/// no more: the linked pieces join their take by line in one sorted pass, not each against
+/// every window. Eight times the windows cost 8 times, a pass against every window 64: laid in
+/// turns, the least of each, under 24 (r51:timing; before, 50 ms). The take still moves as one.
 #[test]
 fn laying_a_large_selection_keeps_to_its_budget() {
     use cantus_core::audio_time::{lay_chains, Member};
@@ -731,19 +732,28 @@ fn laying_a_large_selection_keeps_to_its_budget() {
         })
         .collect();
     let map = p.tempo_map();
-    let mut best = f64::MAX;
+    let (mut few, mut best) = (f64::MAX, f64::MAX);
     let mut laid = Vec::new();
-    for _ in 0..3 {
+    for _ in 0..20 {
+        let t0 = std::time::Instant::now();
+        let some = lay_chains(&map, &map, Ticks::beats(16), &members[..500]);
+        few = few.min(t0.elapsed().as_secs_f64());
+        assert_eq!(some.len(), 500);
         let t0 = std::time::Instant::now();
         laid = lay_chains(&map, &map, Ticks::beats(16), &members);
         best = best.min(t0.elapsed().as_secs_f64());
     }
-    println!("laying 4 000 windows: {:.2} ms", best * 1e3);
+    println!(
+        "laying 4 000 windows: {:.3} ms, {:.1} times 500's {:.3} ms",
+        best * 1e3,
+        best / few,
+        few * 1e3
+    );
     assert!(
         laid.iter().all(Option::is_some),
         "one take, every window laid with it"
     );
-    assert!(best < 0.05, "{:.1} ms", best * 1e3);
+    assert!(best < 24.0 * few, "{best} s against {few} s for 500");
 }
 
 /// One track, a 48 kHz source, the tempo `points` (none: the song's 120), the windows:

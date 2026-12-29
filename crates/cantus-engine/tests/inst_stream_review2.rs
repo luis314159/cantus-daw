@@ -775,7 +775,10 @@ fn many_damaged_files_at_once_are_recovered_one_at_a_time() {
 
 /// Third review #6: dragging a full-range zone's start (a sample dropped on Exemplar: seven
 /// mip levels) never blocks the compile — the interface's thread — even on a slow disk: the
-/// starts are handed to the reader and the snapshot waits beside, ready a moment later.
+/// starts are handed to the reader and the snapshot waits beside, ready once they are read.
+/// The disk is held for the whole drag, so an attach that waited for a start would wait for
+/// the hold's end, and one that waited a while and gave up is told by its time beside the same
+/// attach with nothing new to read, the two in turns (r51:timing; before, 8 ms).
 #[test]
 fn a_start_drag_never_blocks_the_compile() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -789,30 +792,33 @@ fn a_start_drag_never_blocks_the_compile() {
     };
     let mut cache = streaming();
     attach(&project(&zone(0.0), &[]), &mut cache);
-    einst::stream::set_read_delay(Duration::from_millis(5));
-    // The second-worst attach: a shared machine can preempt this thread once inside one
-    // (GitHub's Windows runner: 9.5 ms once, 2026-10-22); a blocking compile would put
-    // every attach of the drag over the budget, not one.
-    let mut times = Vec::with_capacity(40);
+    cache.wait_starts(Duration::from_secs(DEAD));
+    einst::stream::set_read_delay(Duration::from_secs(DEAD));
+    let (mut dragged, mut still) = (Vec::with_capacity(40), Vec::with_capacity(40));
     for step in 1..=40 {
-        let t = Instant::now();
-        attach(&project(&zone(step as f32 * 7_000.0), &[]), &mut cache);
-        times.push(t.elapsed());
+        let new = project(&zone(step as f32 * 7_000.0), &[]);
+        // The new start, then the same one again: all it asks is asked already.
+        for times in [&mut dragged, &mut still] {
+            let t = Instant::now();
+            attach(&new, &mut cache);
+            times.push(t.elapsed());
+        }
+        assert!(
+            !cache.starts_ready(),
+            "nothing is read while the disk is held"
+        );
     }
-    times.sort();
-    let worst = times[times.len() - 2];
-    let ready = {
-        let t = Instant::now();
-        cache.wait_starts(Duration::from_millis(500));
-        t.elapsed()
-    };
     einst::stream::set_read_delay(Duration::ZERO);
-    eprintln!("the second-slowest attach of the drag: {worst:?}; ready {ready:?} after");
+    dragged.sort();
+    still.sort();
+    let (new, same) = (dragged[20], still[20]);
+    eprintln!("an attach of the drag: {new:?}; with no new start: {same:?} (medians)");
     assert!(
-        worst < Duration::from_millis(8),
-        "a frame's budget: {worst:?}"
+        new < same * 8,
+        "the compile waits for its starts: {new:?}, {same:?} with nothing new"
     );
-    assert!(cache.starts_ready());
+    cache.wait_starts(Duration::from_secs(DEAD));
+    assert!(cache.starts_ready(), "ready once the disk answers");
 }
 
 /// Third review #7: while another zone's start is edited every ten callbacks, a voice playing
@@ -883,7 +889,9 @@ fn start_edits_never_make_a_playing_voice_late() {
 }
 
 /// Third review #6: the engine handle holds back a snapshot whose zone starts are not read
-/// yet — never waiting itself — and sends it from the next frames once they are.
+/// yet — never waiting itself — and sends it from the next frames once they are. The disk is
+/// held meanwhile: a handle that waited for the starts would have nothing left to hold back
+/// (r51:timing; before, 8 ms).
 #[test]
 fn a_snapshot_waits_beside_for_its_starts() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -901,15 +909,18 @@ fn a_snapshot_waits_beside_for_its_starts() {
     h.set_snapshot(s);
     // A full-range zone keeps the blocks after its head ready too: sent once they are.
     wait_until("the first starts", 2, || !h.flush_pending());
-    einst::stream::set_read_delay(Duration::from_millis(5));
+    einst::stream::set_read_delay(Duration::from_secs(DEAD));
     let t = Instant::now();
     let s = h.compile(&project(&zone(200_000.0), &[]), 2);
     h.set_snapshot(s);
     let took = t.elapsed();
     assert!(h.snapshot_pending(), "held back for its starts");
-    wait_until("the starts", 2, || !h.flush_pending());
     einst::stream::set_read_delay(Duration::ZERO);
-    assert!(took < Duration::from_millis(8), "{took:?}");
+    assert!(
+        took < Duration::from_secs(DEAD),
+        "it waited for the disk: {took:?}"
+    );
+    wait_until("the starts", DEAD, || !h.flush_pending());
 }
 
 /// Third review #8: a fresh note played fast on a sample dropped across the keyboard (root
@@ -1161,7 +1172,9 @@ fn sent_start(h: &EngineHandle) -> f32 {
 
 /// Fourth review #2: while a zone's start is dragged for two seconds on a slow disk, every
 /// other change — a mute here — reaches the engine in the same frame; only that zone's table
-/// waits for its start's blocks, never past 250 ms from the first change it waited for.
+/// waits for its start's blocks, never past 250 ms from the first change it waited for: the
+/// first frame that comes after an edit's 250 ms finds it landed, however late that frame is
+/// (r51:timing; before, 290 ms by the clock, frames and all).
 #[test]
 fn a_start_drag_never_holds_back_the_rest_of_the_project() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -1175,32 +1188,44 @@ fn a_start_drag_never_holds_back_the_rest_of_the_project() {
     wait_until("the first starts", 3, || !h.flush_pending());
     einst::stream::set_read_delay(Duration::from_millis(20));
     let t0 = Instant::now();
-    // When each start was asked for: the oldest edit not landed yet is the lag.
+    // When each start had been handed over: its wait began by then.
     let mut asked: Vec<(f32, Instant)> = Vec::new();
-    let mut worst = Duration::ZERO;
+    let (mut worst, mut held, mut due) = (Duration::ZERO, 0, 0);
     let mut rev = 2;
     let mut start = 0.0f32;
-    while t0.elapsed() < Duration::from_secs(2) {
+    while t0.elapsed() < Duration::from_secs(2) || rev < 100 {
         start += 7_000.0;
-        asked.push((start, Instant::now()));
         let mute = rev % 2 == 0;
+        let frame = Instant::now();
         h.flush_pending();
+        let landed = sent_start(&h);
+        for &(s, at) in &asked {
+            if frame.duration_since(at) >= cantus_engine::backend::HOLD_BOUND {
+                due += 1;
+                assert!(s <= landed, "start {s} past its bound: {landed} plays");
+            }
+        }
+        // Landed and seen in time: only what still waits is looked at again.
+        asked.retain(|(s, _)| *s > landed);
+        if let Some(&(_, at)) = asked.first() {
+            worst = worst.max(frame.duration_since(at));
+        }
         let s = h.compile(&exemplar_and_voice(&a, start, mute, false), rev);
         h.set_snapshot(s);
         rev += 1;
         let sent = h.sent_snapshot().unwrap();
         assert_eq!(!sent.tracks[0].audible, mute, "the mute in the same frame");
-        let landed = sent_start(&h);
-        if let Some(&(_, at)) = asked.iter().find(|(s, _)| *s > landed) {
-            worst = worst.max(at.elapsed());
+        if sent_start(&h) < start {
+            held += 1;
+            asked.push((start, Instant::now()));
         }
         std::thread::sleep(Duration::from_millis(16));
     }
     einst::stream::set_read_delay(Duration::ZERO);
-    eprintln!("the zone's table waited at most {worst:?}");
+    eprintln!("{held} starts waited, at most {worst:?} at a frame; {due} came due");
     assert!(
-        worst < Duration::from_millis(250 + 40),
-        "never past the absolute bound: {worst:?}"
+        held > 0 && due > 0,
+        "the drag outran the disk: {held}, {due}"
     );
 }
 

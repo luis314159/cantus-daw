@@ -18,7 +18,7 @@ use cantus_dsp::exemplar::stream::{Board, Cursor, Pool, StartPin, BLOCK};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Blocks the reader keeps ready ahead of each voice, after the one it reads.
 pub const LOOKAHEAD: usize = cantus_dsp::exemplar::stream::READ_AHEAD;
@@ -46,7 +46,8 @@ const QUIET: Duration = Duration::from_millis(20);
 /// A pause before every block read, µs: the stress test's slow disk (0: none).
 static READ_DELAY_US: AtomicU64 = AtomicU64::new(0);
 
-/// Make every block read take `d` longer — a slow disk, for the stress test.
+/// Make every block read take `d` longer — a slow disk, for the stress test. A read already
+/// waiting follows it: a disk held for minutes answers as soon as the delay is taken away.
 pub fn set_read_delay(d: Duration) {
     READ_DELAY_US.store(d.as_micros() as u64, Ordering::Relaxed);
 }
@@ -565,9 +566,13 @@ impl Reader {
 
     /// Block `block` of level `level`, interleaved.
     fn load(&mut self, e: &Entry, level: usize, block: usize) -> Result<Vec<f32>, Fault> {
-        let delay = READ_DELAY_US.load(Ordering::Relaxed);
-        if delay > 0 {
-            std::thread::sleep(Duration::from_micros(delay));
+        let asked = Instant::now();
+        loop {
+            let delay = Duration::from_micros(READ_DELAY_US.load(Ordering::Relaxed));
+            if delay.is_zero() || asked.elapsed() >= delay {
+                break;
+            }
+            std::thread::sleep((delay - asked.elapsed().min(delay)).min(QUIET));
         }
         let lo = block * BLOCK;
         let hi = ((block + 1) * BLOCK).min(e.stream.frames[level]);
