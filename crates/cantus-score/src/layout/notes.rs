@@ -12,6 +12,9 @@ use crate::model::{Kind, Score, Stem};
 use crate::text::TextMeasure;
 use std::collections::HashMap;
 
+/// r51:conductor — a black notehead's width: where a dynamic is centred under a rest.
+const HEAD: f32 = 1.18;
+
 /// Where a notehead was drawn: what a tie needs.
 #[derive(Copy, Clone, Debug)]
 pub struct HeadPlace {
@@ -124,7 +127,7 @@ pub fn draw_staff(
                 let key = (b, entry.voice, entry.event);
                 if let Some((g, y)) = sh.rest {
                     // r51:conductor — a piano's dynamic over the right hand's rest.
-                    dynamics.extend(e.dynamic.map(|d| (ex, d)));
+                    dynamics.extend(e.dynamic.map(|d| (ex + HEAD / 2.0, d)));
                     items.push(glyph(g, ex, y, None));
                     for d in &sh.dots {
                         items.push(glyph(Glyph::AugmentationDot, ex + d.0, d.1, None));
@@ -252,7 +255,7 @@ pub fn draw_staff(
                 }
                 if let Some(d) = e.dynamic {
                     // r51:conductor — centred on the head beside the stem.
-                    let w = sh.heads.first().map_or(1.18, |h| h.glyph.width());
+                    let w = sh.heads.first().map_or(HEAD, |h| h.glyph.width());
                     dynamics.push((ex + w / 2.0, d));
                 }
             }

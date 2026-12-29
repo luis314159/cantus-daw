@@ -474,7 +474,7 @@ fn dynamics_stand_where_a_player_looks_for_them() {
                         .filter(|h| h[1] > top - 6.0 && h[3] < next + 6.0)
                         .map(|h| ((h[0] + h[2]) / 2.0 - cx).abs())
                         .fold(f32::MAX, f32::min);
-                    assert!(near < 0.75, "staff {si}: {near} off its note");
+                    assert!(near < 0.5, "staff {si}: {near} off its note");
                     for l in &bars {
                         let apart = l[2] < b[0] - 0.15 || l[0] > b[2] + 0.15;
                         assert!(apart || l[3] < b[1] || l[1] > b[3], "{b:?} on {l:?}");
