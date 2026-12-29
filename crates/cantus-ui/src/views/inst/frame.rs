@@ -263,7 +263,16 @@ fn view_at(kind: InstrumentKind, i: usize) -> View {
 
 /// Whether the keyboard card shows: the user's choice, or Play view by default.
 pub fn keyboard_shown(app: &CantusApp) -> bool {
-    app.inst.keyboard.unwrap_or(app.inst.view == View::Play)
+    app.inst.keyboard.unwrap_or_else(|| match app.inst.view {
+        View::Play => true,
+        // r51:halitus — its Edit is a board with the keyboard under it.
+        View::Edit => {
+            let track = app.inst.open.and_then(|t| app.project().track(t));
+            let kind = track.and_then(|t| t.instrument.native()).map(|n| n.kind);
+            kind == Some(InstrumentKind::Reed) && halitus::front::on()
+        }
+        _ => false,
+    })
 }
 
 /// The open editor hosted in `ui` at its natural size from `ui`'s top-left, standing in for
@@ -574,6 +583,10 @@ fn shell_body(
     // r51:faces7 — Organum's console too.
     let console =
         spec.kind == InstrumentKind::Organ && app.inst.view == View::Play && organ::console::on();
+    // r51:halitus — Halitus's stage too, in Play and in Edit.
+    let reed = spec.kind == InstrumentKind::Reed
+        && matches!(app.inst.view, View::Play | View::Edit | View::Mixer | View::Voicing)
+        && halitus::front::on();
     let bands = (!matches!(
         spec.kind,
         InstrumentKind::Dancer | InstrumentKind::AcousticDrums
@@ -586,6 +599,7 @@ fn shell_body(
         && !unda
         && !algo
         && !bow
+        && !reed
         && !console)
         .then(|| Bands {
             macros_open: !app.inst.macros_closed,
@@ -628,6 +642,7 @@ fn shell_body(
         || unda
         || algo
         || bow
+        || reed
         || console
     {
         body_rect
@@ -680,6 +695,9 @@ fn shell_body(
         View::Play if algo => fm::algo::view(app, &mut view, track, spec, s, area),
         // r51:faces7 — Arcus's bow: the board in the window.
         View::Play if bow => arcus::front::view(app, &mut view, track, spec, s, area),
+        // r51:halitus — the saxophone on its stage, and Edit's board: in the window.
+        View::Play if reed => halitus::front::view(app, &mut view, track, spec, s, area, false),
+        View::Edit if reed => halitus::front::view(app, &mut view, track, spec, s, area, true),
         // r51:faces7 — Chorda's music desk: the board in the window.
         View::Play if desk => chorda::desk::view(app, &mut view, track, spec, s, area),
         // r51:faces7 — Organum's console: the board in the window.
@@ -1108,6 +1126,12 @@ pub fn face_of(kind: InstrumentKind) -> Option<(&'static str, &'static str, &'st
         InstrumentKind::BowedString => {
             Some((arcus::front::UNIT, arcus::front::NEW, "face.arcus.new"))
         }
+        // r51:halitus
+        InstrumentKind::Reed => Some((
+            halitus::front::UNIT,
+            halitus::front::NEW,
+            "face.halitus.new",
+        )),
         // r51:faces7
         InstrumentKind::Chorda => Some((chorda::desk::UNIT, chorda::desk::NEW, "face.chorda.new")),
         // r51:faces7

@@ -5108,6 +5108,9 @@ impl CantusApp {
         crate::macos::open::serve(self, ctx);
         self.engine.poll();
         self.inst.prune_scenes(self.bus.project(), self.epoch); // r40:fix-f
+        let parked = &self.editors.inst; // r51:halitus
+        self.inst
+            .keep_stands(|id| parked.iter().any(|(t, _)| t.0 == id));
         self.tick_play_count_in();
         // The playhead's wrap, before anything this frame is recorded (review 4, #17).
         self.note_playhead();

@@ -29,8 +29,25 @@ halitus.legato_kind.slurred = Slurred
 # ---- the editor ----
 halitus.dynamic = Dynamic and tuning
 halitus.output = Output
-halitus.notes = C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
 halitus.read.folded = Moved by octaves into the range
+
+# ---- the saxophone on its stage (docs/round51/halitus-face.md) ----
+face.halitus.new = On stage
+halitus.written = written
+halitus.hand.left = Left hand
+halitus.hand.right = Right hand
+halitus.fingers.hint = Fingering: in colour, what the player presses. The bar beside the first circle is the octave key, the thumb's.
+halitus.reed = The reed
+halitus.reed.opening = Opening
+halitus.reed.closed = closed
+halitus.reed.period = one period
+halitus.hint.tube = Press the tube to play the note whose first open hole is there. Shift adds the octave key.
+halitus.hint.mouthpiece = Drag the mouthpiece along its cork: on is sharper, off is flatter. Double-click for none.
+halitus.hint.bell = Drag the bell up for more level, down for less. Double-click for 0 dB.
+halitus.hint.turbulence = Drag it into the mouthpiece for a breathier reed. Double-click for the default.
+halitus.hint.crest = Drag the crest up for a deeper vibrato, sideways to change its rate. Double-click for the defaults.
+halitus.hint.hairpin = The dynamic of the note that sounds, from pp to ff.
+halitus.hint.die = Throw the die: the player's small differences, note to note, fall another way.
 
 # ---- the credit (About) ----
 about.credits.halitus = Halitus, the saxophone, takes its colour and its loudness at each dynamic from measurements of TinySOL (Cella et al., IRCAM; CC BY 4.0) and Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), and of Karoryfer Weresax, VCSL and SaxTimbre (CC0, credited gladly). Its reed's resonance and how it stiffens under the lip follow Tonetti & Piana, Forum Acusticum 2025 (CC BY 3.0). No sample of them is bundled or played.
@@ -46,3 +63,5 @@ halitus.vib.rate.short = Vib rate
 halitus.bend.short = Bend
 halitus.transpose.short = Transp.
 halitus.fine.short = Fine
+halitus.inst_kind.alto.short = Alto sax
+halitus.inst_kind.tenor.short = Tenor sax
