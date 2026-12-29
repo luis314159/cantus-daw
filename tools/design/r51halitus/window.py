@@ -3,6 +3,7 @@ comes from picture.py; the rest is drawn with shapes the kit paints.
 
 window.py <board> <out folder>      boards: see BOARDS at the foot; `all` for every one
 """
+import colorsys
 import json
 import math
 import os
@@ -18,31 +19,58 @@ from PIL import Image  # noqa: E402
 
 import fingering as fg  # noqa: E402
 import picture  # noqa: E402
-from svgkit import COND, MONO, SANS, Svg, ang, arc, mix, pt  # noqa: E402
+import svgkit  # noqa: E402
+from svgkit import Svg, ang, arc, mix, pt  # noqa: E402
+
+SANS, MONO = svgkit.SANS + ", Cantus Signs", svgkit.MONO + ", Cantus Signs"
 
 WORK = pathlib.Path(os.environ["HALITUS_LAYERS"])
 REED = json.load(open(HERE / "reed_cycles.json"))
-NOTES = "Do, Do#, Re, Mib, Mi, Fa, Fa#, Sol, Lab, La, Sib, Si".split(", ")
+# `note_names::key_class`: F sharp and C sharp, E, A and B flat, as a player's chart spells them;
+# the system is the user's setting (letters unless they choose otherwise)
+SOLFEGE = "Do Do♯ Re Mi♭ Mi Fa Fa♯ Sol La♭ La Si♭ Si".split()
+LETTERS = "C C♯ D E♭ E F F♯ G A♭ A B♭ B".split()
+NAMES = [SOLFEGE]
 MARKS = ("pp", "p", "mf", "f", "ff")
 
 NIGHT = dict(name="noche", light=False, bg="#0a171c", chrome="#071216", top="#142a31", panel="#0e2127", edge="#27464e",
-             tick="#d4a446", title="#e6efee", rule="#2b4a52", text="#dce9e8", dim="#8ba7a7", unit="#e0b65a", accent="#d4a446",
+             tick="#d4b648", title="#e6efee", rule="#2b4a52", text="#dce9e8", dim="#8ba7a7", unit="#e0c25a", accent="#d4b648",
              track="#5d8285", cap="#22292b", cap_hi="#4a5557", pointer="#f2f6f5", well="#07161a", well_edge="#27464e",
-             key_w="#d6dcdc", key_b="#0d1416", trim="#b8893a", ice="#9fe6ec", glass="#07161a", grid="#1d3a42", on="#1d3b43")
+             key_w="#d6dcdc", key_b="#0d1416", trim="#b8933a", ice="#9fe6ec", glass="#07161a", grid="#1d3a42", on="#1d3b43")
 PAPER = dict(name="papel", light=True, bg="#e2ebe8", chrome="#d4e0dc", top="#f3f7f5", panel="#e9f0ed", edge="#b4c7c2",
-             tick="#8a6416", title="#10262b", rule="#c2d2ce", text="#12282d", dim="#465d61", unit="#7a5410", accent="#9a6e1c",
+             tick="#86690f", title="#10262b", rule="#c2d2ce", text="#12282d", dim="#465d61", unit="#74570e", accent="#8c6f18",
              track="#6f878a", cap="#2e3537", cap_hi="#66716f", pointer="#ffffff", well="#d9e4e1", well_edge="#b0c2be",
-             key_w="#fbfcfb", key_b="#1a2224", trim="#a37624", ice="#1f7f8c", glass="#d9e4e1", grid="#bccdc8", on="#fbfdfc")
+             key_w="#fbfcfb", key_b="#1a2224", trim="#a37f24", ice="#1f7f8c", glass="#d9e4e1", grid="#bccdc8", on="#fbfdfc")
 
 
 def note_name(n):
-    return f"{NOTES[n % 12]}{n // 12 - 1}"
+    return f"{NAMES[0][n % 12]}{n // 12 - 1}"
+
+
+def club(t):
+    """The Club's petrol: every neutral at 200 degrees, 26 from Lapsus's teal body (174) and 8
+    past Cribrum's Petrol, whose orange stands 27 from this brass (see halitus-face.md)."""
+    for k in ("bg", "chrome", "top", "panel", "edge", "title", "rule", "text", "dim", "track", "well", "well_edge", "glass", "grid", "on"):
+        r, g, b = (int(t[k][i:i + 2], 16) / 255 for i in (1, 3, 5))
+        _, li, s = colorsys.rgb_to_hls(r, g, b)
+        t[k] = "#" + "".join(f"{round(v * 255):02x}" for v in colorsys.hls_to_rgb(200 / 360, li, s))
+    return t
+
+
+club(NIGHT)
+club(PAPER)
 
 
 class Face(Svg):
     def __init__(self, t, w=1040, h=680):
         super().__init__(w, h, t["bg"])
         self.t = t
+
+    def text(self, *a, **k):
+        """The signs as `design.rs` tunes them: 0.92 of the size, raised 0.15 em."""
+        super().text(*a, **k)
+        for c in "♯♭":
+            self.body[-1] = self.body[-1].replace(c, f'<tspan font-size="0.92em" dy="-0.163em">{c}</tspan><tspan dy="0.15em">\u200b</tspan>')
 
     # ---- parts of the Club skin
     def card(self, x, y, w, h, title, tail=None):
@@ -86,6 +114,13 @@ class Face(Svg):
         self.text(x, y - r - 11, label, 12, self.t["text"], SANS, 400, "middle")
         self.knob(x, y, r, v, d)
         self.value(x - w / 2, y + r + 7, w, val, unit)
+
+    def over(self, x, y, label, val, unit, v, d=0.0, w=50, r=17):
+        """The same with its label over both: for a name longer than its place beside a knob.
+        x, y: the knob's centre."""
+        self.text(x - r - 3, y - r - 12, label, 12, self.t["text"], SANS, 400)
+        self.knob(x, y, r, v, d)
+        self.value(x + r + 9, y - 9.5, w, val, unit)
 
     def choice(self, x, y, w, h, names, on, size=12):
         t = self.t
@@ -235,7 +270,7 @@ def reed_view(s, x, y, w, h, inst, dyn, aire, live, trace=False):
         s.path(d([P(a, v) for a, v in zip(L, top(q, L))] + [P(a, v) for a, v in zip(L[::-1], (top(q, L) + thick(L))[::-1])]) + " Z", fill=cane)
     if live:
         a, b = float(cyc.max()), float(cyc.min())
-        glow = "#e0b65a" if not t["light"] else "#a37624"
+        glow = t["unit"] if not t["light"] else t["trim"]
         s.path(d([P(q, v) for q, v in zip(M, top(b, M))] + [P(q, v) for q, v in zip(M[::-1], (top(a, M) + thick(M))[::-1])]) + " Z", fill=glow, op=.28)
         reed(float(np.interp(8, np.arange(48), cyc)))
         for q in (a, b):
@@ -324,12 +359,19 @@ def fingers(s, cx, y, inst, note):
 
     def bar(x, yy, w, hh, on):
         s.rect(x - w / 2, yy - hh / 2, w, hh, min(w, hh) / 2, fill=ice if on else "#14090b", stroke=ice if on else ivory, sw=1.3)
+    # two hands, each on its own ground under its own name
+    for yy, hh, n in ((y, 112, "Mano izquierda"), (y + 118, 136, "Mano derecha")):
+        s.rect(cx - 49, yy, 100, hh, 8, fill="#000", op=.34)
+        s.rect(cx - 49, yy, 100, hh, 8, stroke=ivory, sw=1, op=.26)
+        s.text(cx + 1, yy + 17, n, 12, "#f3e6d2", SANS, 400, "middle")
+    y += 26
     for i, k in enumerate(("t1", "t2", "t3")):
         dot(cx, y + 12 + i * 25, 9, k in h)
-    s.line(cx - 15, y + 82, cx + 15, y + 82, ivory, 1.4)
+    y += 34
     for i, k in enumerate(("r1", "r2", "r3")):
         dot(cx, y + 102 + i * 25, 9, k in h)
-    bar(cx - 25, y + 8, 7, 18, f["octave"])
+    y -= 34
+    bar(cx - 25, y + 12, 7, 18, f["octave"])
     for i, k in enumerate(("palmD", "palmEb", "palmF")):
         bar(cx + 22 + i * 10, y + 8 + i * 3, 6, 16, k in h)
     bar(cx + 31, y + 50, 26, 7, "tGs" in h)
@@ -337,9 +379,9 @@ def fingers(s, cx, y, inst, note):
     bar(cx + 24, y + 70, 12, 7, "tB" in h)
     bar(cx + 38, y + 70, 12, 7, "tBb" in h)
     for i, k in enumerate(("sideE", "sideC", "sideBb")):
-        bar(cx - 28, y + 96 + i * 17, 7, 13, k in h)
-    bar(cx - 14, y + 172, 22, 7, "tEb" in h)
-    bar(cx - 14, y + 182, 22, 7, "tC" in h)
+        bar(cx - 28, y + 130 + i * 17, 7, 13, k in h)
+    bar(cx - 14, y + 205, 22, 7, "tEb" in h)
+    bar(cx - 14, y + 215, 22, 7, "tC" in h)
     del off
 
 
@@ -352,14 +394,15 @@ def scene(s, x, y, w, h, inst, note, dyn, aire, folded=False):
     extra = H - im.shape[0]
     # the curtain goes on upward: its own rows, mirrored once
     full[extra:, :] = im[:, :W]
-    c = picture.curtain(inst, t["name"])
+    A = picture.app(inst)
+    c = A.room[t["name"]]
     full[:extra, :] = c[:extra][::-1, :W]
     # the read-out's place: the light falls off behind it
     yy, xx = np.mgrid[0:H, 0:W] / 2
-    q = np.clip(1 - np.hypot((xx - 372) / 118, (yy - 190) / 235), 0, 1)
+    q = np.clip(1 - np.hypot((xx - 372) / 118, (yy - 215) / 260), 0, 1)
     q = q * q * (3 - 2 * q)
     cov = np.zeros((H, W))
-    cov[extra:] = picture.still(inst, ())[:, :W, 3]
+    cov[extra:] = A.rest[:, :W, 3]
     full *= (1 - (.62 if t["light"] else .55) * q * (1 - cov))[..., None]
     p = WORK / f"scene-{inst}-{t['name']}-{note}-{dyn}-{aire}.png"
     Image.fromarray((np.clip(full, 0, 1) * 255 + .5).astype(np.uint8)).save(p)
@@ -370,12 +413,12 @@ def scene(s, x, y, w, h, inst, note, dyn, aire, folded=False):
     s.close()
     cx = x + 372
     if note is None:
-        fingers(s, cx, y + 146, inst, None)
+        fingers(s, cx, y + 138, inst, None)
         return
     s.text(cx, y + 66, note_name(note), 46, "#fdf6e8", SANS, 600, "middle")
     s.text(cx, y + 90, f"escrita {note_name(note + fg.WRITTEN_UP[inst])}", 13, "#f3e6d2", SANS, 400, "middle")
     s.text(cx, y + 118, MARKS[int(round(dyn))], 21, "#bff3f5", SANS, 600, "middle", italic=True)
-    fingers(s, cx, y + 146, inst, note)
+    fingers(s, cx, y + 138, inst, note)
 
 
 def tiles(s, x, y, w, h, inst, stack=False):
@@ -428,10 +471,11 @@ def modulation(s, x, y, w, h):
 PRESETS = {"ballad": ("alto", "Alto de balada", 10, 4.85, 6, -6.5), "smoky": ("tenor", "Tenor ahumado", 12, 4.6, 9, -7.0)}
 
 
-def play(theme, preset, note=None, dyn=2.0):
+def play(theme, preset, note=None, dyn=2.0, hint=None):
     inst, name, depth, rate, aire, gain = PRESETS[preset]
     s = Face(theme)
     live = note is not None
+    s.hint = hint or s.hint
     s.shell(0, name, "Voces 1 / 1" if live else "Voces 0 / 1", (.30 + .13 * dyn) if live else 0)
     scene(s, 9.5, 37.5, 442, 550, inst, note, dyn, aire)
     x, w = 461, 571
@@ -441,23 +485,23 @@ def play(theme, preset, note=None, dyn=2.0):
     s.text(x + 466, 84, "Notas solapadas", 12, theme["text"], SANS, 400, "middle")
     s.choice(x + 376, 94, 183, 28, ("Picadas", "Ligadas"), 1)
     # the reed and the vibrato
-    y, h, a = 146, 184, 282
+    y, h, a = 146, 184, 258
     s.card(x, y, a, h, "La caña")
     reed_view(s, x + 10, y + 28, a - 20, 95, inst, dyn, aire, live)
-    s.cell(x + 107, y + 156, "Aire", f"{aire:.1f}", "dB", aire / 12)
+    s.cell(x + 95, y + 156, "Aire", f"{aire:.1f}", "dB", aire / 12)
     bx, bw = x + a + 6, w - a - 6
     s.card(bx, y, bw, h, "Vibrato")
     vibrato_view(s, bx + 10, y + 28, bw - 20, 95, depth, rate)
-    s.cell(bx + 34, y + 156, "Vibrato", f"{depth}", "ct", depth / 40, w=58)
-    s.cell(bx + 170, y + 156, "Vel. vib.", f"{rate:.2f}", "Hz", (rate - 3) / 4, (4.85 - 3) / 4, w=68)
+    s.cell(bx + 33, y + 156, "Vibrato", f"{depth}", "ct", depth / 40, w=52)
+    s.cell(bx + 151, y + 156, "Velocidad del vibrato", f"{rate:.2f}", "Hz", (rate - 3) / 4, (4.85 - 3) / 4, w=68)
     # the dynamic and the tuning
     y, h, a = 336, 150, 390
     s.card(x, y, a, h, "Dinámica y afinación")
     s.text(x + 11, y + 40, "Dinámica desde", 12, theme["text"], SANS, 400)
     s.choice(x + 10, y + 47, 224, 26, ("Velocidad", "Soplo", "Expresión"), 0)
-    hairpin(s, x + 252, y + 42, 126, 20, dyn, live)
-    for i, (n, v, u, q, d) in enumerate((("Bend", "2", "st", 2 / 12, 2 / 12), ("Transponer", "0", "st", .5, .5), ("Afinación fina", "0", "ct", .5, .5))):
-        s.cell(x + 34 + (0, 114, 240)[i], y + 116, n, v, u, q, d, w=50)
+    hairpin(s, x + 252, y + 35, 126, 20, dyn, live)
+    for i, (n, v, u, q, d) in enumerate((("Rango de inflexión", "2", "st", 2 / 12, 2 / 12), ("Transponer", "0", "st", .5, .5), ("Afinación fina", "0", "ct", .5, .5))):
+        s.over(x + 32 + (0, 129, 258)[i], y + 121, n, v, u, q, d, w=52)
     bx, bw = x + a + 6, w - a - 6
     s.card(bx, y, bw, h, "Salida")
     s.below(bx + 48, y + 80, "Ganancia", f"{gain:.1f}".replace("-", "−"), "dB", (gain + 48) / 60, .8, w=72)
@@ -555,8 +599,8 @@ def gestures(theme):
     call(66, 80, 118, 46, "Boquilla: Afinación fina", "Arrástrala por el corcho", 164)
     call(170, 250, 186, 196, "Tubo: toca la nota", "El primer agujero abierto", 160)
     call(262, 362, 280, 372, "Campana: Ganancia", "Arriba más, abajo menos", 160)
-    call(633, 211, 586, 146, "Turbulencia: Aire", "Llévala hacia dentro", 150)
-    call(904.5, 208, 900, 146, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
+    call(618.5, 213, 572, 146, "Turbulencia: Aire", "Llévala hacia dentro", 150)
+    call(892, 208, 888, 146, "Onda: Vibrato", "Alto: cents. Ancho: Hz", 124)
     return s
 
 
@@ -569,15 +613,33 @@ def save(s, name, out):
     print(name, flush=True)
 
 
+CHART = "Digitación: en color, lo que el saxofonista pulsa. La barra junto al primer círculo es la llave de octava, del pulgar."
+
+
+def pointed(s):
+    """The pointer over the finger chart, whose hint is at the foot."""
+    x, y = 398, 356
+    s.path(f"M{x},{y} v17 l4,-3.6 l2.6,6 l2.8,-1.2 l-2.6,-5.9 h5.4 Z", fill="#ffffff", stroke="#10181a", sw=1)
+    return s
+
+
+def letters(f):
+    NAMES[0] = LETTERS
+    try:
+        return f()
+    finally:
+        NAMES[0] = SOLFEGE
+
+
 BOARDS = {
     "tocar-noche-alto-sonando": lambda: play(NIGHT, "ballad", 69, 3),
     "tocar-noche-alto-reposo": lambda: play(NIGHT, "ballad"),
-    "tocar-noche-tenor-sonando": lambda: play(NIGHT, "smoky", 48, 2),
+    "tocar-noche-tenor-sonando": lambda: pointed(play(NIGHT, "smoky", 48, 2, hint=CHART)),
     "tocar-papel-alto-sonando": lambda: play(PAPER, "ballad", 69, 3),
     "tocar-papel-alto-reposo": lambda: play(PAPER, "ballad"),
     "tocar-papel-tenor-sonando": lambda: play(PAPER, "smoky", 48, 2),
     "editar-noche-alto-sonando": lambda: edit(NIGHT, "ballad", 69, 3),
-    "editar-papel-alto-sonando": lambda: edit(PAPER, "ballad", 69, 3),
+    "editar-papel-alto-sonando": lambda: letters(lambda: edit(PAPER, "ballad", 69, 3)),      # the names as they come
     "gestos": lambda: gestures(NIGHT),
 }
 

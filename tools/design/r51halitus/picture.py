@@ -1,15 +1,16 @@
 """Round 51, Halitus: the picture as the app would put it together, at 2x (884 x 1052), from
-the layers it would ship and nothing else:
+the files it would ship and nothing else:
 
 1. the curtain, half size, stretched;
-2. the instrument at rest;
-3. for every key that has moved, its piece cut from the one picture with every key moved;
-4. the breath, a ribbon along the bore (a strip of triangles in the app);
-5. the keywork again over the breath, so that the breath runs inside the tube;
-6. the touches held, lit, and the holes the sound leaves by.
+2. the instrument, its moved keys written into it from their sheet;
+3. the breath: the bore's dark and the ribbon, a strip of triangles; its light at the holes;
+4. the keywork over the breath: the same picture by the keywork's share of each pixel;
+5. a mark on every touch held.
 
-`still()` gives the composite with no light on it, to be compared with a true render of the
-same fingering (`compare()`), `sizes()` writes the app's files and says how large they are.
+picture.py ship <folder>/ship        writes the files, and their places into places.json
+picture.py compare alto:69 ...       the picture so made against a true render of the fingering
+picture.py <inst> <room> <note|-> <dynamic> <aire> <out.png>
+HALITUS_LAYERS is the folder of the layers; the files are read from its `ship`.
 """
 import json
 import os
@@ -68,26 +69,14 @@ def piece(inst, elem):
     return _cache[k]
 
 
-def still(inst, down):
-    base = layer(inst, "rest")[0].copy()
-    act = layer(inst, "active")[0]
-    pm = lambda q: np.dstack([q[..., :3] * q[..., 3:], q[..., 3]])
-    out, A = pm(base), pm(act)
-    for e in sorted(down):
-        m = piece(inst, e)
-        if m is not None:
-            out = out * (1 - m[..., None]) + A * m[..., None]
-    return out                       # premultiplied
-
-
 def compare(inst, note):
     """The composite against a true render of the same fingering, over the instrument."""
     t = layer(inst, str(note))[0]
     t = np.dstack([t[..., :3] * t[..., 3:], t[..., 3]])
-    q = still(inst, fg.of(inst, note)["down"])
+    q = app(inst).hold(fg.of(inst, note)["down"])[0]
     d = np.abs(t - q).max(-1)
     on = t[..., 3] > .5
-    rest = still(inst, ())
+    rest = app(inst).rest
     moved = np.abs(t - rest).max(-1)
     return dict(note=note, mean=float(d[on].mean() * 255), p99=float(np.percentile(d[on], 99) * 255),
                 over32=float((d[on] > 32 / 255).mean() * 100), unmoved_over32=float((moved[on] > 32 / 255).mean() * 100))
@@ -189,150 +178,256 @@ def halo(shape, x, y, r, a):
     return a * np.clip(1 - d, 0, 1) ** 2
 
 
-def curtain(inst, room):
-    im = np.load(os.path.join(LAYERS, f"cur-{inst}-{room}.npy"))
-    im = np.dstack([nd.gaussian_filter(im[..., i], .9) for i in range(4)])
-    q = tone.rgba(im, ev=0.0)[..., :3]
-    return np.asarray(Image.fromarray((q * 255 + .5).astype(np.uint8)).resize((884, 1052), Image.BICUBIC), float) / 255
+def mix_in(out, col, a):
+    """A flat colour painted over the picture with a cover, as the app's meshes are."""
+    a = a[..., None] if a.ndim == 2 else a
+    return out * (1 - a) + np.asarray(col) * a
+
+
+def glow_in(out, a):
+    """Light laid on: the breath's colour premultiplied, with only part of its cover (the one
+    way to add light the app's painter has)."""
+    return out * (1 - .55 * a[..., None]) + AIR * a[..., None]
+
+
+class App:
+    """One instrument as the app holds it: made from the files `ship` writes and the table in
+    places.json, from nothing else. A change of fingering rewrites the places of the keys
+    that moved (`TextureHandle::set_partial`); the breath runs between the two pictures."""
+
+    def __init__(self, inst):
+        d = os.path.join(LAYERS, "ship")
+        im = lambda n: np.asarray(Image.open(os.path.join(d, n)), np.float32) / 255
+        self.inst, self.at = inst, PLACES[inst]
+        r = im(f"halitus-{inst}.png")
+        self.rest = np.dstack([r[..., :3] * r[..., 3:], r[..., 3]])          # premultiplied
+        self.cut = im(f"halitus-{inst}-cut.png")                             # the keywork's share
+        self.keys = im(f"halitus-{inst}-keys.png")
+        self.masks = im(f"halitus-{inst}-masks.png")[..., :2]                # moved, its keywork
+        self.room = {}
+        for q in ("noche", "papel"):
+            c = Image.open(os.path.join(d, f"halitus-{inst}-{q}.png"))
+            self.room[q] = np.asarray(c.resize((442 * S, 526 * S), Image.BICUBIC), float) / 255
+
+    def hold(self, down):
+        """(the picture, the keywork's share) with those elements moved."""
+        q, k = self.rest.copy(), self.cut.copy()
+        for e in sorted(down):
+            if e not in self.at["sheet"]:
+                continue
+            sx, sy, w, h, x, y = self.at["sheet"][e]
+            p = self.keys[sy:sy + h, sx:sx + w]
+            m, c = np.moveaxis(self.masks[sy:sy + h, sx:sx + w], -1, 0)
+            pm = np.dstack([p[..., :3] * p[..., 3:], p[..., 3]])
+            t = (slice(y, y + h), slice(x, x + w))
+            q[t] = q[t] * (1 - m[..., None]) + pm * m[..., None]
+            k[t] = k[t] * (1 - m) + c * m
+        return q, k
+
+
+_apps = {}
+
+
+def app(inst):
+    if inst not in _apps:
+        _apps[inst] = App(inst)
+    return _apps[inst]
+
+
+def capsule(shape, t):
+    """The distance to a touch's mark: a pill between two points, less its radius (2x px)."""
+    x0, y0, x1, y1, r = [v * S for v in t]
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]] + .5
+    dx, dy = x1 - x0, y1 - y0
+    u = np.clip(((xx - x0) * dx + (yy - y0) * dy) / max(dx * dx + dy * dy, 1e-6), 0, 1)
+    return np.hypot(xx - x0 - u * dx, yy - y0 - u * dy) - r
 
 
 def scene(inst, room, note=None, dyn=2.0, aire=0.0, marks=True):
-    """The whole picture, 884 x 1052 rgb 0 ... 1."""
-    out = curtain(inst, room)
-    if note is None:
-        q = still(inst, ())
-        return out * (1 - q[..., 3:]) + q[..., :3]
-    f = fg.of(inst, note)
-    q = still(inst, f["down"])
+    """The whole picture, 884 x 1052 rgb 0 ... 1, painted in the app's order."""
+    A = app(inst)
+    out = A.room[room]
+    f = fg.of(inst, note) if note is not None else dict(down=())
+    q, K = A.hold(f["down"])
     out = out * (1 - q[..., 3:]) + q[..., :3]
-    # the keywork that stays in front of the breath
-    K = np.load(os.path.join(LAYERS, f"cov-{inst}-rest.npy"))
-    act = np.load(os.path.join(LAYERS, f"cov-{inst}-active.npy"))
-    for e in sorted(f["down"]):
-        m = piece(inst, e)
-        if m is not None:
-            K = K * (1 - m) + act * m
-    on = ((1 - K) * (q[..., 3] > .3))[..., None]
-    # the tube opened along the breath's way: the dark of the bore, then the breath in it
+    if note is None:
+        return np.clip(out, 0, 1)
+    first, d = f["first"], .55 + .45 * dyn / 4
     s0, off = field(inst)
-    end = end_of(inst, f["first"])
-    way = leaves(f["first"], end, s0) * np.clip(s0 / 1.6, 0, 1) ** .5
-    dark = (np.clip((.78 - off) / .14, 0, 1) * way * .90)[..., None] * on
-    out = out * (1 - dark) + BORE * dark
-    b = breath(inst, f["written"], f["first"], dyn, aire)[..., None] * on
+    end = end_of(inst, first)
+    inside = np.clip((.98 - off) / .10, 0, 1)
+    # the tube opened along the breath's way: the dark of the bore, then the breath in it
+    way = leaves(first, end, s0) * np.clip(s0 / 1.6, 0, 1) ** .5
+    out = mix_in(out, BORE, np.clip((.78 - off) / .14, 0, 1) * way * .90)
+    b = (breath(inst, f["written"], first, dyn, aire) * inside)[..., None]
     hot = np.clip(b * 1.9 - .80, 0, 1)
-    col = AIR * (1 - hot) + ICE * hot
-    out = out * (1 - b) + col * b
-    g = grains(inst, f["first"], aire)
+    out = out * (1 - b) + (AIR * (1 - hot) + ICE * hot) * b
+    g = grains(inst, first, aire)
     if g is not None:
-        g = g[..., None] * on
-        out = out * (1 - g) + ICE * g
-    # by which holes it leaves
+        out = mix_in(out, ICE, g)
+    # where it leaves, under the cups: it slips out round their rims
     hx = PLACES[inst]["holes"]
-    d = .55 + .45 * dyn / 4
-    glow = np.zeros(out.shape[:2])
-    if f["first"] == "bell":
+    if first != "bell":
+        x, y, w0 = hx[first]
+        glow = halo(out.shape, x, y, 38, 1.3 * d)
+        for h, _ in fg.LADDER[:-1]:
+            shut = (h in fg.CLOSED_AT_REST) != (h in f["moved"])
+            if not shut and hx[h][2] > w0 + .5:
+                glow = np.maximum(glow, halo(out.shape, hx[h][0], hx[h][1], 26, .62 * d * np.exp(-(hx[h][2] - w0) / 20)))
+        out = glow_in(out, np.clip(glow, 0, 1))
+    # the keywork again, over the breath
+    c = q[..., :3] / np.maximum(q[..., 3:], 1e-3)
+    out = out * (1 - K[..., None]) + c * K[..., None]
+    if first == "bell":
+        # the mouth takes the breath's colour and keeps its own light and shade: a small
+        # picture the app makes when it loads the instrument, faded in with the dynamic
         from PIL import ImageDraw
         lip = Image.new("L", (out.shape[1], out.shape[0]))
         ImageDraw.Draw(lip).polygon([(x * S, y * S) for x, y in PLACES[inst]["lip"]], fill=255)
         m = np.asarray(lip, float) / 255
-        glow = nd.gaussian_filter(m, 7) * (.70 + .30 * dyn / 4)
-    else:
-        x, y, w0 = hx[f["first"]]
-        glow = np.maximum(glow, halo(glow.shape, x, y, 38, 1.7 * d))
-        for h, _ in fg.LADDER[:-1]:
-            shut = (h in fg.CLOSED_AT_REST) != (h in f["moved"])
-            if not shut and hx[h][2] > w0 + .5:
-                glow = np.maximum(glow, halo(glow.shape, hx[h][0], hx[h][1], 26, .80 * d * np.exp(-(hx[h][2] - w0) / 20)))
-        glow = np.clip(glow, 0, 1) * (1 - .88 * K)      # it slips out from under the cup, round its rim
-    if f["first"] == "bell":
-        # the mouth: the metal takes the breath's colour and keeps its own light and shade
-        g = .92 * glow[..., None]
         v = np.clip(out @ np.array([.30, .55, .15]), 0, 1)[..., None]
-        out = out * (1 - g) + np.clip(AIR * (.16 + .92 * v) + np.clip(v - .75, 0, 1) * .8, 0, 1) * g
-        far = nd.gaussian_filter(m, 26)[..., None] * (1 - m[..., None]) * .30 * d
-        out = 1 - (1 - out) * (1 - far * AIR)
-    else:
-        out = 1 - (1 - out) * (1 - glow[..., None] * AIR)
+        lit = np.clip(AIR * (.16 + .92 * v) + np.clip(v - .75, 0, 1) * .8, 0, 1)
+        out = mix_in(out, lit, .92 * nd.gaussian_filter(m, 7) * (.70 + .30 * dyn / 4))
+        out = glow_in(out, nd.gaussian_filter(m, 26) * (1 - m) * .30 * d)
     if marks:
-        for m in lit_faces(inst, f):
-            far = nd.distance_transform_edt(~m)
-            face = nd.gaussian_filter(m.astype(float), .6)[..., None]
-            ring = (np.clip(far / 1.0, 0, 1) * np.clip(4.0 - far, 0, 1))[..., None]
-            edge = (np.clip(far - 2.6, 0, 1) * np.clip(6.6 - far, 0, 1))[..., None] * .92
-            soft = (np.exp(-(far / 9) ** 2) * .42)[..., None]
-            out = 1 - (1 - out) * (1 - soft * AIR)
-            out = out * (1 - edge) + BORE * .7 * edge       # a dark line parts it from the breath
-            out = out * (1 - .90 * face) + LIT * .90 * face
-            out = out * (1 - ring) + ICE * ring
+        T = PLACES[inst]["touches"]
+        for t in list(f["held"]) + (["tOct"] if f["octave"] else []):
+            k = capsule(out.shape[:2], T[t]) / S                # in points
+            cover = lambda r: np.clip((r - k) * S + .5, 0, 1)
+            out = glow_in(out, np.exp(-(np.clip(k, 0, None) / 4.5) ** 2) * .55)
+            out = mix_in(out, BORE * .6, cover(1.5) * .95)      # a dark line parts it from the brass
+            out = mix_in(out, [1, 1, 1], cover(.2))             # a white ring
+            out = mix_in(out, LIT, cover(-1.2))
     return np.clip(out, 0, 1)
 
 
-def lit_faces(inst, f):
-    """The places a finger is on: the pearl of a pearl key, the plate of the others; for the
-    thumb, which is behind, the vent it opens."""
+def faces_of(inst):
+    """Where each touch's face is seen, from the picture with every key pressed."""
     z = np.load(os.path.join(LAYERS, f"{inst}-active.npz"))
     own, keys = z["own"], [str(k) for k in z["keys"]]
-    for t in list(f["held"]) + ([next(o for o in ("oct1", "oct2") if o in f["moved"])] if f["octave"] else []):
-        k = f"{t}|pearl" if f"{t}|pearl" in keys else None
-        ids = [i for i, q in enumerate(keys) if (q == k if k else q.split("|")[0] == t)]
+    for t in fg.TOUCHES:
+        k = f"{t}|pearl"
+        ids = [i for i, q in enumerate(keys) if (q == k if k in keys else q.split("|")[0] == t)]
         m = np.isin(own, ids)
-        if not k:                                       # the plate, not the arm it rides on
-            m = nd.binary_opening(m, iterations=5) if t not in ("oct1", "oct2") else m
-        if m.any():
-            m = nd.binary_fill_holes(nd.binary_closing(m, iterations=3))
-            yield nd.gaussian_filter(m.astype(float), 1.6) > .5
+        if k not in keys:                               # the plate, not the arm it rides on
+            m = next(q for q in (nd.binary_opening(m, iterations=i) for i in (4, 3, 2, 1)) if q.sum() > 24)
+        lab, n = nd.label(m)
+        if n:
+            yield t, lab == 1 + int(np.argmax(nd.sum(m, lab, range(1, n + 1))))
+        else:
+            print("not seen:", inst, t)
 
 
-def shipped(q8, path):
-    Image.fromarray(q8, "RGBA").save(path, optimize=True)
+def touch_marks(inst):
+    """A mark for each touch: a pill laid on its face, two points and a radius, in points; no
+    two that a fingering holds together touch each other."""
+    out = {}
+    for t, m in faces_of(inst):
+        ys, xs = np.nonzero(m)
+        p = np.stack([xs + .5, ys + .5], 1) / S
+        c = p.mean(0)
+        w, v = np.linalg.eigh(np.cov((p - c).T))
+        a = v[:, 1]
+        L, h = 1.9 * np.sqrt(max(w[1], 0)), 1.9 * np.sqrt(max(w[0], 0))
+        pearl = t in ("t1", "t2", "t3", "r1", "r2", "r3")
+        r = 6.6 if pearl else float(np.clip(h + .4, 4.2, 5.6))
+        L = 0 if pearl else max(L - r, 0)
+        out[t] = [c[0] - a[0] * L, c[1] - a[1] * L, c[0] + a[0] * L, c[1] + a[1] * L, r]
+
+    def near(p, q):
+        """(the gap between two marks, the way from the first to the second)"""
+        A, B = ([np.array(e[:2]) + (np.array(e[2:4]) - e[:2]) * u for u in np.linspace(0, 1, 12)] for e in (p, q))
+        k, v = min(((np.hypot(*(j - i)), tuple(j - i)) for i in A for j in B), key=lambda e: e[0])
+        return k - p[4] - q[4], np.array(v) / max(k, 1e-6)
+    gap = lambda p, q: near(p, q)[0]
+    a, b = fg.RANGE[inst]
+    pairs = set()
+    for n in range(a, b + 1):
+        f = fg.of(inst, n)
+        h = sorted(set(f["held"]) | ({"tOct"} if f["octave"] else set()))
+        pairs |= {(i, j) for i in h for j in h if i < j}
+    six = ("t1", "t2", "t3", "r1", "r2", "r3")          # the pearls alike, as large as they can be
+    r = min([6.6] + [(gap(out[i], out[j]) + 13.2 - 1.2) / 2 for i, j in pairs if i in six and j in six])
+    for t in six:
+        out[t][4] = r
+    was = {t: list(v) for t, v in out.items()}
+    for _ in range(80):                                 # the others give way: aside, then smaller
+        for i, j in sorted(pairs):
+            k, v = near(out[i], out[j])
+            if k >= 1.2:
+                continue
+            for t, w in ((i, -v), (j, v)):
+                if t in six:
+                    continue
+                e = [q + d * .25 for q, d in zip(out[t][:4], (w[0], w[1], w[0], w[1]))]
+                if np.hypot(e[0] - was[t][0], e[1] - was[t][1]) < 3.6:
+                    out[t][:4] = e
+                elif out[t][4] > 3.9:
+                    out[t][4] *= .98
+                else:
+                    c = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2] * 2
+                    out[t][:4] = [m + (q - m) * .9 for q, m in zip(out[t][:4], c)]
+    low = min((round(float(gap(out[i], out[j])), 1), i, j) for i, j in pairs)
+    print(inst, "pearls' marks", round(2 * r, 1), "pt; the closest two held together", low)
+    return {t: [round(float(q), 1) for q in v] for t, v in out.items()}
+
+
+def png(q8, path, mode):
+    Image.fromarray(q8, mode).save(path, optimize=True)
     return os.path.getsize(path)
 
 
-def sizes(out):
-    """The app's files: each instrument at rest, the pieces of the moved keys packed in a
-    sheet, the curtains at half size. PNG, the only format the app reads."""
+def ship(out):
+    """The app's files. For each instrument: the picture at rest; the keywork's share of each
+    pixel (grey: the cut that lets the breath run behind the keys); the moved keys packed in a
+    sheet; that sheet's two masks (red: where the key is replaced, green: the keywork's
+    share there); the two curtains at half size. PNG, the only format the app reads. The
+    sheet's places and the touches' marks go into places.json."""
+    os.makedirs(out, exist_ok=True)
+    u8 = lambda q: (np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)
     tot = 0
     for inst in ("alto", "tenor"):
+        size = {}
         r = layer(inst, "rest")[0]
-        q = (np.dstack([r[..., :3] * (r[..., 3:] > 0), r[..., 3]]) * 255 + .5).astype(np.uint8)
-        n = shipped(q, os.path.join(out, f"halitus-{inst}.png"))
+        save = lambda n, q, mode: size.__setitem__(n, png(q, os.path.join(out, f"halitus-{inst}{n}.png"), mode))
+        save("", u8(np.dstack([r[..., :3] * (r[..., 3:] > 0), r[..., 3]])), "RGBA")
+        cov = {s: np.minimum(np.load(os.path.join(LAYERS, f"cov-{inst}-{s}.npy")), layer(inst, s)[0][..., 3]) for s in ("rest", "active")}
+        save("-cut", u8(cov["rest"]), "L")
         act = layer(inst, "active")[0]
         boxes = []
         for e in layer(inst, "active")[2]:
-            if e in FIXED or e in ("works", "guard"):
-                continue
-            m = piece(inst, e)
+            m = None if e in FIXED or e in ("works", "guard") else piece(inst, e)
             if m is None:
                 continue
             ys, xs = np.nonzero(m > .01)
-            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-            t = act[y0:y1, x0:x1].copy()
-            t[..., 3] *= m[y0:y1, x0:x1]
-            t[..., :3] *= t[..., 3:] > 0
-            boxes.append((e, t))
+            t = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+            c = act[t].copy()
+            c[..., :3] *= (c[..., 3:] > 0) & (m[t] > .004)[..., None]
+            c[..., 3] *= m[t] > .004
+            boxes.append((e, c, np.dstack([m[t], cov["active"][t] * (m[t] > .004), 0 * m[t]]), int(xs.min()), int(ys.min())))
         boxes.sort(key=lambda v: -v[1].shape[0])
-        W, x, y, row, at = 512, 0, 0, 0, []
-        for e, t in boxes:
-            h, w = t.shape[:2]
+        W, x, y, row, sheet = 512, 0, 0, 0, {}
+        for e, c, _, px, py in boxes:
+            h, w = c.shape[:2]
             if x + w > W:
                 x, y, row = 0, y + row + 1, 0
-            at.append((x, y, t))
+            sheet[e] = [x, y, w, h, px, py]
             x, row = x + w + 1, max(row, h)
-        sheet = np.zeros((y + row, W, 4))
-        for x, y, t in at:
-            sheet[y:y + t.shape[0], x:x + t.shape[1]] = t
-        k = shipped((sheet * 255 + .5).astype(np.uint8), os.path.join(out, f"halitus-{inst}-keys.png"))
-        c = 0
+        K, M = np.zeros((y + row, W, 4)), np.zeros((y + row, W, 3))
+        for e, c, m, _, _ in boxes:
+            x, y, w, h = sheet[e][:4]
+            K[y:y + h, x:x + w], M[y:y + h, x:x + w] = c, m
+        save("-keys", u8(K), "RGBA")
+        save("-masks", u8(M), "RGB")
         for room in ("noche", "papel"):
-            im = np.load(os.path.join(LAYERS, f"cur-{inst}-{room}.npy"))
-            v = (tone.rgba(im)[..., :3] * 255 + .5).astype(np.uint8)
-            p = os.path.join(out, f"halitus-{inst}-{room}.png")
-            Image.fromarray(v).save(p, optimize=True)
-            c += os.path.getsize(p)
-        print(f"{inst}: at rest {n / 1024:.0f} KB, {len(boxes)} pieces in {sheet.shape[1]} x {sheet.shape[0]} {k / 1024:.0f} KB, two curtains {c / 1024:.0f} KB")
-        tot += n + k + c
-    print(f"together {tot / 1024:.0f} KB")
+            save("-" + room, u8(tone.rgba(np.load(os.path.join(LAYERS, f"cur-{inst}-{room}.npy")))[..., :3]), "RGB")
+        PLACES[inst]["sheet"] = sheet
+        PLACES[inst]["touches"] = touch_marks(inst)
+        n = sum(size.values())
+        print(f"{inst}:", ", ".join(f"{k or 'rest'} {v / 1024:.0f}" for k, v in size.items()), f"KB; {len(sheet)} pieces in {K.shape[1]} x {K.shape[0]}; {n / 1024:.0f} KB")
+        tot += n
+    json.dump(PLACES, open(os.path.join(HERE, "places.json"), "w"))
+    print(f"together {tot / 1024:.0f} KB; the cut (cut + masks) is in it; places.json {os.path.getsize(os.path.join(HERE, 'places.json')) / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
@@ -341,8 +436,8 @@ if __name__ == "__main__":
         for a in sys.argv[2:]:
             i, n = a.split(":")
             print(i, {k: round(v, 2) for k, v in compare(i, int(n)).items()})
-    elif what == "sizes":
-        sizes(sys.argv[2])
+    elif what == "ship":
+        ship(sys.argv[2])
     else:
         inst, room, note, dyn, aire, out = sys.argv[1:7]
         im = scene(inst, room, None if note == "-" else int(note), float(dyn), float(aire))

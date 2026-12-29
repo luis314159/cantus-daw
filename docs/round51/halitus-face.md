@@ -1,8 +1,10 @@
 # Round 51 — the face of Halitus, the saxophone: a design, no program code
 
-**Branch:** `r51/halitus-face`, from `r51/integration` (`9b60d5027`). Pictures and scripts only: nothing under `crates/` changed, nothing was built with cargo. The boards are in `docs/round51/halitus-face/`, the scripts in `tools/design/r51halitus/`.
+**Branch:** `r51/halitus-face`, from `r51/integration` (`9b60d5027`). Pictures and scripts only: nothing under `crates/` changed, nothing was built with cargo. The boards and the layers are in `docs/round51/halitus-face/`, the scripts in `tools/design/r51halitus/`.
 
 The saxophone itself is the picture; there is no person in it. When a note sounds, its real fingering is on the instrument, the tube opens along the breath's way as far as the first open hole, and the sound leaves there.
+
+This is the second pass. [What it changed](#what-the-second-pass-changed) is near the end; **a builder starts at [The parts to code](#the-parts-to-code)**.
 
 ## Boards
 
@@ -10,29 +12,38 @@ The saxophone itself is the picture; there is no person in it. When a note sound
 |---|---|
 | `tocar-noche-alto-reposo`, `tocar-papel-alto-reposo` | Play, alto at rest |
 | `tocar-noche-alto-sonando`, `tocar-papel-alto-sonando` | Play, alto, A4 (written F♯5) at *f*, «Alto de balada» |
-| `tocar-noche-tenor-sonando`, `tocar-papel-tenor-sonando` | Play, tenor, C3 (written D4) at *mf*, «Tenor ahumado» |
-| `editar-noche-alto-sonando`, `editar-papel-alto-sonando` | Edit |
+| `tocar-noche-tenor-sonando`, `tocar-papel-tenor-sonando` | Play, tenor, C3 (written D4) at *mf*, «Tenor ahumado»; the Night one has the pointer on the finger chart and its hint at the foot |
+| `editar-noche-alto-sonando`, `editar-papel-alto-sonando` | Edit; the Paper one with the notes named in letters, the setting's default |
 | `gestos` | a sheet, not a state of the window: what the hand can take hold of |
+
+The boards' saxophone is composed by `picture.py`'s `App` from the files the app would ship and the table `places.json`, and from nothing else.
 
 ## What each part shows, and from what
 
 | Part | Shows | Source that exists today |
 |---|---|---|
-| Lit touches, moved cups | the fingering of the note sounding | `tel::KEY`, `tel::INSTRUMENT`, and the fingering table below |
+| Marks on the instrument | one for each key the player holds, the thumb's octave key included; the same number as in the finger chart | `tel::KEY`, `tel::INSTRUMENT`, and the fingering table |
+| Darkened cups | the holes those keys have closed | the same |
 | The breath in the tube | from the mouthpiece to the first open hole; wide where the pressure swells, narrow where it stands still (one belly in the first register, two in the second) | computed from the note and the bore |
 | Its brightness and width | the dynamic | `tel::DYNAMIC`, 0 (*pp*) to 4 (*ff*) |
 | Sparks in it | the breath's noise | `aire` |
 | Light round a cup's rim, or in the bell's mouth | where the sound leaves: the first open hole, less at each one after it, the bell for the lowest note | the fingering |
-| Big note, «escrita», the dynamic's mark, the finger chart | the note heard, the note a player reads, how loud, the fingering as teachers write it | `tel::KEY`, + 9 (alto) or + 14 (tenor); `tel::DYNAMIC` |
+| Big note, «escrita», the dynamic's mark | the note heard, the note a player reads, how loud | `tel::KEY`, + 9 (alto) or + 14 (tenor); `tel::DYNAMIC` |
+| The finger chart | the fingering as teachers write it, a ground for each hand under its name | the fingering table |
 | «La caña» | the mouthpiece cut open: between the two brass lines, how far the reed swings at this dynamic | `reed_cycles.json`, five dynamics for each instrument |
 | «Abertura» (Edit) | the reed's opening over one period, and for how long it is shut | the same table; the period from `tel::KEY` |
 | «Vibrato» | the pitch over the note's first second and a half: straight for 0.25 s, then growing over 0.4 s | the player's own `vib_wave`, `vib.depth`, `vib.rate` |
 | The hairpin | the dynamic, on a crescendo's own sign | `tel::DYNAMIC` |
 | The keyboard | the key sounding; a brass line over the keys the instrument reaches, the others dimmed | `tel::KEY`, `Instrument::range()` |
 
-At rest there is no breath, no lit key and no note: the instrument, the curtain and the finger chart with nothing held, so nothing jumps when a note comes. The mouthpiece keeps only the place its turbulence would reach, with its handle. A folded note writes the existing «Llevada por octavas a su registro» under the finger chart (not on a board).
+At rest there is no breath, no mark and no note: the instrument, the curtain and the chart with nothing held, so nothing jumps when a note comes. **The breath's cyan appears only while a note sounds**; at rest the window is petrol, brass and pearl. A folded note writes the existing «Llevada por octavas a su registro» under the finger chart (not on a board).
 
-**What is not a measurement of the note.** The telemetry carries no breath envelope, no reed and no vibrato phase. The ribbon's shape is a cone's standing wave, with the fall along the bore flattened (1/r drawn as r to the −0.25) or only the neck would shine. The reed's cycle is the reference model's (`modal_sax.py`, v31) at one note for each instrument, held steady, without noise or wander. The reed's opening is drawn wider than to scale.
+**What is not a measurement of the note.** The telemetry carries no breath envelope, no reed and no vibrato phase. The ribbon's shape is a cone's standing wave, with the fall along the bore flattened (1/r drawn as r to the −0.25) or only the neck would shine. The reed's cycle is the reference model's (`modal_sax.py`, v31) at one note for each instrument, held steady, without noise or wander. The reed's opening is drawn wider than to scale. A closed cup is drawn darker than life (its lacquer reflects 0.42 of the open one's), so that it reads as shut at 100 %.
+
+## Names
+
+- **Notes** go through `note_names`, and so follow the user's setting (letters unless they choose Do Re Mi) and wear the real signs ♯ and ♭. The spelling is `note_names::key_class` with the octave after it, as a player's chart spells: «Do♯3 – La♭5», «Fa♯5»; `name()` would write «Sol♯5» for the alto's top note. `halitus.notes`, which spells with `#` and `b`, is no longer used: remove it from both locales.
+- **One control, one name, in both views.** «Rango de inflexión» (`halitus.bend`) and «Velocidad del vibrato» (`halitus.vib.rate`) are whole in Play and in Edit, at the window's drawn width. The short forms «Bend» and «Vel. vib.» stay for the kit's own fallback, a label wider than its place (another language, a larger font); the hint then says the whole name.
 
 ## What each gesture moves
 
@@ -45,81 +56,131 @@ At rest there is no breath, no lit key and no note: the instrument, the curtain 
 | the dot on the vibrato's wave | up and down, sideways | `vib.depth`, `vib.rate` |
 | a tile, a switch, a knob, the die | as in every face | `inst`, `legato`, `dyn.src`, `bend`, `transpose`, `seed`, … |
 
-The hairpin is read only. Every other control has its knob too, so no gesture is the only way to a control. One drag is one undo step.
+The hairpin and the finger chart are read only. Every other control has its knob too, so no gesture is the only way to a control. One drag is one undo step.
 
 ## The fingerings
 
 Alto and tenor share them by the written note. The source is the band-method chart at <https://lhsbandofgold.org/wp-content/uploads/2020/10/Fingering-Chart-Saxophones.pdf> (its E♭ alto and B♭ tenor pages, first fingering of each note), compared by eye with the table in `fingering.py`. Written F♯4 and F♯5 are the middle finger's; B♭4 the side key; F6 the palm key.
 
-Two checks:
+Three checks:
 
 - `fingering.py`: for all 64 notes, the linkages close and open the cups so that the first open hole down the bore gives that note.
-- `check_bore.py`: the way down the drawn bore to that hole against c / 2f, for the 16 notes of the first register. A straight line of slope 1.07 (alto) and 1.05 (tenor), residue 1.9 cm and 3.1 cm rms. The worst are the alto's low B♭ (4.2 cm) and the tenor's low C♯ (6.7 cm): those holes were placed from photographs, not measured on an instrument.
+- Every key held in those 64 fingerings has its mark in `places.json` and its place in the chart. At most 8 are held at once; no two marks held together touch (1.2 pt apart at the least, before the dark line round each).
+- `check_bore.py`: the way down the drawn bore to that hole against c / 2f, for the 16 notes of the first register. A straight line of slope 1.08 (alto) and 1.05 (tenor), residue 1.7 cm and 2.8 cm rms. The worst is the written low B♭, out of the bell (4.5 cm and 7.0 cm), and the tenor's low C♯ (6.8 cm): those holes were placed from photographs, not measured on an instrument.
 
-## How it would be built
+## The skin, settled
 
-The picture is rendered beforehand (our own model, `sax_model.py` and `sax_build.py`, lit in Mitsuba 3; no photograph and no generated image in it). From below:
+«Club»: petrol blue, brass and pearl, one sheet for dark themes and one for light. Checked against every sheet in `kit/skin/` on `r51/integration`.
 
-1. the curtain with the instrument's shadow, half size;
-2. the instrument at rest, 884 × 1052;
-3. a piece for every key that has moved, from one sheet;
-4. the breath: a dark strip and a light one along 97 points of the bore;
-5. the keywork over the breath;
-6. lit touches, light at the holes, sparks, words.
+| | Halitus | Lapsus | Cribrum | Cribrum Petrol |
+|---|---|---|---|---|
+| Body's hue | **200°** | 174° (26° away) | 272° | 192° (8° away) |
+| Accent | **47° brass** | 208° | 190° | 20° (27° away) |
+| Second voice | **pearl, nearly grey** (saturation 0.20) | 36° amber | 40° amber | 84° lime |
+| Material | **Plain** | Matte | Carbon | Lacquer |
 
-For step 5 the app needs the keywork as its own cut, which the sheet below does not hold yet: either a second picture with the body transparent, or a cover mask. Mitsuba's cover is already there (`cover.py`).
+- **Accent and material** (the house rule: no two faces within 20° on one material). At 40°, the first pass's brass, every one of the twelve materials is taken within 20°. At 47° on Plain the nearest is Tympanum's stage at 26°, 21° away. The cards are drawn without a texture already, so Plain is what the boards show.
+- **Body and voice.** Cribrum Petrol's body is near, but its voices (20° and 84°) are 27° and 37° from the brass, so the side round's test, «one body under one voice», would pass. Lapsus's amber is near the brass, but its body is 26° away; the first pass's Paper neutrals stood at 154 to 160°, inside Lapsus's band, and were turned to 200°.
+- **The breath's cyan (187°) is not a voice of the sheet.** With it the sheet would have spoken in Cribrum's own pair, cyan and amber. It belongs to the picture's paint and shows only what sounds.
+- **Found on the way:** today's placeholder (48°, Brushed) is 2° from Aula (46°, Brushed), and no test sees it, because each family's test compares only its own. The new sheet cures it; part 11 asks for the test over every unit.
 
-**Files, measured:** alto 335 KB at rest, 241 KB of pieces (46 of them, 512 × 399), 57 KB for its two curtains; tenor 305, 204 and 58 KB. They are in `docs/round51/halitus-face/layers/`. **1.2 MB together**; the keywork's cut comes on top, about 0.3 MB if it is a second picture (an estimate). PNG, the only format `cantus-ui` reads. Decoded, one instrument takes about 5 MB; only the one shown is loaded.
+## The pictures the app carries
 
-**The pieces against a true render** of the same fingering, over the instrument's own pixels (levels of 255):
+Made by `picture.py ship`, in `docs/round51/halitus-face/layers/`. PNG, the only format `cantus-ui` reads. The model is ours (`sax_model.py`, `sax_build.py`), lit in Mitsuba 3; there is no photograph and no generated image in it.
+
+| File, one for `alto` and one for `tenor` | What | KB, alto / tenor |
+|---|---|---|
+| `halitus-<i>.png` | the instrument at rest, 884 × 1052, RGBA | 344 / 314 |
+| `halitus-<i>-cut.png` | **the keywork's cut**: its share of each pixel, grey | 31 / 28 |
+| `halitus-<i>-keys.png` | the 47 moved keys in one sheet, 512 wide, RGBA | 215 / 180 |
+| `halitus-<i>-masks.png` | the same sheet: red, where the moved key replaces the picture; green, the keywork's share there | 69 / 61 |
+| `halitus-<i>-noche.png`, `-papel.png` | the curtain with the instrument's shadow, 442 × 526 stretched from 221 × 263 | 28 + 19 / 29 + 19 |
+
+**1.34 MB together** (and `ref-alto-69.png`, 341 KB, the alto fingering A4 with no light on it: part 3's test compares with it, the app does not carry it), of which the keywork's cut and masks are 0.19 MB (the first pass guessed 0.3 for the cut). `places.json` (14 KB) holds, for each instrument, the bore (97 points: x, y, half width, way along it), the holes, the bell's lip, the reed's and the cork's places, the marks of the 19 touches (two points and a radius) and the sheet's places.
+
+**How they go together**, from below: the curtain; the picture; the bore's dark, the breath, the sparks and the light at the holes; the keywork again, which is the same picture times the cut; the marks; the words. When a key moves, its rectangle is rewritten in both textures (`set_partial`, as `kit/cache.rs` does): `picture = rest·(1−red) + moved·red`, `cut = cut·(1−red) + green`.
+
+**Against a true render** of the same fingering, over the instrument's own pixels (levels of 255):
 
 | Note | mean error | pixels off by more than 32 | the same with no key moved |
 |---|---|---|---|
-| alto C♯3 | 1.8 | 1.4 % | 10.4 % |
-| alto C4 | 0.5 | 0.4 % | 1.9 % |
-| alto A4 | 1.2 | 1.0 % | 4.9 % |
-| tenor C3 | 1.3 | 0.9 % | 5.9 % |
-| tenor A♭4 | 0.4 | 0.3 % | 2.1 % |
+| alto C♯3 | 2.3 | 1.6 % | 15.2 % |
+| alto C4 | 0.9 | 0.4 % | 3.1 % |
+| alto A4 | 1.9 | 1.2 % | 8.3 % |
+| tenor C3 | 1.6 | 0.9 % | 8.7 % |
+| tenor A♭4 | 0.8 | 0.3 % | 3.6 % |
 
-What is left is a key's reflection in its neighbours. The boards are drawn from these layers, not from the true renders.
+What is left is a key's reflection in its neighbours.
 
-**Frame cost, estimated and not measured:** about 1 500 triangles in three textures, no picture recomposed when a note changes. The scene repaints only while a note sounds; at rest it asks for no frame.
+**Memory and frame, estimated and not measured:** about 14 MB decoded for the one instrument shown (two textures and the arrays a key change reads); about 1 500 triangles. A change of fingering rewrites about ten rectangles of some 60 px. The scene repaints only while a note sounds; at rest it asks for no frame.
 
-**Code, estimated:** `halitus_front.rs` (places, gestures) 500 lines, the picture 350, the four displays 450, fingerings 160, the places' table 200 (`places.json`, 9 KB), the skin 130, tests 500: about **2 300 lines**. It follows Arcus's front (`arcus_front*.rs`, 2 640 lines).
+## The parts to code
 
-**Skin:** «Club», petrol blue and brass, one sheet for dark themes and one for light. The petrol of Lapsus and of Cribrum's colourway is near: the house rule on accents must be checked in `skin/` before it is coded.
+In this order; each is a commit that leaves the window working. New files are in `crates/cantus-ui/src/views/inst/` and follow Arcus's (`arcus_front*.rs`). «e2e» is a new `tests/halitus_face_e2e.rs`, its own binary, built as `arcus_face_e2e.rs` is: `CantusApp::assemble`, the real engine, the editor opened as a user opens it. The measures are the boards'; `window.py` has every coordinate.
 
-**New strings**, both locales: «escrita», «La caña», «Abertura», «cerrada», «un periodo». Everything else exists.
+| # | Part | Where | Its test |
+|---|---|---|---|
+| 1 | **Fingerings**: `of(inst, sounding)` → held, octave, moved, first open hole; from `fingering.py` | `halitus_fingers.rs`, ~170 lines | All 64 notes: the first open hole gives the note. The chart's table, written out in the test a second time from the published chart, equals it key by key |
+| 2 | **Places**: `places.json` as a Rust table, written by a script beside `picture.py` | `halitus_places.rs`, generated, ~250 lines | Every touch a fingering holds has a mark; no two held together overlap; every sheet rectangle lies inside its sheet and its picture; running the script again changes nothing |
+| 3 | **Pictures**: the ten PNG decoded when the instrument is first shown, the two arrays, `hold(moved)` | `halitus_art.rs`, ~260 lines; `assets/halitus/` | `hold` for the alto's A4 equals `layers/ref-alto-69.png` within 1 level; holding and letting go returns the picture at rest to the byte; only the instrument shown is in memory |
+| 4 | **The switch**: Play draws this face, *Classic* in the ⋯ menu keeps today's cards | `halitus_front.rs`, `unit_view` | e2e: every control of the classic Play view is on the face; *Classic* is kept in the settings, and back; the two hold the same values and change no sample of the output |
+| 5 | **The scene**: curtain, picture, bore, breath (a strip 7 wide along the bore), sparks, light at the holes, bell, keywork | `halitus_scene.rs`, ~380 lines | e2e: a note from the engine makes the pixels along its way cyan as far as its first open hole and none after it, five notes on each instrument; the cups' pixels are the same with the breath and without it |
+| 6 | **The marks** on the held keys: a dark line, a white ring, the colour | in `halitus_scene.rs` | e2e: for all 64 notes the marks drawn equal the marks lit in the chart, by name, the thumb's included; each at least 7.8 pt wide |
+| 7 | **The read-out**: note, «escrita», dynamic, folded | `halitus_read.rs`, ~120 lines | e2e: A4 on the alto reads «A4» and «F♯5», with Do Re Mi chosen «La4» and «Fa♯5»; no `#` or `b` in any word drawn; a note out of range shows the folded line |
+| 8 | **The finger chart**: a ground for each hand, its name, its hint | in `halitus_read.rs`, ~140 lines | e2e: 19 places, each lit when its key is held and only then; the hint is told when the pointer is on it, in both languages |
+| 9 | **The reed**: the cut mouthpiece, the swing at this dynamic, the turbulence with its handle; in Edit the opening too | `halitus_reed.rs` ~300 lines, with `reed_cycles.json` as a table | The table equals the JSON; e2e: the swing drawn grows from *pp* to *ff*; the handle stands where `aire` says and drags it, one undo step |
+| 10 | **Vibrato, hairpin, the keyboard's range line** | `halitus_vib.rs`, ~200 lines | The curve equals `vib_wave` at 40 instants for three settings; e2e: the dot sets `vib.depth` and `vib.rate` in one step; the line spans `Instrument::range()` |
+| 11 | **The skin**: the sheet `HALITUS` (47°, Plain, body 200°, pearl), the paint for Slate, Night and Paper (`skin/boards_halitus.rs`, from `window.py`'s NIGHT and PAPER) | `kit/skin/` | The existing `no_two_instruments…` and `every_accent_reads…`; new: **no two units of any family** share a material within 20°; text 4.5:1 and marks 3:1 in every theme |
+| 12 | **Gestures** of the table above | in `halitus_front.rs`, ~260 lines | e2e: each moves its control in one undo step, a double-click puts it back; a press on the tube sounds the note there and letting go stops it, also when the pointer leaves the window; each hit area lies on its part at 75, 100, 125, 150 and 200 % |
+| 13 | **Edit** | in `halitus_front.rs`, ~180 lines | e2e: every control is there with the name it has in Play; nothing scrolls at 1040 × 680 |
+| 14 | **Rest** | in part 4 | `idle_repaint_e2e` with the window open and no note: no frame asked for; a frame budget timed beside Arcus's, never in fixed ms |
+| 15 | **Words** (below), the picker's and the inspector's small picture (`preview`) from the picture at rest | `locales/areas/halitus.*.txt` | the i18n test; no two texts touch at 75 and 200 % in both languages |
 
-## Tests it needs
+About **2 500 lines** with 600 of tests (Arcus's front is 2 640). Slate has no board: its paint is Night's a step lighter, by the way `gen_rust2.py` makes it, and must be looked at.
 
-- End to end, through `CantusApp::assemble` and the real engine: a note on the keyboard lights that note's touches; a drag on the tube sounds the note under it and lets it go; every gesture of the table moves its control and undoes in one step.
-- The 64 fingerings, each touch by name, against the chart's table written out in the test; the first open hole gives the note.
-- Every hit area against the picture at 100, 125, 150 and 200 %, alto and tenor.
-- At rest no frame is asked for (`idle_repaint_e2e`); a frame budget beside Arcus's.
-- The classic panel and this face hold the same controls and touch no sound.
-- Text 4.5:1 and marks 3:1 in every theme; no covered data; both locales at the narrowest window.
+**New strings**, both locales (Spanish / English):
+
+| Key | |
+|---|---|
+| `halitus.written` | escrita / written |
+| `halitus.hand.left`, `.right` | Mano izquierda, Mano derecha / Left hand, Right hand |
+| `halitus.fingers.hint` | Digitación: en color, lo que el saxofonista pulsa. La barra junto al primer círculo es la llave de octava, del pulgar. / Fingering: in colour, what the player presses. The bar beside the first circle is the octave key, the thumb's. |
+| `halitus.reed` | La caña / The reed |
+| `halitus.reed.opening`, `.closed`, `.period` | Abertura, cerrada, un periodo / Opening, closed, one period |
+| one hint for each: the tube, the mouthpiece, the bell, the turbulence, the vibrato's dot, the hairpin | to be written with the gestures |
+
+**Later, not in this list and nothing here leans on it:** three telemetry slots (the breath's envelope, the reed's opening, the vibrato's phase), with which the ribbon would swell as the note does.
+
+## What the second pass changed
+
+1. **Signs.** ♯ and ♭ from the app's own `NotoMusic-Signs.ttf`, at the size and height `design.rs` gives them; no `#` or `b` on any board.
+2. **Names.** The two controls carry their whole names in both views. In Play the reed's card gave 24 px to the vibrato's, and the three tuning knobs have their names above them.
+3. **Pressed keys.** The marks were 9 px and pale-ringed; the six pearls' are now 13 px on the alto and 11 on the tenor, with a dark line outside. A cup that a finger has closed is dark. The octave key's mark was on the vent it opens; the model now has the thumb's plate behind the tube, and the mark is there.
+4. **The finger chart** has a ground and a name for each hand, and a hint.
+5. **The skin** is settled, as above.
+6. **The instrument** has a second rod behind each stack, adjusting screws, needle springs, lugs across the long rods, the thumb's plate and rest, wider side keys, black rollers, cups with a dark low reflection, and a bell engraved with a flower and a spray. **Paper's curtain** is wine: a quarter darker, its pleats with half the contrast.
+7. **The files** are the real ones, with the cut, and the boards are made from them.
 
 ## Drawing it again
 
-`tools/design/r51halitus/`: `render_sax.py` (an instrument at rest, with every key moved, or fingering a note), `cover.py`, `curtain.py`, then `places.py`, `picture.py` (`compare`, `sizes`) and `window.py all <folder>`, `check_window.py`. The folder of the layers goes in `HALITUS_LAYERS`. Mitsuba 3.10 is needed for the first three (a `pip --target` folder named in `MITSUBA_LIB`; the shared environment was left as it was); no denoiser was used. `window.py` rasterises with headless Edge through `tools/design/render.py`, where a bug was fixed: the semibold italic was taken for the regular face.
+`tools/design/r51halitus/`: `render_sax.py` (an instrument at rest, with every key moved, or fingering a note), `cover.py`, `curtain.py`, `places.py`, then `picture.py ship <folder>/ship`, `picture.py compare`, `window.py all <folder>`, `check_window.py`. The folder of the layers goes in `HALITUS_LAYERS`. `places.py` writes its table anew, so `picture.py ship` must follow it. Mitsuba 3.10 is needed for the first three (a `pip --target` folder named in `MITSUBA_LIB`; the shared environment was left as it was); no denoiser was used. `window.py` rasterises with headless Edge through `tools/design/render.py`, which now knows the music signs' font and no longer takes the semibold italic for the regular face.
 
 ## Checked on the boards
 
-- Every board was looked at whole at 200 %, and the alto and the tenor beside photographs 09 and 17 of the reference folder (those pictures are not in the repository).
-- Smallest text 11 px at 100 %. The least contrast of any text against what is behind it: 6.5:1 in Night, 5.2:1 in Paper. No two texts touch (`check_window.py`; the `gestos` sheet is left out, its cards lie over the window on purpose).
-- A second reader, an agent that had not seen the work, judged an earlier state: Arcus 8, this 7.5. Corrected from it: the torn shadow (now soft), the pale touches (now a stronger colour with a dark line round them), the dynamic written in the picture, the breath that stayed at rest, whole names for `transpose` and `fine`, the caption «Dinámica desde», the unit on the vibrato's scale, the macros' spacing, the note in Edit. It has not seen the corrected boards. Its first objection, the red curtain, was kept because the stage with a red curtain is already decided; it is darker now.
+- Every board was looked at whole, and the alto and the tenor beside photographs 09 and 17 of the reference folder (those pictures are not in the repository).
+- Smallest text 11 px at 100 %. The least contrast of any text against what is behind it: 6.1:1 in Night, 5.1:1 in Paper. No two texts touch (`check_window.py`; the `gestos` sheet is left out, its cards lie over the window on purpose).
+- A second reader, an agent that had not seen the work, judged the first pass's earlier state: Arcus 8, this 7.5. It has not seen this one. Its first objection, the red curtain, was kept because the stage with a red curtain is already decided.
 
 ## Score
 
-**Arcus as it is in Cantus: 8.5. This design, as pictures: 9.1.** My own judgement, on one scale; the second reader's 8 and 7.5 were for the earlier state. It is ahead of Arcus in how real the instrument looks, in size and clarity of the words, and in how much of the sound the picture tells. Behind it: Arcus is built, measured and has a room that means something.
+**Arcus as it is in Cantus: 8.5. This design, as pictures: 9.4** (the first pass, 9.1). My own judgement, on one scale; no second reader has seen this pass. What rose: the fingering can be read on the instrument at 100 %, the chart explains itself, the metal and keywork stand nearer the photographs, Paper is calm.
 
 What keeps it below 10:
 
-1. **It is not built.** Frame cost, the look in egui's own blending and the gestures are unproven. The boards' blending was done in Python.
-2. **The breath's shape is computed, not heard.** With no envelope, reed or vibrato in the telemetry, a held note's picture does not breathe with its swell. Three more telemetry slots would cure it; they are a change to the engine and are not assumed here.
-3. **At 100 % a touch is about 9 px wide.** The colour makes a held one plain, but its travel cannot be seen; the finger chart does that work.
-4. **The keywork is simpler than a real one's.** Beside the photographs there are fewer rods, springs and posts, the engraving is finer and sparser, and the cups are calmer than polished brass.
+1. **It is not built.** Frame cost, the look in egui's own blending and the gestures are unproven. The boards' blending was done in Python, though by the operations the app has.
+2. **The breath's shape is computed, not heard.** A held note's picture does not swell with it. The cure is the three telemetry slots, left for later.
+3. **A key's travel cannot be seen**, 2 to 3 px at 100 %. The mark and the darkened cup say it instead, and the darkening is a convention, not light.
+4. **The keywork is still simpler than a real one's.** Beside the photographs the palm keys are plain leaves where real ones are open loops, the bell's guard is flatter, there are fewer posts between body and bell, and the cups are milkier than polished brass.
 5. **One fixed view at one size.** Above 200 %, or in a much larger window, the picture softens; a wider window gives it more curtain, not more saxophone.
-6. **The curtain is strong in Paper.** It is the brightest thing beside pale panels, and it says nothing about the sound.
-7. **Edit adds only the reed's opening.** Halitus has eleven controls on its panel, and Play already holds them all.
+6. **Edit adds only the reed's opening.** Halitus has eleven controls on its panel, and Play already holds them all.
+7. **On the tenor the marks are 11 px**, not 13: its second and third pearls stand 12 px apart.

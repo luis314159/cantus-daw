@@ -10,6 +10,9 @@ https://lhsbandofgold.org/wp-content/uploads/2020/10/Fingering-Chart-Saxophones.
 WRITTEN_UP = {"alto": 9, "tenor": 14}
 RANGE = {"alto": (49, 80), "tenor": (44, 75)}
 
+TOUCHES = ("t1", "t2", "t3", "tGs", "tCs", "tB", "tBb", "r1", "r2", "r3", "tEb", "tC",
+           "palmD", "palmEb", "palmF", "sideE", "sideC", "sideBb", "tOct")
+
 _L3 = ("t1", "t2", "t3")
 _R3 = ("r1", "r2", "r3")
 # written MIDI: touches held (without the octave key)
@@ -84,7 +87,7 @@ def of(inst, sounding):
     held, octv = touches(w)
     moved = cups(held, octv, w)
     return dict(written=w, held=held, octave=octv, moved=moved, first=first_open(moved)[0],
-                down=set(held) | moved)
+                down=set(held) | moved | ({"tOct"} if octv else set()))
 
 
 def register(written):

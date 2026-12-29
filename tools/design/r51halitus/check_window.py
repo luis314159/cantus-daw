@@ -25,7 +25,7 @@ def lum(c):
 
 
 def check(svg):
-    s = pathlib.Path(svg).read_text(encoding="utf-8")
+    s = re.sub(r"</?tspan[^>]*>|\u200b", "", pathlib.Path(svg).read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as d:
         q = pathlib.Path(d) / "plain.svg"
         q.write_text(TEXT.sub("", s), encoding="utf-8")

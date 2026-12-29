@@ -306,7 +306,7 @@ def works(b):
             c = c + np.array([.42, 0, -.30]) * S
         e1 = nrm(np.array([.90, .0, -.44]))
         w = I["side_w"]
-        b.plate(touch, plates.rrect(w * 2.05 * S, hgt * 1.84, .26, 8), (c, e1, np.array([0, 1.0, 0])), th=.24 * S, bulge=.06)
+        b.plate(touch, plates.rrect(w * 2.75 * S, hgt * 1.62, .28, 8), (c, e1, np.array([0, 1.0, 0])), th=.24 * S, bulge=.06)
         b.add(needle(on(p, q, Y0 - 6), c - np.array([0, 0, .1]), .17 * S, .14 * S, (0, 0, 1), .8), "key", touch)
     top = yc["hFs"] - 2
     b.rod(lx[0] - 2, top, I["side"][0][1] - 30, .9 * S, r=.14, posts=(top, I["side"][0][1] - 34), x1=lx[0] + 2)
@@ -380,7 +380,7 @@ def works(b):
         ol = np.array([(-hw, .16), (-hw * .1, .24), (hw * .75, .16), (hw, .42), (hw * .98, 1.0), (hw * .62, 1.62), (-hw * .1, 1.72), (-hw * .8, 1.60), (-hw * 1.06, 1.0)]) * np.array([1, sy]) * k
         b.plate(name, plates.smooth(ol, 6), (c, e1, e2), th=.22 * S, bulge=.05)
         rl = c + e2 * sy * .15 * k
-        b.add(geo.sweep([rl - e1 * hw * .78, rl + e1 * hw * .78], .16 * k, n=20, cap0=True, cap1=True), "rubber", name)
+        b.add(geo.sweep([rl - e1 * hw * .78, rl + e1 * hw * .78], .21 * k, n=20, cap0=True, cap1=True), "rubber", name)
         b.pts[name] = c + e2 * sy * .95 * k + np.cross(e1, e2) * .15
     pp, pq = b.rod(rodx, py - 70 * kk / 32.5, I["bcups"]["C"][1] - 50 * kk / 32.5, 1.6 * S, r=.18, posts=(py - 70 * kk / 32.5, I["bcups"]["C"][1] - 50 * kk / 32.5))
     x, y, r, phi = C["Eb"]
@@ -424,7 +424,10 @@ def table(b):
         b.pts[name] = c + n * .16
         b.add(needle(fr(I["low_x"][0] - 10 * q, ty + (18 + 9 * (name == "tBb")) * q, 1.4 * S), c - n * .12, .16 * S, .13 * S, n, .8), "key", name)
     c = fr(tx - 4 * q, ty + 2 * q, z + .06)
-    b.add(geo.sweep([c - e1 * .72 * k, c + e1 * .62 * k], .15 * k, n=18, cap0=True, cap1=True), "rubber", "tBb")
+    c = c + n * .20
+    b.add(geo.sweep([c - e1 * .72 * k, c + e1 * .62 * k], .21 * k, n=18, cap0=True, cap1=True), "rubber", "tBb")
+    c = fr(tx + 3 * q, ty - 24 * q, z) + n * .26
+    b.add(geo.sweep([c - e2 * .78 * k, c + e2 * .70 * k], .17 * k, n=18, cap0=True, cap1=True), "rubber", "tCs")
 
 
 def palm(b, on, a, bb):
@@ -519,6 +522,71 @@ def hub(b, p, n, k):
     b.add(geo.lathe([(.34, -.25), (.33, .06), (.01, .02)], p, n, 30), "rubber", "guard")
 
 
+def hardware(b):
+    """The small parts a saxophone is full of: the feet of the stack's keys with their
+    adjusting screws, the blued needle springs, the second rod behind each stack, the lugs
+    that hold the long rods together."""
+    I, fr, S = b.I, b.fr, b.S
+    C = I["cups"]
+    kk = I["k"]
+    sx, sx2 = I["stack_x"]
+    upper, lower = ("smC", "B", "bis", "A", "G"), ("Gs", "Fs", "F", "E", "D")
+    for names, x0 in ((upper, sx2), (lower, sx2 + 8)):
+        ys = [C[n][1] for n in names]
+        # the second rod, a little behind and to the player's side of the first
+        b.rod(x0 - .42 * kk * S, ys[0] - .5 * kk, ys[-1] + .7 * kk, 1.25 * S, r=.125,
+              posts=(ys[0] - .5 * kk, (ys[1] + ys[2]) / 2, ys[-1] + .7 * kk), x1=x0 + 4 - .42 * kk * S)
+        for i, n in enumerate(names[:-1]):
+            r = C[n][2]
+            y = C[n][1] + (r * .5 + .55) * kk * (1 if r > 1.2 else 1.1)
+            a, e = fr(x0 + 2, y, 1.80 * S), fr(x0 + 2 + (1.05 + .25 * (i % 2)) * kk * S, y + 2, 2.00 * S)
+            b.add(geo.sweep([a, e], .13 * S, n=14, up=(0, 0, 1), squash=.6, cap0=True, cap1=True), "key", "works")
+            b.add(geo.lathe([(.01, -.16), (.17, -.16), (.19, -.12), (.19, .14), (.15, .19), (.01, .19)], e, (.25, .05, 1), 24), "key", "works")
+            b.add(geo.lathe([(.01, 0), (.085, 0), (.085, .05), (.01, .05)], e + np.array([.25, .05, 1]) * .17, (.25, .05, 1), 16), "rubber", "works")
+            # its needle spring, from the post up along the rod
+            s0 = fr(x0 - 4, y + .5 * kk, 1.50 * S)
+            b.add(geo.sweep(spline([s0, s0 + np.array([-.10, .8, .12]) * S, s0 + np.array([.06, 1.7, .22]) * S], 14), .042 * S, n=8), "steel", "works")
+    # the lugs across the left rods and across the rods beside the bell
+    lx = I["rods_x"]
+    for y in (C["pEb"][1] + 1.0 * kk, C["bis"][1] - .6 * kk, C["Gs"][1] - .6 * kk):
+        p, q = fr(lx[0] - 5, y, 1.0 * S), fr(sx - 6, y, .9 * S)
+        b.add(geo.sweep([p, q], .12 * S, n=14, cap0=True, cap1=True), "key", "works")
+        for x in lx:
+            b.add(geo.sphere(fr(x + 1, y, 1.1 * S), .235 * S, n=14), "key", "works")
+    lw = I["low_x"]
+    b0, b1 = I["table"][1] + 1.7 * kk, I["bcups"]["lBb"][1] + 1.5 * kk
+    b.rod(lw[2] - 4, b0 - .8 * kk, b1 + 3 * kk, .2 * S, r=.14, x1=lw[2] + 8)
+    for t in (.12, .46, .80):
+        y = b0 + (b1 - b0) * t
+        p, q = fr(lw[0] - 24, y, 1.15 * S), fr(lw[2] + 8, y, .8 * S)
+        b.add(geo.sweep([p, q], .12 * S, n=14, cap0=True, cap1=True), "key", "works")
+        for x, z in ((lw[0] - 10, 1.45), (lw[1] - 6, 1.0), (lw[2] + 4, .6)):
+            b.add(geo.sphere(fr(x, y, z * S), .24 * S, n=14), "key", "works")
+
+
+def thumb(b):
+    """The left thumb's: the octave key's plate over its black rest. They stand behind the
+    tube, on the player's side, and are seen past its edge between the two side cups."""
+    I, fr, S = b.I, b.fr, b.S
+    C = I["cups"]
+    kk = I["k"]
+    y = (C["sC"][1] + C["sBb"][1]) / 2 - .10 * kk
+    yy = fr(0, y)[1]
+    n = nrm((-.80, 0, .60))
+    r = rbody(I, fr, yy)
+    e2 = np.array([0, 1.0, 0])
+    e1 = np.cross(e2, n)
+    c = np.array([0, yy, 0]) + n * (r + .62 * S)
+    if "tOct" in b.down:
+        c = c - n * .30 * S
+    b.plate("tOct", plates.rrect(1.35 * S, 1.55 * S, .52 * S, 9), (c, e1, e2), th=.22 * S, bulge=.12)
+    top = b.pts["cup_oct1"]
+    b.add(geo.sweep(spline([c + e2 * .7 * S, c + e2 * 1.5 * S + n * .15, (c + top) / 2 + n * .30 * S, top - e2 * .3], 30), .15 * S, n=14, cap0=True, cap1=True), "key", "tOct")
+    d = np.array([0, yy - 1.35 * S, 0]) + n * (r + .02)
+    b.add(geo.lathe([(.01, .42), (.30, .42), (.42, .34), (.44, .20), (.44, -.1)], d, n, 30), "rubber", "body")
+    b.pts["tOct"] = c + n * .15
+
+
 def stand(b):
     """What holds it: a cradle under the bow and a yoke behind the body, on one post."""
     I, S = b.I, b.S
@@ -541,6 +609,8 @@ def build(inst, down=(), with_stand=True):
     shell(b)
     neck(b)
     works(b)
+    hardware(b)
+    thumb(b)
     if with_stand:
         stand(b)
     return b

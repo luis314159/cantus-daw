@@ -22,25 +22,25 @@ def draw():
     def stroke(pts, w):
         d.line([P(*p) for p in pts], fill=255, width=max(1, int(w * CX)), joint="curve")
 
-    def leaf(a, y, ang, L, fat=.34):
+    def leaf(a, y, ang, L, fat=.34, w=.048):
         t = np.linspace(0, 1, 26)
         c, s = np.cos(ang), np.sin(ang)
         for sg in (1, -1):
             v = sg * fat * L * np.sin(np.pi * t ** .8)
             u = t * L
-            stroke(np.stack([a + c * u - s * v, y + s * u + c * v], 1), .035)
-        stroke([(a, y), (a + c * L * .82, y + s * L * .82)], .022)
+            stroke(np.stack([a + c * u - s * v, y + s * u + c * v], 1), w)
+        stroke([(a, y), (a + c * L * .82, y + s * L * .82)], w * .6)
         for q in np.linspace(.2, .75, 6):
             for sg in (1, -1):
                 v = sg * fat * L * np.sin(np.pi * q ** .8) * .72
                 u = q * L
-                stroke([(a + c * u, y + s * u), (a + c * (u + .16 * L) - s * v, y + s * (u + .16 * L) + c * v)], .014)
+                stroke([(a + c * u, y + s * u), (a + c * (u + .16 * L) - s * v, y + s * (u + .16 * L) + c * v)], w * .42)
 
     # the stem: an S up the bell's outer side, leaves on alternate sides, tendrils that curl
     t = np.linspace(0, 1, 240)
     sa = 1.35 + .75 * np.sin(2 * np.pi * (t * 1.35 + .10))
     sy = .6 + 13.2 * t
-    stroke(np.stack([sa, sy], 1), .045)
+    stroke(np.stack([sa, sy], 1), .075)
     for i, q in enumerate(np.linspace(.04, .96, 13)):
         k = int(q * 239)
         tang = np.arctan2(sy[min(k + 2, 239)] - sy[max(k - 2, 0)], sa[min(k + 2, 239)] - sa[max(k - 2, 0)])
@@ -50,7 +50,19 @@ def draw():
         th = np.linspace(0, 4.6, 60)
         a0 = tang + sg * .8
         cx, cy = sa[k] + np.cos(a0) * .75, sy[k] + np.sin(a0) * .75
-        stroke(np.stack([cx + r * np.cos(a0 + np.pi + sg * th), cy + r * np.sin(a0 + np.pi + sg * th)], 1), .028)
+        stroke(np.stack([cx + r * np.cos(a0 + np.pi + sg * th), cy + r * np.sin(a0 + np.pi + sg * th)], 1), .05)
+    # an open flower on the stem, and a spray under the name
+    for fa, fy, R in ((1.35, 5.1, .92),):
+        for i in range(7):
+            leaf(fa, fy, i * 2 * np.pi / 7 + .3, R, .28, .042)
+        for q in (.10, .20):
+            u = np.linspace(0, 2 * np.pi, 40)
+            stroke(np.stack([fa + q * np.cos(u), fy + q * np.sin(u)], 1), .05)
+    for sg in (1, -1):
+        u = np.linspace(0, 1, 60)
+        stroke(np.stack([-.45 + sg * (.2 + 1.9 * u), 14.2 + .55 * np.sin(np.pi * u) - .3 * u], 1), .05)
+        for q in (.2, .45, .7, .95):
+            leaf(-.45 + sg * (.2 + 1.9 * q), 14.2 + .55 * np.sin(np.pi * q) - .3 * q, np.pi / 2 - sg * (.7 + .5 * q), .62, .30, .045)
     # the maker's name
     f = ImageFont.truetype(os.path.join(FONTS, "IBMPlexSans-SemiBold.ttf"), int(1.05 * CY))
     x, y = P(-.45, 16.5)

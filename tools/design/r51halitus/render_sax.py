@@ -38,6 +38,7 @@ def materials():
     )
     out["satin"] = light.lacquer(.15, k=.85)
     out["plate"] = light.lacquer(.040, k=.56)
+    out["shut"] = light.lacquer(.030, k=.42)
     out["bell"] = light.engraved()
     out["pearl"] = light.nacre()
     del lac
@@ -58,7 +59,10 @@ def merge(ms):
 
 
 ACTIVE = ("hFs pF pE pEb pD smC B bis A G Gs Fs F E D Eb C Cs lB lBb sC sBb oct1 oct2 "
-          "t1 tbis t2 t3 tGs tCs tB tBb r1 r2 r3 tEb tC palmD palmEb palmF sideE sideC sideBb").split()
+          "t1 tbis t2 t3 tGs tCs tB tBb r1 r2 r3 tEb tC palmD palmEb palmF sideE sideC sideBb tOct").split()
+
+
+SHUTS = tuple("smC B bis A G Fs F E D C lB lBb".split())     # the cups that stand open until they are closed
 
 
 def scene_of(inst, down, W, H, cam, spp):
@@ -70,6 +74,8 @@ def scene_of(inst, down, W, H, cam, spp):
             mt = "plate"            # flat to the lamp: a softer, deeper lacquer, or they burn out
         if elem == "tFs" and mt == "key":
             mt = "satin"
+        if mt == "key" and elem in down and elem in SHUTS:
+            mt = "shut"             # a cup a finger has closed goes into the shade: said louder than life
         groups.setdefault((elem, mt), []).append(m)
     d = {"type": "scene", "integrator": {"type": "aov", "aovs": "si:shape_index,dd:depth", "img": {"type": "path", "max_depth": 9}}}
     keys = []

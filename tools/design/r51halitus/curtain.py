@@ -61,9 +61,9 @@ def picture(inst, room, spp=1024, scale=.5):
          # its shadow is
          "sensor": dict(rs.cam_dict(cam, W, H, spp), near_clip=420.0 + 17.0),
          "spot": {"type": "spot", "to_world": mi.ScalarTransform4f().look_at(origin=[aim[0] - 95, aim[1] + 175, 210], target=aim, up=[0, 1, 0]),
-                  "intensity": {"type": "rgb", "value": [v * (1.9e5 if room == "noche" else 1.5e5) for v in (1.0, .93, .80)]},
+                  "intensity": {"type": "rgb", "value": [v * (1.9e5 if room == "noche" else .75e5) for v in (1.0, .93, .80)]},
                   "cutoff_angle": 8.8 * k, "beam_width": .8 * k},
-         "house": {"type": "constant", "radiance": {"type": "rgb", "value": [.055, .050, .060] if room == "noche" else [.46, .43, .42]}}}
+         "house": {"type": "constant", "radiance": {"type": "rgb", "value": [.055, .050, .060] if room == "noche" else [.34, .315, .315]}}}
     n = max(1, spp // 128)
     look = lambda e: sum(np.array(mi.render(mi.load_dict(e), spp=128, seed=i)) for i in range(n))[..., :3] / n
     lit, bare = look(d), look({k: v for k, v in d.items() if k != "sax"})
@@ -71,6 +71,11 @@ def picture(inst, room, spp=1024, scale=.5):
     from scipy import ndimage as nd
     r = nd.gaussian_filter(np.clip(lit.mean(-1) / np.maximum(bare.mean(-1), 1e-5), 0, 1), 3.2)
     im = bare * (.20 + .80 * r)[..., None]
+    if room == "papel":                 # beside pale panels: a wine curtain, its pleats held low
+        far = np.dstack([nd.gaussian_filter(im[..., i], 26) for i in range(3)])
+        im = far + (im - far) * .55
+        g = im @ np.array([.30, .55, .15])
+        im = im * .84 + g[..., None] * np.array([1.0, .80, .86]) * .16
     return np.dstack([im[..., :3], np.ones(im.shape[:2])])
 
 

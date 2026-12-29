@@ -54,7 +54,7 @@ def env(W=1024, H=512):
     # the front of the hall: a soft glow, so that flat cups read gold, not black
     lamp(-12, 24, -30, 44, 9, (1.05, 1.0, .92), 12, fall=.42 + .8 * sm(-6, 34, el))
     # the hall's own dark line across, at the height of the eyes: what a polished cup shows low on its face
-    im *= (1 - .50 * sm(-34, -20, el) * (1 - sm(-14, -7, el)) * sm(-60, -20, az) * (1 - sm(40, 70, az)))[..., None]
+    im *= (1 - .80 * sm(-34, -22, el) * (1 - sm(-15, -8, el)) * sm(-60, -20, az) * (1 - sm(40, 70, az)))[..., None]
     # black flags: the dark lines that give a polished tube its roundness
     for a0, a1, q in ((3, 10, .88), (-31, -26, .75), (70, 84, .8)):
         im *= (1 - q * sm(a0 - 2, a0 + 2, az) * (1 - sm(a1 - 2, a1 + 2, az)) * sm(-50, -30, el) * (1 - sm(46, 60, el)))[..., None]
