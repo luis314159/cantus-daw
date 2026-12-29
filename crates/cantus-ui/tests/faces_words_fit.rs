@@ -503,12 +503,12 @@ fn check_inst_at(
     }
 }
 
-/// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
 thread_local! {
     /// r51:halitus — whether the instrument is opened in Edit.
     static HALITUS_EDIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
 fn fits_inst(kind: InstrumentKind) {
     let mut failures = Vec::new();
     for locale in [Locale::Es, Locale::En] {

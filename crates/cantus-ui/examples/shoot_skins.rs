@@ -602,7 +602,7 @@ fn shoot_unit(
         app.inst.fm.matrix_view = true;
     }
     // r51:halitus — the saxophone on its stage (`--tag tenor`, `rest`, `edit`, `ff`, `classic`,
-    // several in one word: `tenor-edit-rest`). The demo's note is the alto's C sharp 4.
+    // several in one word: `tenor-edit-rest`). With the boards' own notes.
     if let (What::Inst(InstrumentKind::Reed), t) = (what, app.inst.open) {
         use cantus_dsp::halitus::tel;
         let has = |w: &str| tag.is_some_and(|t| t.split('-').any(|x| x == w));
@@ -615,9 +615,11 @@ fn shoot_unit(
             app.set_inst_value(t, "inst", 1.0, false);
         }
         if let Some(told) = &mut app.inst.injected {
+            // The notes of the approved boards: the alto's A4 at f, the tenor's C3 at mf.
+            (told[tel::KEY], told[tel::DYNAMIC]) = (69.0, 3.0);
             if has("tenor") {
                 told[tel::INSTRUMENT] = 1.0;
-                told[tel::KEY] = 51.0;
+                (told[tel::KEY], told[tel::DYNAMIC]) = (48.0, 2.0);
             }
             if has("ff") {
                 told[tel::DYNAMIC] = 4.0;

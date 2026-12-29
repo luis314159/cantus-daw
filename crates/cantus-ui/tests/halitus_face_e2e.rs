@@ -263,7 +263,8 @@ impl Rig {
 
     fn until_silent(&mut self) {
         let since = std::time::Instant::now();
-        while self.tele(tel::ALIVE) > 0.5 {
+        // (`ALIVE` is the unit's, not a note's: a note let go is no key.)
+        while self.tele(tel::KEY) > 0.0 {
             self.idle(2);
             assert!(since.elapsed().as_secs() < 180, "the note never stopped");
         }
@@ -613,13 +614,18 @@ fn the_reed_swings_with_the_dynamic() {
     for inst in [0, 1] {
         r.set("inst", inst as f32);
         let key = [61, 51][inst];
-        let mut last = 0.0;
+        let (mut last, mut soft) = (0.0, 0.0);
         for dynamic in 0..5 {
             r.told(inst, key, dynamic as f32);
             let swing: f32 = r.value("reed.swing").parse().unwrap();
-            assert!(swing > last, "{inst} {dynamic}: {swing} after {last}");
+            // (At its loudest it may already open as far as it can.)
+            assert!(swing >= last, "{inst} {dynamic}: {swing} after {last}");
+            if dynamic == 0 {
+                soft = swing;
+            }
             last = swing;
         }
+        assert!(last > 1.3 * soft, "{inst}: {soft} at pp, {last} at ff");
         r.app.inst.injected = None;
         r.idle(2);
         assert_eq!(r.hits().value("reed.swing"), None);
@@ -853,10 +859,15 @@ fn both_languages_and_the_user_s_note_names() {
     set_thread_locale(Locale::Es);
     r.idle(3);
     is(&r, "A4", "escrita F\u{266f}5");
-    r.app.settings.look.more.note_names = NoteNames::Solfege;
+    let named = |r: &mut Rig, names| {
+        let mut look = r.app.settings.look.clone();
+        look.more.note_names = names;
+        cantus_ui::views::owner_look::set(&mut r.app, look);
+    };
+    named(&mut r, NoteNames::Solfege);
     r.idle(3);
     is(&r, "La4", "escrita Fa\u{266f}5");
-    r.app.settings.look.more.note_names = NoteNames::Letters;
+    named(&mut r, NoteNames::Letters);
     set_thread_locale(Locale::En);
     r.idle(3);
     r.stop(69);

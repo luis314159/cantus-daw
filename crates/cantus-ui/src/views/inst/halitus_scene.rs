@@ -598,7 +598,7 @@ fn corners(ui: &egui::Ui, c: &Cx<'_>, d: Rect) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::super::fingers;
+    use super::super::super::fingers::{self, CUPS};
     use super::*;
 
     /// One belly in the first register, two in the second, still at the open hole; and the
