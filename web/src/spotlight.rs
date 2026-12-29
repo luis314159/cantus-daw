@@ -12,6 +12,16 @@ use crate::nav::href;
 use crate::units::{pic_lang, shade_now, Unit};
 use crate::units_data::{EFFECTS, INSTRUMENTS};
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        "Every preset above is rendered by Cantus itself, with no processing after; the pictures are the program's own windows. Plus Firmus, the simple synth every new track starts with, a plain Reverb, and any CLAP or VST3 plug-in you own.",
+        "Cada preset de arriba lo renderiza Cantus mismo, sin ningún proceso después; las imágenes son las ventanas del propio programa. Además Firmus, el sintetizador sencillo con el que empieza cada pista, una Reverb sencilla y cualquier plug-in CLAP o VST3 que tengas.",
+    ),
+];
+
 /// The group's units and its path: 0 instruments, 1 effects.
 pub fn group(g: usize) -> (&'static [Unit], &'static str) {
     if g == 0 {
@@ -187,8 +197,7 @@ pub fn spotlight() -> Html {
                     if let Some(c) = crate::sounds::credits(u.file, l) { <p class="spot-credit">{ c }</p> }
                 </div>
                 <ul class="spot-shelf" aria-label={tabs[*tab].0}>{ for shelf }</ul>
-                <p class="units-foot">{ l.t("Every preset above is rendered by Cantus itself, with no processing after; the pictures are the program's own windows. Plus Firmus, the simple synth every new track starts with, a plain Reverb, and any CLAP or VST3 plug-in you own.",
-                                            "Cada preset de arriba lo renderiza Cantus mismo, sin ningún proceso después; las imágenes son las ventanas del propio programa. Además Firmus, el sintetizador sencillo con el que empieza cada pista, una Reverb sencilla y cualquier plug-in CLAP o VST3 que tengas.") }</p>
+                <p class="units-foot">{ crate::unit_text::page("spotlight", 0, l).unwrap_or_default() }</p>
             </div>
         </section>
     }

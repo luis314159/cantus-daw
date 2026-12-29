@@ -11,6 +11,24 @@ use yew::prelude::*;
 use crate::lang::{use_lang, Lang};
 use crate::top::GITHUB;
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 3] = [
+    (
+        "Cantus, REAPER and FL Studio, five starts each on the same quiet laptop (Cantus beta 14 on 11 November 2026, the others on 9 November), watched by the same script — each beside what it is fair to compare it with. Where Cantus loses, it says so here first.",
+        "Cantus, REAPER y FL Studio, cinco arranques cada uno en la misma laptop sin nada más abierto (Cantus beta 14 el 11 de noviembre de 2026, los otros el 9 de noviembre), observados por el mismo script — cada uno junto a lo que es justo compararlo. Donde Cantus pierde, aquí lo dice primero.",
+    ),
+    (
+        "Quiet: the program uses under a tenth of one core. At rest: one core's share from 30 s to 40 s after the start, by thread time and by cycles; both are published.",
+        "En calma: el programa usa menos de una décima de un núcleo. En reposo: la parte de un núcleo de 30 s a 40 s tras arrancar, por tiempo de hilo y por ciclos; se publican ambas.",
+    ),
+    (
+        "On one core Cantus sustains 120 of its compressors or 40 synth voices at 64 samples — its own offline estimate. The live DAWbench, the same session rebuilt in every host on a real interface, comes next; until it is made, no capacity comparison is claimed.",
+        "En un núcleo Cantus sostiene 120 de sus compresores o 40 voces de sintetizador a 64 muestras — su propia estimación sin conexión. El DAWbench en vivo, la misma sesión reconstruida en cada programa con una interfaz real, viene después; hasta hacerlo no se afirma ninguna comparación de capacidad.",
+    ),
+];
+
 /// The Cantus release the scorecard's numbers were measured on (docs/scorecard/README.md,
 /// 2026-11-11, an AMD Ryzen 7 7735HS laptop on Windows 11). Releases are not measured again
 /// one by one: while the site offers a newer one, the page says so (round 41).
@@ -207,8 +225,7 @@ fn head(l: Lang, page: bool) -> Html {
                 if page { <h1>{ title }</h1> } else { <h2>{ title }</h2> }
             </div>
             <div>
-                <p class="lede">{ l.t("Cantus, REAPER and FL Studio, five starts each on the same quiet laptop (Cantus beta 14 on 11 November 2026, the others on 9 November), watched by the same script — each beside what it is fair to compare it with. Where Cantus loses, it says so here first.",
-                                      "Cantus, REAPER y FL Studio, cinco arranques cada uno en la misma laptop sin nada más abierto (Cantus beta 14 el 11 de noviembre de 2026, los otros el 9 de noviembre), observados por el mismo script — cada uno junto a lo que es justo compararlo. Donde Cantus pierde, aquí lo dice primero.") }</p>
+                <p class="lede">{ crate::unit_text::page("measured", 0, l).unwrap_or_default() }</p>
                 { chips(l) }
             </div>
         </div>
@@ -269,15 +286,14 @@ pub fn measured_page() -> Html {
                         <ul>
                             <li>{ l.t("Five measured starts of each program after one warm-up, each closed politely, by tools/scorecard/startup.ps1.", "Cinco arranques medidos de cada programa tras uno de calentamiento, cada uno cerrado con cortesía, con tools/scorecard/startup.ps1.") }</li>
                             <li>{ l.t("Window ready: from the start to a main window that is visible and answers (not a splash, not a dialog).", "Ventana lista: del arranque a una ventana principal visible que responde (no una pantalla de carga ni un diálogo).") }</li>
-                            <li>{ l.t("Quiet: the program uses under a tenth of one core. At rest: one core's share from 30 s to 40 s after the start, by thread time and by cycles; both are published.", "En calma: el programa usa menos de una décima de un núcleo. En reposo: la parte de un núcleo de 30 s a 40 s tras arrancar, por tiempo de hilo y por ciclos; se publican ambas.") }</li>
+                            <li>{ crate::unit_text::page("measured", 1, l).unwrap_or_default() }</li>
                             <li>{ l.t("Like against like: Cantus on an empty song beside REAPER's empty project, on its Beat starter beside FL Studio's template.", "Lo comparable con lo comparable: Cantus con una canción vacía junto al proyecto vacío de REAPER, con su plantilla Beat junto a la plantilla de FL Studio.") }</li>
                             <li>{ l.t("AMD Ryzen 7 7735HS, 31 GB, Windows 11, High performance plan, nothing else open. FL Studio is a trademark of Image-Line; REAPER of Cockos.", "AMD Ryzen 7 7735HS, 31 GB, Windows 11, plan de alto rendimiento, nada más abierto. FL Studio es marca de Image-Line; REAPER de Cockos.") }</li>
                         </ul>
                     </article>
                     <article>
                         <h3>{ l.t("Capacity, honestly", "Capacidad, con honestidad") }</h3>
-                        <p>{ l.t("On one core Cantus sustains 120 of its compressors or 40 synth voices at 64 samples — its own offline estimate. The live DAWbench, the same session rebuilt in every host on a real interface, comes next; until it is made, no capacity comparison is claimed.",
-                                 "En un núcleo Cantus sostiene 120 de sus compresores o 40 voces de sintetizador a 64 muestras — su propia estimación sin conexión. El DAWbench en vivo, la misma sesión reconstruida en cada programa con una interfaz real, viene después; hasta hacerlo no se afirma ninguna comparación de capacidad.") }</p>
+                        <p>{ crate::unit_text::page("measured", 2, l).unwrap_or_default() }</p>
                     </article>
                 </div>
                 { links(l) }

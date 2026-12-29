@@ -1,0 +1,62 @@
+/* Round 51 — the cover: the headline beside what Cantus is, the program with one unit's
+   window in front of it, the shelf of the others; then what is new. */
+.hero-copy { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem 3.5rem; align-items: end; justify-items: start; text-align: left; max-width: 88rem; padding-block: clamp(1.6rem, 4vw, 3rem) 2rem; }
+.hero h1 { font-size: clamp(3.4rem, 9vw, 8.2rem); font-weight: 600; line-height: 0.88; letter-spacing: -0.025em; }
+.hero-side { display: grid; gap: 1.1rem; justify-items: start; }
+.hero-sub { max-width: 36rem; line-height: 1.45; }
+.hero-cta, .hero-facts { justify-content: flex-start; }
+.hero-cta { margin-top: 0; }
+.hero { padding-bottom: 3rem; }
+.hero-ver::first-letter { text-transform: uppercase; }
+.hero-ver { display: inline-block; }
+/* on the home, the bar's logo stands over the headline */
+@media (min-width: 60.01rem) { body:has(.cover) .nav .wrap { max-width: 88rem; } }
+
+.cover .hero-window { position: relative; border-radius: 12px; }
+.cover .hero-window > img { filter: brightness(0.72) saturate(0.9); }
+.cover-face { position: absolute; right: 2.2%; bottom: 3%; width: 76%; height: 86%; display: grid; place-items: end; pointer-events: none; }
+.hero-window .cover-face img { width: auto; height: auto; max-width: 100%; max-height: 100%; aspect-ratio: auto; border-radius: 7px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 70px -10px rgba(0, 0, 0, 0.95), -20px 0 60px -10px rgba(0, 0, 0, 0.6); }
+.cover-cap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 1.6rem; align-items: baseline; padding: 1.1rem 0 1rem; min-height: 5rem; }
+.cover-cap b { font-size: 1.7rem; font-weight: 600; color: var(--strong); }
+.cover-cap small { font-size: 1.05rem; font-weight: 400; color: var(--gold-text); margin-left: 0.7rem; }
+.cover-cap p { color: var(--ink-2); max-width: 58rem; }
+.cover-cap a { color: var(--accent-text); font-weight: 600; white-space: nowrap; text-decoration: none; }
+.cover-cap a:hover { text-decoration: underline; }
+.cover-cap i { font-style: normal; }
+.cover-shelf { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.7rem; }
+.cover-shelf button { font: inherit; color: var(--ink-2); background: var(--mist); border: 0; padding: 0; border-radius: 7px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 0 0 1px var(--line); transition: transform 0.18s ease-out; }
+.cover-shelf button:hover { transform: translateY(-3px); }
+.cover-shelf img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; }
+.cover-shelf span { display: block; padding: 0.35rem 0.6rem 0.45rem; font-size: 1.05rem; font-weight: 500; }
+.cover-shelf [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); color: var(--strong); }
+
+/* the hero's second button plays Neon Tide where it stands */
+.hear-song svg { width: 0.95rem; height: 0.95rem; }
+
+.news-themes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 1.4rem 3rem; align-items: center; }
+.news h2 { font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1; letter-spacing: -0.015em; }
+.news p { color: var(--ink-2); max-width: 38rem; margin-top: 0.8rem; }
+.news-picture { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 30px 50px -34px #000; }
+.news-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.2rem; }
+.news-pick button { font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.9rem; min-height: 2.75rem; cursor: pointer; }
+.news-pick button:hover { border-color: var(--accent); }
+.news-pick [aria-pressed="true"] { border-color: var(--gold); color: var(--gold-text); }
+.news-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 2.4rem 3rem; margin-top: clamp(2.6rem, 5vw, 4.4rem); padding-top: 2.2rem; border-top: 1px solid var(--line); }
+.news-row h3 { font-size: 1.45rem; line-height: 1.15; }
+.news-row p { margin-top: 0.4rem; }
+
+@media (max-width: 60rem) {
+  .hero-copy, .news-themes, .news-row { grid-template-columns: minmax(0, 1fr); }
+  .cover-cap { grid-template-columns: minmax(0, 1fr); }
+  .cover-shelf { display: flex; overflow-x: auto; padding: 3px 3px 0.6rem; margin-inline: -3px; }
+  .cover-shelf button { flex: 0 0 8.5rem; }
+}
+@media (max-width: 52rem) {
+  .hero-cta { width: 100%; }
+  .hero-facts { gap: 0.2rem 1.4rem; }
+  .hero-facts span + span::before { content: none; }
+  .cover .hero-window > img { width: 150%; transform: none; margin-bottom: -46%; }
+  .cover-face { position: relative; right: auto; bottom: auto; width: auto; height: auto; padding: 0.6rem; place-items: center; }
+  .hero-window .cover-face img { width: 100%; transform: none; }
+}

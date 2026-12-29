@@ -8,6 +8,16 @@ use crate::shelf::use_shelf;
 use crate::top::{CLOSED_ISSUES, GITHUB};
 use crate::unit_text::page;
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        ". Say what you did, what you expected and what happened. Reports get answered and fixed: the first one, a window that flickered on many screens (14 November 2026), had its cause and a workaround three days later, and the fix shipped in beta 15. ",
+        ". Cuenta qué hiciste, qué esperabas y qué pasó. Los reportes se responden y se corrigen: el primero, una ventana que parpadeaba en muchas pantallas (14 de noviembre de 2026), tuvo su causa y una solución temporal tres días después, y la corrección salió en la beta 15. ",
+    ),
+];
+
 #[function_component(Roadmap)]
 pub fn roadmap() -> Html {
     let l = use_lang().lang;
@@ -76,8 +86,8 @@ pub fn roadmap() -> Html {
 
 /// The FAQ's fixed answers in the order the chapter asks them (free, signing in, plug-ins,
 /// interfaces, releasing music, the name): compiled natively only; the WebAssembly reads them
-/// from `/unit-text.json` (`unit_text::page`, round 41's budget). The answers that depend on
-/// the release or carry links stay in `faq()`.
+/// from `/unit-text.json` (`unit_text::page`, round 41's budget). The one that carries links
+/// stays in `faq()`.
 #[cfg(not(target_arch = "wasm32"))]
 pub const FAQ_ANSWERS: [(&str, &str); 6] = [
     (
@@ -106,6 +116,24 @@ pub const FAQ_ANSWERS: [(&str, &str); 6] = [
     ),
 ];
 
+/// The answer about Mac and Linux, by what the latest release carries: the macOS file, only
+/// Linux's, neither. Out of the WebAssembly as [`FAQ_ANSWERS`].
+#[cfg(not(target_arch = "wasm32"))]
+pub const SYSTEMS: [(&str, &str); 3] = [
+    (
+        "Yes. Cantus runs on Windows and Linux — an installer for Windows and one AppImage for every Linux distribution, the whole test suite run on both every round — and macOS has a preview: one universal disk image for Apple silicon and Intel, built and tested on GitHub's macOS machines, not yet signed and not yet opened on a real Mac. The first time, macOS blocks it: System Settings → Privacy & Security → Open Anyway. Please report what goes wrong.",
+        "Sí. Cantus funciona en Windows y Linux — un instalador para Windows y un AppImage para toda distribución Linux, con todas las pruebas pasadas en ambos en cada ronda — y macOS tiene una vista previa: una imagen de disco universal para Apple silicon e Intel, compilada y probada en las máquinas macOS de GitHub, aún sin firmar y aún no abierta en un Mac real. La primera vez macOS la bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente. Cuéntanos lo que falle.",
+    ),
+    (
+        "Yes for Linux: one AppImage for every distribution from Ubuntu 22.04 on, with the whole test suite run on Linux every round. macOS had an unsigned preview from beta 11 to beta 14; this beta was published for Windows and Linux only while a check that only the Mac's run caught (one instrument preset over its CPU budget) is fixed, and the macOS preview comes back in the next beta.",
+        "Sí para Linux: un AppImage para toda distribución desde Ubuntu 22.04, con todas las pruebas pasadas en Linux en cada ronda. macOS tuvo una vista previa sin firmar de la beta 11 a la beta 14; esta beta se publicó solo para Windows y Linux mientras se corrige algo que solo detectó la prueba del Mac (un preset de un instrumento por encima de su presupuesto de CPU), y la vista previa para macOS vuelve en la próxima beta.",
+    ),
+    (
+        "Cantus is made for Windows, Linux and macOS: Windows has its installer today, and the Linux and macOS files are next. Meanwhile you can build it from source.",
+        "Cantus está hecho para Windows, Linux y macOS: Windows tiene su instalador hoy, y los archivos de Linux y macOS son lo siguiente. Mientras tanto puedes compilarlo desde el código.",
+    ),
+];
+
 #[function_component(Faq)]
 pub fn faq() -> Html {
     let l = use_lang().lang;
@@ -114,15 +142,13 @@ pub fn faq() -> Html {
     let shelf = use_shelf();
     let mac = shelf.macos;
     let other_systems = if mac {
-        l.t("Yes. Cantus runs on Windows and Linux — an installer for Windows and one AppImage for every Linux distribution, the whole test suite run on both every round — and macOS has a preview: one universal disk image for Apple silicon and Intel, built and tested on GitHub's macOS machines, not yet signed and not yet opened on a real Mac. The first time, macOS blocks it: System Settings → Privacy & Security → Open Anyway. Please report what goes wrong.",
-            "Sí. Cantus funciona en Windows y Linux — un instalador para Windows y un AppImage para toda distribución Linux, con todas las pruebas pasadas en ambos en cada ronda — y macOS tiene una vista previa: una imagen de disco universal para Apple silicon e Intel, compilada y probada en las máquinas macOS de GitHub, aún sin firmar y aún no abierta en un Mac real. La primera vez macOS la bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente. Cuéntanos lo que falle.")
+        0
     } else if shelf.linux {
-        l.t("Yes for Linux: one AppImage for every distribution from Ubuntu 22.04 on, with the whole test suite run on Linux every round. macOS had an unsigned preview from beta 11 to beta 14; this beta was published for Windows and Linux only while a check that only the Mac's run caught (one instrument preset over its CPU budget) is fixed, and the macOS preview comes back in the next beta.",
-            "Sí para Linux: un AppImage para toda distribución desde Ubuntu 22.04, con todas las pruebas pasadas en Linux en cada ronda. macOS tuvo una vista previa sin firmar de la beta 11 a la beta 14; esta beta se publicó solo para Windows y Linux mientras se corrige algo que solo detectó la prueba del Mac (un preset de un instrumento por encima de su presupuesto de CPU), y la vista previa para macOS vuelve en la próxima beta.")
+        1
     } else {
-        l.t("Cantus is made for Windows, Linux and macOS: Windows has its installer today, and the Linux and macOS files are next. Meanwhile you can build it from source.",
-            "Cantus está hecho para Windows, Linux y macOS: Windows tiene su instalador hoy, y los archivos de Linux y macOS son lo siguiente. Mientras tanto puedes compilarlo desde el código.")
+        2
     };
+    let other_systems = page("systems", other_systems, l).unwrap_or_default();
 
     // The first two answers stand open: they are what most visitors came to ask.
     let asked = std::cell::Cell::new(0);
@@ -143,7 +169,7 @@ pub fn faq() -> Html {
                     { faq(l.t("Which audio interfaces work?", "¿Qué interfaces de audio funcionan?"), html! { <p>{ page("faq", 3, l).unwrap_or_default() }</p> }) }
                     { faq(l.t("Is there a Mac or Linux version?", "¿Hay versión para Mac o Linux?"), html! { <p>{ other_systems }</p> }) }
                     { faq(l.t("Can I release the music I make?", "¿Puedo publicar la música que hago?"), html! { <p>{ page("faq", 4, l).unwrap_or_default() }</p> }) }
-                    { faq(l.t("Where do I report a problem?", "¿Dónde reporto un problema?"), html! { <p><a href={format!("{GITHUB}/issues")}>{ l.t("On GitHub, in the issue tracker", "En GitHub, en el seguimiento de problemas") }</a>{ l.t(". Say what you did, what you expected and what happened. Reports get answered and fixed: the first one, a window that flickered on many screens (14 November 2026), had its cause and a workaround three days later, and the fix shipped in beta 15. ", ". Cuenta qué hiciste, qué esperabas y qué pasó. Los reportes se responden y se corrigen: el primero, una ventana que parpadeaba en muchas pantallas (14 de noviembre de 2026), tuvo su causa y una solución temporal tres días después, y la corrección salió en la beta 15. ") }
+                    { faq(l.t("Where do I report a problem?", "¿Dónde reporto un problema?"), html! { <p><a href={format!("{GITHUB}/issues")}>{ l.t("On GitHub, in the issue tracker", "En GitHub, en el seguimiento de problemas") }</a>{ crate::unit_text::page("ahead", 0, l).unwrap_or_default() }
                         <a href={CLOSED_ISSUES}>{ l.t("See the closed issues", "Ver los problemas cerrados") }</a>{ "." }</p> }) }
                     { faq(l.t("Why \u{201C}Cantus\u{201D}?", "¿Por qué «Cantus»?"), html! { <p>{ page("faq", 5, l).unwrap_or_default() }</p> }) }
                 </div>

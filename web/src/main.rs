@@ -14,6 +14,7 @@ mod app; // r39:web-struct — the frame: nav, one page by the address, footer
 mod audio;
 mod body;
 mod counts; // r39:web — the units' counts in the copy, from the data
+mod cover; // r51 — the units in front of the program, and what is new
 mod foot; // r39:web-struct — the four-column footer
 mod fx;
 #[cfg(any(feature = "ssr", test))]

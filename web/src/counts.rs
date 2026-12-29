@@ -177,18 +177,6 @@ pub fn nav_effects(l: Lang) -> &'static str {
     })
 }
 
-/// The hero's lede: what Cantus is, with its counts.
-pub fn hero_lede(l: Lang) -> &'static str {
-    static CELL: OnceLock<[String; 2]> = OnceLock::new();
-    once(&CELL, l, |l| {
-        let (i, e) = (words(INSTRUMENTS.len(), l), words(EFFECTS.len(), l));
-        match l {
-            Lang::En => format!("A complete DAW — arrange, record, mix and master — with {i} instruments and {e} effects of its own. No account, no subscription, no telemetry."),
-            Lang::Es => format!("Un DAW completo — arregla, graba, mezcla y masteriza — con {i} instrumentos y {e} efectos propios. Sin cuenta, sin suscripción, sin telemetría."),
-        }
-    })
-}
-
 /// The spotlight's headline, three lines: (instruments, effects, the close).
 pub fn spotlight_head(l: Lang) -> (&'static str, &'static str) {
     static CELL: OnceLock<[String; 2]> = OnceLock::new();

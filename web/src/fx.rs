@@ -9,6 +9,16 @@ use crate::lang::use_lang;
 use crate::units::{pic_lang, shade_now, Unit};
 use crate::units_data::EFFECTS;
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        "The same excerpt of a demo song with every slot of one effect bypassed, then as the song ships. Switch while it plays: the music does not move, only the effect comes and goes.",
+        "El mismo fragmento de una canción de demostración con cada ranura de un efecto en bypass, y luego tal como viene la canción. Cambia mientras suena: la música no se mueve, solo entra y sale el efecto.",
+    ),
+];
+
 /// The two excerpts of one effect, playing together; only one is audible.
 struct Pair {
     without: HtmlAudioElement,
@@ -168,8 +178,7 @@ pub fn effects() -> Html {
             <div class="wrap">
                 <header class="sec-head">
                     <h2>{ l.t("Hear what they do", "Escucha lo que hacen") }</h2>
-                    <p>{ l.t("The same excerpt of a demo song with every slot of one effect bypassed, then as the song ships. Switch while it plays: the music does not move, only the effect comes and goes.",
-                             "El mismo fragmento de una canción de demostración con cada ranura de un efecto en bypass, y luego tal como viene la canción. Cambia mientras suena: la música no se mueve, solo entra y sale el efecto.") }</p>
+                    <p>{ crate::unit_text::page("fx", 0, l).unwrap_or_default() }</p>
                 </header>
                 <div class="fx">
                     <ul class="fx-list">{ for items }</ul>
