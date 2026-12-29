@@ -191,7 +191,7 @@ fn read(audio: &[f32], sr: u32) -> Reading {
 /// checked by, and what the user is told.
 fn read_exactly(audio: &[f32], sr: u32) -> Reading {
     let mut r = read(audio, sr);
-    let peak = ExactPeak::new().read(audio, 2, &mut || true);
+    let peak = ExactPeak::new().read(audio, 2, &|| true);
     if let Some(p) = peak.filter(|p| *p > 0.0) {
         r.true_peak_dbtp = 20.0 * cantus_dsp::math::log10(p);
     }

@@ -1009,7 +1009,7 @@ fn wires_move_the_jazz_snare_and_nothing_else() {
         let (a, n) = (1_200, 5_040);
         let (mut re, mut im) = (vec![0.0f32; FFT], vec![0.0f32; FFT]);
         for i in 0..n {
-            let w = (std::f32::consts::PI * (i as f32 + 0.5) / n as f32).sin();
+            let w = crate::math::sin(std::f32::consts::PI * (i as f32 + 0.5) / n as f32);
             re[i] = x[a + i] * w * w;
         }
         crate::spectrum::fft(&mut re, &mut im);
@@ -1018,12 +1018,14 @@ fn wires_move_the_jazz_snare_and_nothing_else() {
                 let f = k as f64 * f64::from(SR) / FFT as f64;
                 f >= lo && f < 2.0 * lo
             })
-            .map(|k| f64::from(re[k]).powi(2) + f64::from(im[k]).powi(2))
+            .map(|k| {
+                crate::math::powi(f64::from(re[k]), 2) + crate::math::powi(f64::from(im[k]), 2)
+            })
             .sum()
     };
     let (one, two) = (play(21, 45.0, 1.0), play(21, 45.0, 2.0));
     let rise = [500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0]
-        .map(|lo| 10.0 * (octave(&two, lo) / octave(&one, lo)).log10());
+        .map(|lo| 10.0 * crate::math::log10(octave(&two, lo) / octave(&one, lo)));
     println!("loose wires, soft: {rise:.1?} dB an octave from 500 Hz");
     assert!(rise[2] >= 5.0 && rise[3] >= 2.0, "{rise:.1?}");
     assert!(rise.iter().all(|r| *r <= 12.0), "{rise:.1?}");
@@ -1097,26 +1099,29 @@ fn spread_s_top_is_a_real_sloppy_hand_and_its_default_a_steady_one() {
         let (mut re, mut im) = (vec![0.0f32; FFT], vec![0.0f32; FFT]);
         for i in 0..N {
             let fade = (i.saturating_sub(N / 2)) as f32 / (N / 2) as f32;
-            let w = (std::f32::consts::FRAC_PI_2 * fade).cos().powi(2);
+            let w = crate::math::powi(crate::math::cos(std::f32::consts::FRAC_PI_2 * fade), 2);
             re[i] = (l[i] + r[i]) * w;
         }
         crate::spectrum::fft(&mut re, &mut im);
         let mut e = [0.0f64; 8];
         for k in 1..FFT / 2 {
-            let o = (k as f64 * f64::from(SR) / FFT as f64 / 62.5)
-                .log2()
-                .floor();
+            let o = crate::math::log2(k as f64 * f64::from(SR) / FFT as f64 / 62.5).floor();
             if (0.0..8.0).contains(&o) {
-                e[o as usize] += f64::from(re[k]).powi(2) + f64::from(im[k]).powi(2);
+                e[o as usize] +=
+                    crate::math::powi(f64::from(re[k]), 2) + crate::math::powi(f64::from(im[k]), 2);
             }
         }
-        e.map(|p| 10.0 * (p + 1e-20).log10())
+        e.map(|p| 10.0 * crate::math::log10(p + 1e-20))
     };
     let deviation = |table: u8, vel: f32, spread: f32| -> [f64; 8] {
         let all: Vec<_> = (1..=HITS).map(|s| octaves(table, vel, s, spread)).collect();
         std::array::from_fn(|o| {
             let m = all.iter().map(|x| x[o]).sum::<f64>() / HITS as f64;
-            (all.iter().map(|x| (x[o] - m).powi(2)).sum::<f64>() / (HITS - 1) as f64).sqrt()
+            (all.iter()
+                .map(|x| crate::math::powi(x[o] - m, 2))
+                .sum::<f64>()
+                / (HITS - 1) as f64)
+                .sqrt()
         })
     };
     let mut bad = String::new();
@@ -1127,8 +1132,9 @@ fn spread_s_top_is_a_real_sloppy_hand_and_its_default_a_steady_one() {
                 deviation(table, vel, 0.24),
                 deviation(table, vel, 0.618),
             );
-            let real: [f64; 8] =
-                std::array::from_fn(|o| (careful[o].powi(2) + delta[o].powi(2) / 12.0).sqrt());
+            let real: [f64; 8] = std::array::from_fn(|o| {
+                (crate::math::powi(careful[o], 2) + crate::math::powi(delta[o], 2) / 12.0).sqrt()
+            });
             let near = (0..8).filter(|&o| (top[o] - real[o]).abs() <= 1.0).count();
             let added = (0..8).map(|o| usual[o] - still[o]).fold(f64::MIN, f64::max);
             let line = format!(

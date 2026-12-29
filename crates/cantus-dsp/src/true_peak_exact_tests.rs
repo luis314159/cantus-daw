@@ -9,7 +9,7 @@ fn db(x: f32) -> f64 {
 }
 
 fn read(x: &[f32], ch: usize) -> f32 {
-    ExactPeak::new().read(x, ch, &mut || true).unwrap()
+    ExactPeak::new().read(x, ch, &|| true).unwrap()
 }
 
 /// The sound between the samples, from the definition: every sample's own sinc, over the

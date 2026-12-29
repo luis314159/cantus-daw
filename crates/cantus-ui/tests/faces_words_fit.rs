@@ -556,7 +556,7 @@ fn comprimo_feedback() {
             for style in feedback() {
                 let set = [("style", style as f32), ("ratio", 20.0)];
                 let (all, _, _) = words_set(EffectKind::Compressor, locale, k, &set);
-                let head = cantus_ui::i18n::tf("comp.effective", &[("ratio", "|")]);
+                let head = cantus_ui::i18n::tf("comp.effective", &[("ratio", &"|")]);
                 let head = head.split('|').next().unwrap_or_default().to_string();
                 for (t, r, cut) in all.iter().filter(|(t, ..)| t.starts_with(&head)) {
                     read += 1;
