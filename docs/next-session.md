@@ -1,44 +1,58 @@
-# Prompt para la próxima sesión (ronda 51)
+# Prompt para la próxima sesión (ronda 52)
 
-*Escrito el 2026-12-17, al cerrar la ronda 50. La última versión publicada es **0.1.0-beta.24**.
-La ronda 50 está en master, sin publicar:
-las notas de una pista tocan otra, la interfaz que se detiene, Monitor en el canal del mezclador y
-la comunidad en *Acerca de*. Su cuenta: `docs/round50/integration.md`.*
+*Escrito el 2026-12-29 para **después de publicar 0.1.0-beta.26**, que junta las rondas 50 y 51 (no
+hubo beta.25 pública). Mientras no salga, lo que manda es
+`docs/releases/v0.1.0-beta.26.preflight.draft.md`. Al publicarla, llena lo que dice ⟨EN BLANCO⟩:
+commit de master ⟨EN BLANCO⟩, etiqueta pública ⟨EN BLANCO⟩, fecha ⟨EN BLANCO⟩. La cuenta de la ronda:
+`docs/round51/integration.md`.*
 
-Lee primero `CLAUDE.md`, `docs/STATUS.md` («The next session: what round 50 left»),
-`docs/BACKLOG-excellence.md` §6p y §6o (punto 63), y las memorias `round-50`,
-`feedback-design-first` y `decision-orchestra-order`.
+Lee primero `CLAUDE.md`, `docs/STATUS.md` («The next session: what round 51 left»),
+`docs/BACKLOG-excellence.md` §6p, la ADR 0202, y las memorias `round-51`, `feedback-design-first` y
+`feedback-aim-for-ten`.
 
-## 1. Lo que espera la palabra del dueño
+## 1. Primero, lo que deja la versión
 
-- **Publicar beta.25.** Antes:
-  - la regla L13 de `docs/RELEASING.md`: esta ronda cambia cómo se abre el audio, así que se prueba
-    en dos familias de controladores, o el dueño acepta una por escrito;
-  - un ensayo en GitHub, el primero con el trabajo de Linux dividido en dos;
-  - `COMMUNITY.md` y `views/about_community.rs` ya dicen beta.25. Si las notas entre pistas no
-    salen en esa versión, se cambian los dos.
+- **La actualización dentro de la app, de beta.24 a beta.26**, en el equipo del dueño y antes de
+  anunciarla (`docs/beta-checklist.md`, *La prueba de cada versión*; RELEASING L9).
+- **Las respuestas en GitHub:** issues y discusiones, las dos. A quien pidió algo se le dice en qué
+  versión salió, con calidez y sin fechas para lo que falta; cada respuesta, con la palabra del dueño.
+- **Lo que cuenten de sus interfaces de audio** (*Copiar informe*): la recuperación es nueva y se ha
+  probado en pocas.
 
-## 2. La ronda 51: elegir dos o tres con él
+## 2. La ronda 52, en este orden
 
-- **El primer paso de una partitura de director** (§6p.1, issue #4): varias pistas apiladas en el
-  panel Partitura. Diseño primero.
-- **Las caras de las demás unidades** (§6o punto 63), en grupos de tres o cuatro, láminas y
-  preguntas primero.
-- **La memoria al arrancar** (§4b): el motor volvió a crecer 0,85 MB desde la ronda 39; la memoria
-  es la fila del marcador que Cantus todavía pierde.
-- **El instrumento de orquesta:** espera su escucha del saxofón
-  (`F:\projects\cantus-work\listen\winds-w0\calibration-kit\`, unos 25 minutos).
+1. **Lo que falta de la partitura de director** (issue #4; ADR 0202, `docs/round51/conductor.md` en la
+   rama `r51/conductor`). La primera parte (pistas apiladas, ligaduras desde la técnica Legato,
+   selección y edición entre pentagramas): ⟨EN BLANCO: salió en beta.26, o es lo primero de aquí⟩.
+   Después, diseño primero:
+   - **voces independientes** en un pentagrama, elegidas a mano: cambia el modelo, así que lleva
+     esquema nuevo, migración y comando con su inverso;
+   - **reguladores** (crescendo y diminuendo), de acuerdo con lo que suena;
+   - **texto** escrito en la partitura (indicaciones, letra de ensayo);
+   - **un pentagrama de percusión**: hoy las baterías quedan fuera de la partitura de varias pistas y
+     solo van en el MusicXML.
+2. **Los sonidos, a 10:**
+   - **Tympanum, el hi-hat y la caja.** Mi nota de hoy: caja 7, hi-hat y platillos 6, bombo 7,5, toms 8.
+     El dueño oyó un pandero en el hi-hat cerrado. Antes de tocar nada, §4 de abajo y
+     `research/cymbals-model7/next-plan.md`: primero el juez, después el modelo.
+   - **Halitus, las frases.** Una nota sostenida ya está cerca de un saxofón; ligar, picar y respirar
+     una frase entera no se ha comparado con nadie. Lo que falta, con sus números:
+     `docs/round51/sax.md`, *What is left, in order*.
 
-A los usuarios de GitHub no se les dan fechas en público.
+Rondas pequeñas: dos o tres cosas, y versiones más seguidas.
 
 ## 3. Pendientes chicos
 
-- Medir en una versión *release* el tiempo de cuadro con las tres caras de la ronda 49 abiertas.
-- Abrir una de esas caras como plug-in en otro programa (FL Studio).
-- `views/inst/tympanum_{cards,strips,stage}.rs` pasan de mil líneas.
-- `shoot_arrange48`, `hover-voice`: Monitor no aparece en el encabezado bajo el puntero.
-- Dos arreglos del motor sin prueba propia: una tecla MPE hacia un seguidor en Firmus o Pulsus, y el
-  sitio reservado en la cola para los controladores recibidos.
+- **Halitus:** sin canción de demostración, 4,7 LU por encima de la referencia al insertarlo, 4 presets
+  de los 24 que debe; su ventana es sencilla (el escenario y el músico están dibujados, no en código).
+- **El oído del dueño** sobre *Dispersión* y *Bordonera* de Tympanum.
+- **La cara de cada unidad en milisegundos:** las pruebas cuentan redibujos y memoria, no el tiempo en
+  una tarjeta de vídeo; y una cara abierta como plug-in en otro programa (FL Studio).
+- `docs/RELEASING.md`, paso 1, nombra `web/src/top.rs`: el sitio ya toma la versión de `Cargo.toml`.
+- El trombón espera; el oboe y el fagot, un tubo medido.
+- De la ronda 50: `views/inst/tympanum_{cards,strips,stage}.rs` pasan de mil líneas; Monitor no aparece
+  en el encabezado bajo el puntero (`shoot_arrange48`, `hover-voice`); una tecla MPE hacia un seguidor
+  en Firmus o Pulsus, sin prueba propia.
 
 ## 4. Lo que no se toca
 
@@ -48,7 +62,7 @@ A los usuarios de GitHub no se les dan fechas en público.
 - **Las casillas de `docs/beta-checklist.md`** son del dueño: nunca las marques.
 - **Publicar, etiquetar, el repositorio público y master** necesitan su palabra cada vez.
 
-## 5. Cómo se trabaja en esta máquina (lo aprendido en las rondas 47 a 50)
+## 5. Cómo se trabaja en esta máquina (lo aprendido en las rondas 47 a 51)
 
 - **Una compilación de cargo a la vez:** `export CANTUS_SLOTS=1; nice -n 15 bash
   tools/build/slot.sh cargo …`, con 2 jobs. La RAM es el límite. Para si quedan menos de 10 GB
@@ -65,5 +79,9 @@ A los usuarios de GitHub no se les dan fechas en público.
 - **Nunca toques** `F:\projects\video-work`, `F:\projects\daw-r42\integration`,
   `C:\projects\daw-winds\w0`, las carpetas `listen` y `downloads`, ni los archivos sin seguimiento
   del dueño en `F:\projects\cantus`.
-- **Disco:** el worktree `C:\projects\daw-r50\desk` ya está unido y puede irse si el dueño lo
-  aprueba, y `C:\projects\daw-r50` entero cuando beta.25 haya salido.
+- **Las pruebas de tiempo fallan con la máquina cargada:** comparan con una referencia medida al lado,
+  y se repiten con `tools/test/loop-timing.sh` (rama `r51/timing`; ⟨EN BLANCO: si ya se unió⟩).
+- **Una prueba que se pone un tema toma turno** (`theme_turn`), también si lo hace con
+  `apply_appearance`: `tools/test/theme_turns.py` todavía no ve ese camino.
+- **Disco:** C: y F: están casi llenos (16 y 17 GB libres el 2026-12-28): suites paquete por paquete.
+  Los worktrees de las rondas 50 y 51 pueden irse cuando beta.26 haya salido y el dueño lo apruebe.

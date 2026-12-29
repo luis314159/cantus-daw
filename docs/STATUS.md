@@ -1,17 +1,48 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-17 (**round 50 is on master, not published**: the notes of one track play another (ADR 0191), an interface that stops is brought back (ADR 0192), Monitor on the mixer strip, the community in *About*. Schema 106, 111 MCP tools. The last release is **beta.24**: tag `v0.1.0-beta.24` on the public `c7688afa2`, 2026-12-16, Windows, Linux and macOS.)
+**Updated:** 2026-12-29 (**round 51 is on `r51/integration`, not on master and not published**: Halitus the saxophone (ADR 0193), a face of its own for 54 units, the window redrawn, five themes (ADR 0201). Rounds 50 and 51 go out together as **0.1.0-beta.26**; beta.25 was rehearsed and never published. Schema 110, `DSP_VERSION` 56, ADRs to 0201. Master is still `7121d095a` (round 50). The last release is **beta.24**: tag `v0.1.0-beta.24` on the public `c7688afa2`, 2026-12-16, Windows, Linux and macOS.)
 
-**Windows:** 9 804 pass, 2 fail, 238 ignored on `126ab992f` (952 test programs); the two are fixed in `44aa1d37d`, their programs green (`docs/round50/integration.md`). Clippy of the whole workspace `--all-targets -D warnings` clean.
-**Linux (WSL):** 9 765 pass, 0 fail, 240 ignored (953 test programs); fmt, clippy and the plug-ins without their editor clean. `cantus-ui` and the packages after it on `b891762a9`, those before it on `44aa1d37d`.
+**Final commit:** ⟨BLANK: the candidate, after the last merges⟩.
+**Windows:** ⟨BLANK⟩ pass, ⟨BLANK⟩ fail, ⟨BLANK⟩ ignored on the final commit. The last whole run is an older tree's, `9c151280d`: 9 872 pass, 14 fail, 238 ignored (960 test programs), each failure explained in `docs/round51/integration.md`. Clippy of the whole workspace `--all-targets -D warnings` clean on `77e0ff5fa`.
+**Linux (WSL):** ⟨BLANK⟩ pass, ⟨BLANK⟩ fail, ⟨BLANK⟩ ignored on the final commit. The last whole run is an older tree's, `79d5a4410`: 9 842 pass, 2 fail (both fixed in `749712d41`), 240 ignored; fmt, clippy and the plug-ins without their editor clean there.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 51 left
+
+Round 51 is on `r51/integration` (worktree `C:\projects\daw-r51\integration`), not on master. The
+account is `docs/round51/integration.md`; the builders' reports, boards and pictures are beside it.
+The prompt for after the release is `docs/next-session.md`.
+
+1. **Before 0.1.0-beta.26** (`docs/releases/v0.1.0-beta.26.preflight.draft.md` has each step and its
+   command):
+   - the whole suite on the final commit, on Windows and on Linux; `clap_window`'s two tests on an
+     unlocked desktop;
+   - five timing tests that failed on Windows under load: `r51/timing`, not merged at this writing;
+   - `write_fixture`'s v110 compared with the committed one, which was written by hand; the six window
+     pictures looked at on the merged build and pinned again;
+   - three menu test programs that wear different looks without taking turns (RELEASING L5);
+   - the Linux window seen on X11: `tools/wsl/check-window.sh`;
+   - a rehearsal: beta.25's (50223901872) was green on the three systems, but holds nothing of
+     round 51;
+   - RELEASING **L13**, by the owner on the rehearsal's build: the UMC404HD by WASAPI and then ASIO,
+     and the Realtek;
+   - **the owner's word**, for master, the tag and the public repository.
+2. **Beside it, not merged at this writing:** `r51/conductor` (the conductor's score, ADR 0202, public
+   issue #4) and `r51/showcase` (the site's cover and the short README, approved, out the same day as
+   the release). ⟨BLANK: which of them beta.26 carries⟩
+3. **The owner's checks:** the *Ronda 51* and *Ronda 50* sections of `docs/beta-checklist.md`.
+4. **After the release:** what is left of the conductor's score, then the sounds to a 10 (Tympanum's
+   hi-hat and snare, Halitus's phrases).
+5. **Halitus's three listed items**, each named in its test's own list: no demo song, a default level
+   4.7 LU over the reference, 4 presets of the 24 an instrument owes. Its window is still a plain one;
+   the stage and its player are drawn (`docs/round51/design/`), not in the program.
 
 ## The next session: what round 50 left
 
 Round 50 is on master (2026-12-17). The account is
-`docs/round50/integration.md`; the builders' reports, boards and pictures are beside it. The
-prompt is `docs/next-session.md`.
+`docs/round50/integration.md`; the builders' reports, boards and pictures are beside it. beta.25 was
+rehearsed (run 50223901872, green, on `7121d095a`) and then skipped: it goes out with round 51.
 
 1. **The owner's word** to release beta.25. `COMMUNITY.md` and *About* already say 0.1.0-beta.25.
 2. **Before beta.25:** RELEASING **L13** — this round changes how a device is opened, so two driver
@@ -1109,6 +1140,34 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 51: a saxophone, a face for every unit, five themes (requested 2026-12-18)
+
+Builders on their own branches (the sax, the faces in eight batches, the window, the themes, the
+true-peak ceilings, Tympanum's knobs, the trombone's study), one session integrating. The account is
+`docs/round51/integration.md`. Schema 107 to 110, `DSP_VERSION` 26 to 56, ADRs 0193 to 0201.
+
+- **Halitus, the saxophone** (ADR 0193, schema 107): alto and tenor, a reed, a mouthpiece and a bore;
+  overlapping notes are slurred. Thirty-one rounds on its sound, judged by the real takes' own spread
+  (`sax.md`). A held note is near a real one; phrases have not been compared.
+- **A face of its own for 54 units** (`faces.md` to `faces8.md`): boards approved one by one, then
+  code; each has its end-to-end test. With them **Δ, listen to the difference**, on Tonsor and Impetus
+  (ADR 0195, schema 108), and **Fluctus's** shape library and trigger (ADRs 0194 and 0196, schema 109).
+- **The window redrawn** (`window/`): the sections over the bars in the ruler (ADR 0197); a docked
+  mixer that folds its empty strips (ADR 0198) and picks its strips' width (ADR 0199); the tempo digit
+  by digit; note names on the keys, off by default; the user's own logo.
+- **Five themes** (ADR 0201), each with a still light past the song's end that a switch turns off, and
+  track colours the user may ask for: a change of theme never recolours a song.
+- **Tympanum's Spread and Wires are heard** (ADR 0200, schema 110) on the jazz kit's drums; an older
+  song sounds as it did. How they sound has not been judged by the owner's ear.
+- **Sound that changes in an existing song:** Aula's own rooms lose their highs as air does
+  (`DSP_VERSION` 30); Tonsor, Terminus and Culmen hold their ceiling closer with *True peak* on (32,
+  33). An export with a loudness target reads the finished file's true peak, in a third of the time.
+- **From GitHub:** #6 (menus that did not fit, the next menu under the pointer), discussion #7 (on X11
+  the window could not be larger than the splash, `da54c4aa3`). #4, the conductor's score, is on
+  `r51/conductor`.
+- **Kept out of the program:** the trombone (its study is in `docs/winds/`), the oboe and the bassoon,
+  which wait for a measured bore.
 
 ## Round 50: notes between tracks, an interface that stops, Monitor on the strip (requested 2026-12-16)
 
