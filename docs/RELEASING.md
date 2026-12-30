@@ -14,7 +14,8 @@ round had already met.
 
 ## The procedure
 
-1. **The candidate.** Version in `Cargo.toml` and `web/src/top.rs`, the release notes
+1. **The candidate.** The version (`bash tools/release/bump-version.sh <version>`; the site reads
+   `Cargo.toml`), the release notes
    `docs/releases/v<version>.md` (from `TEMPLATE.md`), the round's suite green on Windows
    and in WSL (`tools/wsl/check.sh`). The notes' *Thanks / Gracias* name everyone whose
    issue, idea or question the release answers (`python tools/release/thanks.py --log
