@@ -10,7 +10,7 @@ use cantus_core::notation::ScoreSettings;
 use cantus_core::{ClipId, Command, Ticks, TrackId};
 use cantus_score::build::{Builder, PartSource};
 use cantus_score::conductor::Order;
-use cantus_score::layout::{engrave, Engraved, Format, LayoutOptions, Paper};
+use cantus_score::layout::{engrave, Engraved, Format, LayoutOptions, Page, Paper, SystemMap};
 use cantus_score::source::Names;
 use cantus_score::text::TextMeasure;
 use cantus_score::{model::Dur, Score};
@@ -88,6 +88,54 @@ pub struct Cached {
     pub engraved: Engraved,
     /// r51:conductor — the note of the project behind each one drawn.
     pub names: Names,
+    /// r51:conductor — the track of each part, as they stand, and its staves.
+    pub parts: Vec<(TrackId, std::ops::Range<usize>)>,
+}
+
+impl Cached {
+    /// r51:conductor — whether it is of what `scope` shows now, though maybe an edit or a
+    /// width behind.
+    pub fn shows(&self, app: &CantusApp, scope: Scope) -> bool {
+        self.key.scope == scope
+            && self.key.order == app.score.order
+            && self.key.tracks == crate::score_scope::shown(app, scope)
+    }
+
+    /// r51:conductor — a track's part.
+    pub fn part_of(&self, track: TrackId) -> Option<&cantus_score::model::Part> {
+        let i = self.parts.iter().position(|p| p.0 == track)?;
+        self.score.parts.get(i)
+    }
+
+    /// r51:conductor — the staff of `track`'s part nearest to the height `y` of a page: which
+    /// of its staves, and where its top line is.
+    pub(crate) fn staff_of(&self, page: &Page, track: TrackId, y: f32) -> Option<(usize, f32)> {
+        let (sys, top) = self.staff(page, track, y, None)?;
+        let first = self.parts.iter().find(|p| p.0 == track)?.1.start;
+        let i = sys.staff_tops.iter().position(|t| *t == top)?;
+        Some((i - first, top))
+    }
+
+    /// r51:conductor — as [`Self::staff_of`], with its system; or of its staff `nth`.
+    pub(crate) fn staff<'a>(
+        &self,
+        page: &'a Page,
+        track: TrackId,
+        y: f32,
+        nth: Option<usize>,
+    ) -> Option<(&'a SystemMap, f32)> {
+        let staves = &self.parts.iter().find(|p| p.0 == track)?.1;
+        let off = |t: f32| (t + 2.0 - y).abs();
+        page.systems
+            .iter()
+            .flat_map(|s| {
+                let tops = staves.clone().filter_map(|i| s.staff_tops.get(i));
+                tops.enumerate()
+                    .filter(|(i, _)| nth.is_none_or(|n| n == *i))
+                    .map(move |(_, t)| (s, *t))
+            })
+            .min_by(|a, b| off(a.1).total_cmp(&off(b.1)))
+    }
 }
 
 /// Entering notes on the staff, MuseScore's way: a value chosen by number, a note by its
@@ -126,8 +174,8 @@ pub struct ScoreUi {
     pub drawn_pass: u64,
     /// The pointer is over a score's toolbar (a press there keeps the keys).
     pub bar_hovered: bool,
-    /// The part's name while it is being typed.
-    pub name_edit: Option<String>,
+    /// A part's name while it is being typed, and whose.
+    pub name_edit: Option<(TrackId, String)>,
     /// A print on its way: what it did comes back here (`poll_print`).
     pub printing: Option<std::sync::mpsc::Receiver<&'static str>>,
     /// r51:conductor — what the pane follows, and the order of a conductor's parts.
@@ -150,6 +198,18 @@ pub struct ScoreUi {
     /// on its way (`crate::score_job`).
     pub pane_current: bool,
     pub(crate) engraver: Option<crate::score_job::Engraver>,
+    /// r51:conductor — the folder last shown: what *Folder* goes back to.
+    pub(crate) folder: Option<FolderId>,
+    /// r51:conductor — a box or a move going on.
+    pub(crate) drag: Option<crate::views::score_drag::Drag>,
+    /// r51:conductor — since when the pane waits for a score it has no picture of (seconds of
+    /// the interface's clock), and the empty staves it shows meanwhile.
+    pub(crate) pane_waits: Option<f64>,
+    pub(crate) skeleton: Option<Cached>,
+    /// r51:conductor — the system the playhead was last followed into.
+    pub(crate) followed: Option<usize>,
+    /// r51:conductor — how far the pane's bar has given way to its width.
+    pub bar_step: crate::views::score_bar::Step,
 }
 
 impl Default for ScoreUi {
@@ -157,8 +217,8 @@ impl Default for ScoreUi {
         ScoreUi {
             split_open: false,
             split_h: 210.0,
-            split_space: 7.0,
-            pane_space: 7.0,
+            split_space: SPACE,
+            pane_space: SPACE,
             split_scroll: 0.0,
             pane_scroll: 0.0,
             follow: true,
@@ -180,6 +240,12 @@ impl Default for ScoreUi {
             working: false,
             pane_current: true,
             engraver: None,
+            folder: None,
+            drag: None,
+            pane_waits: None,
+            skeleton: None,
+            followed: None,
+            bar_step: crate::views::score_bar::Step::Whole,
         }
     }
 }
@@ -203,6 +269,25 @@ impl ScoreUi {
 
 /// The smallest and largest staff space, points.
 pub const SPACE_RANGE: (f32, f32) = (3.0, 20.0);
+
+/// r51:conductor — the sizes *−* and *+* go through, percent.
+const SIZES: [f32; 14] = [
+    45.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 110.0, 125.0, 150.0, 175.0, 200.0, 240.0, 285.0,
+];
+/// Points per staff space at 100 % of size.
+pub const SPACE: f32 = 7.0;
+
+/// The next size up or down from `space`.
+pub fn next_size(space: f32, up: bool) -> f32 {
+    let now = space / SPACE * 100.0;
+    let next = if up {
+        SIZES.iter().find(|s| **s > now + 0.5)
+    } else {
+        SIZES.iter().rev().find(|s| **s < now - 0.5)
+    };
+    let to = next.map_or(space, |s| s / 100.0 * SPACE);
+    to.clamp(SPACE_RANGE.0, SPACE_RANGE.1)
+}
 
 /// The text faces the score's words are measured and set in.
 pub fn measure() -> TextMeasure {
@@ -837,6 +922,15 @@ pub fn keys(app: &mut CantusApp, ctx: &egui::Context) {
     // Exactly these modifiers (review, finding 4): egui's `consume_key` matches logically
     // and would take Shift+↑ (transpose an octave) or Alt+C (count-in) as well.
     let take = |k: Key, m: Modifiers| ctx.input_mut(|i| take_exact(i, k, m));
+    // r51:conductor — Esc in a drag: as if it had not begun.
+    if app.score.drag.is_some() {
+        if take(Key::Escape, Modifiers::NONE) {
+            if let Some(d) = app.score.drag.take() {
+                d.put_back(app);
+            }
+        }
+        return;
+    }
     // Esc leaves note input; outside it, it is the keymap's (clear the selection).
     if app.score.entry.is_some() && take(Key::Escape, Modifiers::NONE) {
         app.score.entry = None;

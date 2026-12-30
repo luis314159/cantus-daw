@@ -11,7 +11,7 @@ use crate::score::{self, CacheKey, Cached, Scope};
 use cantus_core::tempo::TempoMap;
 use cantus_score::build::{Builder, PartSource, Song};
 use cantus_score::conductor::{arrange, Section};
-use cantus_score::layout::{engrave, Format, LayoutOptions};
+use cantus_score::layout::{engrave, part_staves, Format, LayoutOptions};
 use cantus_score::source::Names;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -50,6 +50,11 @@ impl Job {
 
     /// The logical score; `with` keeps the parts between two jobs.
     pub(crate) fn score(&mut self, with: &mut Builder) -> cantus_score::Score {
+        self.arranged(with).0
+    }
+
+    /// The logical score, and where each of its parts stood among the job's tracks.
+    fn arranged(&mut self, with: &mut Builder) -> (cantus_score::Score, Vec<usize>) {
         let song = Song {
             title: std::mem::take(&mut self.title),
             composer: std::mem::take(&mut self.composer),
@@ -57,7 +62,7 @@ impl Job {
             key: self.song_key,
         };
         let mut s = with.build(&song, std::mem::take(&mut self.parts), self.range);
-        arrange(&mut s, &self.sections, self.key.order);
+        let from = arrange(&mut s, &self.sections, self.key.order);
         if self.key.lane {
             use cantus_core::notation::TabStaff;
             for p in s.parts.iter_mut() {
@@ -66,11 +71,11 @@ impl Job {
                 }
             }
         }
-        s
+        (s, from)
     }
 
     pub(crate) fn run(mut self, with: &mut Builder) -> Cached {
-        let score = self.score(with);
+        let (score, from) = self.arranged(with);
         let engraved = engrave(
             &score,
             &LayoutOptions {
@@ -79,7 +84,11 @@ impl Job {
                 header: matches!(self.format, Format::Pages(_)),
             },
         );
+        let staves = part_staves(&score);
+        let parts = from.iter().zip(staves);
+        let parts = parts.filter_map(|(i, s)| Some((*self.key.tracks.get(*i)?, s)));
         Cached {
+            parts: parts.collect(),
             key: self.key,
             score,
             engraved,
@@ -226,6 +235,45 @@ pub fn bring(
         }
     }
     false
+}
+
+/// The parts of `scope` with no music: their names, brackets and staves in one system, there
+/// at once however long the notes take to read. Kept in `cache` while nothing changes.
+pub(crate) fn staves(app: &CantusApp, cache: &mut Option<Cached>, scope: Scope, format: Format) {
+    use cantus_core::notation::StaffChoice;
+    let key = CacheKey::of(app, scope, format);
+    if cache.as_ref().is_some_and(|c| c.key == key) {
+        return;
+    }
+    let mut job = Job::new(app, key, format);
+    let bar = job.tempo.bar_end(cantus_core::Ticks::ZERO).0;
+    job.range = Some((0, bar));
+    for p in &mut job.parts {
+        // Two staves as the notes will ask for them; what they are is not read yet.
+        if p.settings.staves == StaffChoice::Auto {
+            let pitches = p.notes.iter().map(|n| n.pitch).collect();
+            if cantus_score::hands::wide(pitches) {
+                p.settings.staves = StaffChoice::Grand;
+            }
+        }
+        p.notes.clear();
+        p.techs.clear();
+    }
+    let mut c = job.run(&mut Builder::default());
+    c.engraved.pages.truncate(1);
+    if let Some(page) = c.engraved.pages.first_mut() {
+        page.systems.truncate(1);
+        if let Some(sys) = page.systems.first_mut() {
+            // Only what stands left of the staves: the view draws those, across the pane.
+            let left = |i: &cantus_score::Item| {
+                let b = i.bounds();
+                b[0] < sys.x0 + 0.05 && b[2] < sys.x0 + 2.0
+            };
+            page.list.items.retain(left);
+            sys.items = (0, page.list.items.len());
+        }
+    }
+    *cache = Some(c);
 }
 
 #[cfg(test)]

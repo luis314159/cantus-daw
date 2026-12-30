@@ -113,6 +113,9 @@ pub enum Check {
     /// r51:panels — an action that deletes: the eraser in the column and its words in the
     /// destructive red. Put it last, after a separator.
     Danger,
+    /// r51:conductor — a track's or a folder's colour, a bar in the column; `true` for the
+    /// one in use, its row lit.
+    Bar(egui::Color32, bool),
     /// r51:window — a switch that wears its icon (board W15's «Imán», «Seguir el cursor»):
     /// the icon lit in the focus colour when on, in the quiet ink when off.
     Lit(&'static str, bool),
@@ -142,6 +145,12 @@ pub fn swatch(
         if on { s.s(1.2) } else { s.s(0.6) },
         ink,
     );
+}
+
+/// r51:conductor — a colour's bar in the check column.
+pub fn mark_bar(b: &mut super::Brush, at: Pos2, c: egui::Color32, s: &super::Style) {
+    let r = Rect::from_center_size(at, Vec2::new(s.s(3.0), s.s(11.0)));
+    b.rrect(b.snap_rect(r), s.s(1.5), super::Fill::Solid(c));
 }
 
 /// One row of a menu.
@@ -419,6 +428,7 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                     Check::Swatch(c, on) => swatch(b, col, c, on, ink, s), // fx:colourways
                     Check::Icon(name) => icon(b, col, name, ink, dim, s),
                     Check::Danger => icon(b, col, "erase", ink, ink, s),
+                    Check::Bar(c, _) => mark_bar(b, col.center(), c, s),
                     Check::Lit(name, on) => {
                         let main = if on && enabled { t.focus } else { dim };
                         icon(b, col, name, main, dim, s)

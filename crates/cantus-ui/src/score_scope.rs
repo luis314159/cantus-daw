@@ -6,19 +6,32 @@ use crate::app::CantusApp;
 use crate::score::Scope;
 use cantus_core::arrange::FolderId;
 use cantus_core::{Track, TrackId};
-use cantus_score::conductor::{section_of, Section};
+use cantus_score::conductor::{section_of, Order, Section};
 
-/// What the Score pane follows. It names the choice, not the tracks: selecting others, or
-/// moving one into the folder, changes the score.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Source {
-    /// The selected track's part.
-    #[default]
-    Track,
-    /// The tracks selected in the arrangement (one alone: its part).
-    Selection,
-    Folder(FolderId),
-    Song,
+/// What the Score pane follows, kept with the song.
+pub use cantus_core::notation::ScoreSource as Source;
+
+/// What the project being saved says of the Score pane: how it was left. A view, not an edit:
+/// it is written with the song, and choosing another leaves nothing to undo or to save.
+pub fn as_saved(app: &CantusApp, project: &mut cantus_core::Project) {
+    project.score_view = cantus_core::notation::ScoreView {
+        source: app.score.source,
+        orchestral: app.score.order == Order::Orchestra,
+    };
+}
+
+/// Another song is in place: its Score pane shows what it was left showing.
+pub(crate) fn read_back(app: &mut CantusApp) {
+    let v = app.project().score_view;
+    app.score.source = v.source;
+    app.score.order = if v.orchestral {
+        Order::Orchestra
+    } else {
+        Order::Song
+    };
+    app.score.folder = None;
+    app.score.pane_scroll = 0.0;
+    app.score.drag = None;
 }
 
 /// What the Score pane shows now; `None` with nothing to show. A folder that is gone and a
@@ -82,4 +95,53 @@ pub fn sections(app: &CantusApp, tracks: &[TrackId]) -> Vec<Option<Section>> {
         .iter()
         .map(|t| p.track(*t).and_then(section_of))
         .collect()
+}
+
+/// The tracks a score writes, those it can (its kits left out).
+pub fn shown(app: &CantusApp, scope: Scope) -> Vec<TrackId> {
+    tracks(app, scope, false)
+}
+
+impl CantusApp {
+    /// Show a track's part, the selected tracks, a folder or the song (0 to 3, as the bar has
+    /// them). *Folder* is the one last shown, else the selected track's, else the first.
+    pub fn score_source(&mut self, i: usize) {
+        match i {
+            0 => self.score_show(Source::Track),
+            1 => self.score_show(Source::Selection),
+            2 => {
+                let p = self.project();
+                let real = |f: &FolderId| p.folder(*f).is_some();
+                let of_track = || p.track(self.selected_track?)?.folder;
+                let f = self.score.folder.filter(real);
+                let f = f.or_else(|| of_track().filter(real));
+                if let Some(f) = f.or_else(|| p.folders.first().map(|f| f.id)) {
+                    self.score_folder(f);
+                }
+            }
+            _ => self.score_show(Source::Song),
+        }
+    }
+
+    pub fn score_folder(&mut self, folder: FolderId) {
+        self.score.folder = Some(folder);
+        self.score_show(Source::Folder(folder));
+    }
+
+    fn score_show(&mut self, source: Source) {
+        if self.score.source != source {
+            self.score.source = source;
+            self.score.pane_scroll = 0.0;
+        }
+    }
+
+    /// Set another part: its track is the one selected (what the score shows stays, a
+    /// selection of tracks too).
+    pub fn score_part(&mut self, track: TrackId) {
+        let several = self.track_selection();
+        self.select_track(track);
+        if several.len() > 1 && several.contains(&track) {
+            self.selected_tracks = several;
+        }
+    }
 }

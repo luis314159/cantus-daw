@@ -22,6 +22,8 @@ pub enum MenuCommand {
     ExportStems,
     ImportDawProject,
     ExportDawProject,
+    /// File ▸ *Import MusicXML…* (round 51, ADR 0202): it brings tracks, it is no score's own.
+    ImportMusicXml,
     Quit,
     DevicePicker,
     SaveLayoutAs,
@@ -57,7 +59,7 @@ pub enum MenuCommand {
 }
 
 impl MenuCommand {
-    pub const ALL: [MenuCommand; 32] = [
+    pub const ALL: [MenuCommand; 33] = [
         MenuCommand::CollectAndSave,
         MenuCommand::ImportAudio,
         MenuCommand::ImportCharacter,
@@ -66,6 +68,7 @@ impl MenuCommand {
         MenuCommand::ExportStems,
         MenuCommand::ImportDawProject,
         MenuCommand::ExportDawProject,
+        MenuCommand::ImportMusicXml,
         MenuCommand::Quit,
         MenuCommand::DevicePicker,
         MenuCommand::SaveLayoutAs,
@@ -103,6 +106,7 @@ impl MenuCommand {
             MenuCommand::ExportStems => "interop.menu.export_stems",
             MenuCommand::ImportDawProject => "interop.menu.import_dawproject",
             MenuCommand::ExportDawProject => "interop.menu.export_dawproject",
+            MenuCommand::ImportMusicXml => "score.import_musicxml",
             MenuCommand::Quit => "menu.quit",
             MenuCommand::DevicePicker => "picker.menu.open_picker",
             MenuCommand::SaveLayoutAs => "layout.save_as",
@@ -158,6 +162,7 @@ impl MenuCommand {
             MenuCommand::ExportStems => views::interop::export_stems_dialog(app),
             MenuCommand::ImportDawProject => views::interop::import_dawproject_dialog(app),
             MenuCommand::ExportDawProject => views::interop::export_dawproject_dialog(app),
+            MenuCommand::ImportMusicXml => app.import_musicxml(),
             MenuCommand::Quit => app.request_quit = true,
             MenuCommand::DevicePicker => {
                 app.open_picker(crate::picker::PickPurpose::AddInstrument { index: None })

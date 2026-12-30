@@ -562,6 +562,8 @@ impl CantusApp {
             Some((db, db_file)),
         );
         app.peaks.set_disk_cache(Some(peak_cache));
+        // r51:conductor — what the song kept of its Score pane.
+        crate::score_scope::read_back(&mut app);
         // Issue #1 (ADR 0146): the desktop's window watched, traced when asked.
         app.window_watch = crate::window_watch::Watch::for_window();
         // The pitch editor's analyses, beside the peaks (round 28, ADR 0054).
@@ -3649,6 +3651,7 @@ impl CantusApp {
     /// word: it knows an insert by its id, place and kind.
     pub(crate) fn other_project(&mut self) {
         self.epoch += 1;
+        crate::score_scope::read_back(self); // r51:conductor
         let old = std::mem::take(&mut *self.fx);
         self.fx.pos = old.pos;
         self.fx.injected = old.injected;

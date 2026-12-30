@@ -212,6 +212,7 @@ pub fn poll(app: &mut CantusApp, now: bool) -> bool {
     let _ = g.started;
     let mut project = app.plugins.project_for_save(app.bus.project());
     crate::record_mode::as_saved(app, &mut project); // r36:record
+    crate::score_scope::as_saved(app, &mut project); // r51:conductor
     let stale = crate::views::plugin_notice::saved_stale(app.plugins.saved_stale());
     let name = g.name;
     let result = match g.keep {

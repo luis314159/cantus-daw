@@ -4,6 +4,8 @@
 //! step, what sounds, and that the window never waits for an orchestra's engraving.
 
 mod support;
+#[path = "score_conductor/view.rs"]
+mod view;
 
 use cantus_core::arrange::{ArrangeCommand, FolderId, TrackFolder};
 use cantus_core::pads::PulsusParams;
@@ -76,6 +78,12 @@ struct Pane {
     /// Where the last frame's staves were drawn, and all its words.
     body: Rect,
     words: Vec<String>,
+    /// The words again, and where each is.
+    texts: Vec<(String, Rect)>,
+    /// The colours painted, and where.
+    inks: Vec<(Pos2, egui::Color32)>,
+    size: egui::Vec2,
+    ppp: f32,
 }
 
 impl Pane {
@@ -102,6 +110,10 @@ impl Pane {
             time: 0.0,
             body: Rect::NOTHING,
             words: Vec::new(),
+            texts: Vec::new(),
+            inks: Vec::new(),
+            size: egui::vec2(W, H),
+            ppp: 1.0,
         };
         p.settle();
         p
@@ -111,13 +123,15 @@ impl Pane {
         self.time += 1.0 / 60.0;
         let mut ev = vec![Event::ModifiersChanged(modifiers)];
         ev.extend(events);
-        let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(W, H))),
+        let mut input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)),
             events: ev,
             time: Some(self.time),
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
         };
+        let window = input.viewports.entry(input.viewport_id).or_default();
+        window.native_pixels_per_point = Some(self.ppp);
         let a = &mut self.a;
         let mut out = self.ctx.run_ui(input, |ui| {
             a.global_shortcuts(ui.ctx());
@@ -139,10 +153,18 @@ impl Pane {
             _ => false,
         };
         let words = |s: &egui::epaint::ClippedShape| match &s.shape {
-            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.visual_bounding_rect())),
             _ => None,
         };
-        self.words = out.shapes.iter().filter_map(words).collect();
+        self.texts = out.shapes.iter().filter_map(words).collect();
+        self.words = self.texts.iter().map(|t| t.0.clone()).collect();
+        self.inks.clear();
+        for s in &out.shapes {
+            if let egui::Shape::Mesh(m) = &s.shape {
+                let seen = m.vertices.iter().filter(|v| s.clip_rect.contains(v.pos));
+                self.inks.extend(seen.map(|v| (v.pos, v.color)));
+            }
+        }
         if let Some(s) = out.shapes.iter().find(|s| music(&s.shape)) {
             self.body = s.clip_rect;
         }

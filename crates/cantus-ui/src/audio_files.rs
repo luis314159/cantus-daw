@@ -116,6 +116,7 @@ impl CantusApp {
     pub fn autosave_copy(&mut self) -> cantus_core::Project {
         let mut p = self.plugins.project_for_save(self.bus.project());
         crate::record_mode::as_saved(self, &mut p); // r36:record
+        crate::score_scope::as_saved(self, &mut p); // r51:conductor
         absolute_audio_paths(&mut p, self.audio_base());
         p
     }

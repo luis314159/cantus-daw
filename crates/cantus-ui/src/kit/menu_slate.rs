@@ -248,6 +248,7 @@ pub fn paint(
                         );
                         super::menu::icon(b, col, "erase", ink, ink, s);
                     }
+                    Check::Bar(c, _) => super::menu::mark_bar(b, Pos2::new(cx, cy), c, s),
                     // r51:window — a switch wearing its icon: lit when on.
                     Check::Lit(name, on) => {
                         let col = Rect::from_center_size(

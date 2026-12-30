@@ -10,7 +10,7 @@
 
 use crate::app::CantusApp;
 use crate::views::score_view::Place as Where;
-use cantus_core::{Clip, ClipId, Command, LinkId, Note, NoteId, Ticks, Track, TrackId};
+use cantus_core::{Clip, ClipId, Command, LinkId, MergeKey, Note, NoteId, Ticks, Track, TrackId};
 use cantus_score::source::{Names, Place};
 use std::collections::{HashMap, HashSet};
 
@@ -39,6 +39,19 @@ pub struct Selection {
     /// The application's own selection as this one left it. Once that differs, something else
     /// was selected elsewhere, and this list no longer stands.
     left: (Option<TrackId>, Option<ClipId>, Vec<NoteId>),
+}
+
+/// The selected notes being dragged up or down.
+pub struct Moving {
+    key: MergeKey,
+    /// As they were.
+    groups: Groups,
+    /// The pitch of the one held.
+    lead: u8,
+    /// How far they stand from where they were.
+    pub semitones: i32,
+    /// A step was refused, and said so.
+    refused: bool,
 }
 
 /// The most notes a move sounds at once.
@@ -194,9 +207,28 @@ impl CantusApp {
         };
     }
 
-    /// The names the selected notes are drawn under in a picture.
+    /// What the picture shows as chosen: the selection or, while a box is drawn, what it
+    /// would leave chosen.
+    fn score_seen(&self) -> Vec<NoteAt> {
+        let Some((took, add)) = self.score.drag.as_ref().and_then(|d| d.taking()) else {
+            return self.score_notes();
+        };
+        let mut notes = if add { self.score_notes() } else { Vec::new() };
+        let have: HashSet<NoteAt> = notes.iter().copied().collect();
+        notes.extend(took.iter().filter(|n| !have.contains(n)));
+        notes
+    }
+
+    /// How many notes are seen chosen, and on how many tracks.
+    pub fn score_counted(&self) -> (usize, usize) {
+        let notes = self.score_seen();
+        let tracks: HashSet<TrackId> = notes.iter().map(|n| n.track).collect();
+        (notes.len(), tracks.len())
+    }
+
+    /// The names the notes seen chosen are drawn under in a picture.
     pub fn score_drawn(&self, names: &Names) -> HashSet<u64> {
-        self.score_notes()
+        self.score_seen()
             .iter()
             .flat_map(|n| names.drawn(n.clip, self.link_of(n), n.note))
             .collect()
@@ -356,6 +388,11 @@ impl CantusApp {
         {
             return;
         }
+        self.score_hear();
+    }
+
+    /// Sound the selected notes, as [`heard`] picks them.
+    fn score_hear(&mut self) {
         let mut moved = Vec::new();
         for (track, clip, notes) in self.score_groups() {
             let clip = self.project().track(track).and_then(|t| t.clip(clip));
@@ -363,6 +400,84 @@ impl CantusApp {
             moved.extend(notes.iter().map(|n| (track, at + n.start, n.pitch)));
         }
         self.audition_together(&heard(&moved));
+    }
+
+    /// Begin to drag the selected notes by `at`, one of them.
+    pub(crate) fn score_lift(&self, at: NoteAt) -> Option<Moving> {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let clip = self.project().track(at.track)?.clip(at.clip)?;
+        Some(Moving {
+            key: MergeKey::of(&("score-drag", n)),
+            groups: self.score_edited(),
+            lead: clip.note(at.note)?.pitch,
+            semitones: 0,
+            refused: false,
+        })
+    }
+
+    /// Take the dragged notes where the one held stands `steps` of the staff from where it
+    /// was: all by the same semitones, heard, in the drag's one undo step. Where one of them
+    /// has no such note they stay at the last place that had.
+    pub(crate) fn score_carry(&mut self, m: &mut Moving, steps: i32) {
+        let key = self
+            .project()
+            .key
+            .unwrap_or(cantus_core::Key::new(0, cantus_core::ScaleKind::Major));
+        let to = match steps {
+            0 => Some(m.lead),
+            n => key.step(m.lead, n),
+        };
+        let Some(by) = to.map(|p| p as i32 - m.lead as i32) else {
+            return;
+        };
+        let all = m.groups.iter().flat_map(|g| g.2.iter());
+        let fits = |n: &Note| (0..128).contains(&(n.pitch as i32 + by));
+        if by == m.semitones || m.refused || !all.clone().all(fits) {
+            return;
+        }
+        let moved = |notes: &[Note]| -> Vec<Note> {
+            let to = |n: &Note| Note {
+                pitch: (n.pitch as i32 + by) as u8,
+                ..n.clone()
+            };
+            notes.iter().map(to).collect()
+        };
+        let commands = m
+            .groups
+            .iter()
+            .map(|(track, clip, notes)| Command::SetNotes {
+                track: *track,
+                clip: *clip,
+                notes: moved(notes),
+            });
+        let command = Command::Batch {
+            label_key: "cmd.score.move".into(),
+            commands: commands.collect(),
+        };
+        if !self.exec_merging(command, m.key) {
+            // Said once (a frozen track): not again at every step.
+            m.refused = true;
+            return;
+        }
+        m.semitones = by;
+        self.score_hear();
+    }
+
+    /// The button is up: the move is one undo step, or none if the notes are back.
+    pub(crate) fn score_drop(&mut self, m: Moving) {
+        if m.semitones == 0 {
+            self.score_put_back(m);
+        } else {
+            self.bus.end_gesture_if(m.key);
+        }
+    }
+
+    /// The dragged notes back where they were, and no step left of it.
+    pub(crate) fn score_put_back(&mut self, m: Moving) {
+        if self.bus.merging(m.key) {
+            self.bus.undo();
+        }
     }
 
     /// Whether a note of `clip` moved from `from` to `to` stays on the score: in the window of

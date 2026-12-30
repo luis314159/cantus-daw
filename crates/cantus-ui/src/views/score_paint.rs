@@ -40,7 +40,13 @@ impl Placement {
     }
 }
 
-fn glyph_shape(painter: &Painter, c: char, size: f32, at: Pos2, color: Color32) -> Option<Shape> {
+pub(super) fn glyph_shape(
+    painter: &Painter,
+    c: char,
+    size: f32,
+    at: Pos2,
+    color: Color32,
+) -> Option<Shape> {
     let font = crate::design::music_font(size);
     let galley = painter.layout_no_wrap(c.to_string(), font, color);
     let row = galley.rows.first()?;
