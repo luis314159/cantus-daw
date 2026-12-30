@@ -270,8 +270,12 @@ instrument's first note may be late on a slow disk (counted).
 look before it looks at the cursors again. **A start's mip levels are built in one chain**
 (fourth review #6): the level-0 span its deepest level covers read once and halved level by
 level over just the spans the levels above need — the very numbers a block alone gets —
-one start a look, after the cursors; a block of that span that fails to read is recovered
-as any other — the very block found and read again, then the source decoded — never the span
+one start a look, after the cursors — and, since round 51, **in slices**: level 0 is read and
+every level halved at most `START_SLICE` (8 blocks, 32 768 frames) at a time, and before each
+slice the reader looks at the cursors and serves the voices that read. Before, the chain ran
+whole, and the voices waited for all of it. A start let go of meanwhile (a drag moved on) is
+abandoned between slices; the numbers are the same, the chain only pauses. A block of that
+span that fails to read is recovered as any other — the very block found and read again, then the source decoded — never the span
 read again look after look (last review #1). A full-range zone's start edit (7 levels, 4 blocks) reads
 1.07 M level-0 frames for a deepest span of 1.05 M at every start; reading each block's levels
 down to the file read 0.47–1.43 M depending on the start.
@@ -439,6 +443,10 @@ The levels (triad LUFS, riff peak) are the in-memory ones to the decimal.
   table recompiles nothing and an effect added with it reaches the engine at once
   (`stream_cut_status.rs`); the boot test proves assemble returns while the decoder is held,
   by a gate, not a clock.
+- `cantus-engine` (round 51, `inst_stream_review2.rs`): a voice playing through a drag of
+  another zone's start on a full-range zone is never late, and the most start work done
+  between two looks at the voices is one slice (`start_edits_never_make_a_playing_voice_late`,
+  counted by the reader, not timed).
 - `cantus-ui` (`boot_window.rs`): the boot's `assemble` starts the cache in the data folder
   (the test's own), the Settings limit, the start sweep and loading beside the window before
   the first snapshot; a source check keeps them there and every test that builds the real

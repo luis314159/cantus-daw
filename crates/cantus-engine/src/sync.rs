@@ -616,28 +616,62 @@ mod tests {
         assert!(worst < 150.0, "{worst}");
     }
 
-    /// Review r33 #7: the filter's cost per block (a point added, the line read), full.
-    /// Printed for the record (`docs/round33/sync.md`); bounded loosely so a debug build
-    /// passes.
+    /// Review r33 #7: the filter's cost per block (a point added, the line read), full: one
+    /// fit — a pass over the window — every [`REFIT`] blocks, never one a block (~9 µs a block
+    /// before the fit was spread, 0.14 after).
+    ///
+    /// r51:timing (RELEASING L3): it was 4 µs a block, which a loaded machine misses. First
+    /// the fits themselves, counted: over a jittered clock each one moves the line, so the
+    /// blocks after which it moved are the fits — no clock in it. Then what else a block does,
+    /// against a fit timed beside it in turns.
     #[test]
     fn the_filter_costs_little_per_block() {
         let mut f = HostTimeFilter::new(48_000.0);
         let mut x = 0u64;
+        let mut rng = 0x2545_F491_4F6C_DD1Du64;
+        // A callback woken up to 2 ms late.
+        let mut block = |f: &mut HostTimeFilter| {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            f.add(x, (x as f64 / 0.048) as i64 + (rng % 2_000) as i64);
+            x += 64;
+        };
         for _ in 0..FILTER_POINTS {
-            f.add(x, (x as f64 / 0.048) as i64);
-            x += 64;
+            block(&mut f);
         }
-        let n = 20_000u32;
-        let t = std::time::Instant::now();
-        let mut sum = 0.0;
-        for _ in 0..n {
-            f.add(x, (x as f64 / 0.048) as i64);
-            sum += f.line().b;
-            x += 64;
+        let (fits, mut moved, mut last) = (600, 0, f.line());
+        for _ in 0..fits * REFIT {
+            block(&mut f);
+            let line = f.line();
+            moved += usize::from(line != last);
+            last = line;
         }
-        let per = t.elapsed().as_secs_f64() * 1e6 / f64::from(n);
-        println!("host-time filter: {per:.3} µs a block (full window), {sum:.0}");
-        // ~9 µs before the fit was spread (review r33 #7); a fraction of one after.
-        assert!(per < 4.0, "{per} µs");
+        assert_eq!(moved, fits, "one fit every {REFIT} blocks");
+        // Eight fits' worth of blocks, and eight fits: the same work but for the points added.
+        let (mut blocks, mut alone) = (f64::MAX, f64::MAX);
+        for _ in 0..200 {
+            let t = std::time::Instant::now();
+            for _ in 0..8 * REFIT {
+                block(&mut f);
+                std::hint::black_box(f.line());
+            }
+            blocks = blocks.min(t.elapsed().as_secs_f64());
+            let t = std::time::Instant::now();
+            for _ in 0..8 {
+                std::hint::black_box(std::hint::black_box(&f).fitted());
+            }
+            alone = alone.min(t.elapsed().as_secs_f64());
+        }
+        println!(
+            "host-time filter: {:.3} µs a block (full window), {:.2} µs a fit",
+            blocks * 1e6 / (8 * REFIT) as f64,
+            alone * 1e6 / 8.0
+        );
+        assert!(
+            blocks < 4.0 * alone,
+            "{REFIT} blocks cost {:.1} fits",
+            blocks / alone
+        );
     }
 }

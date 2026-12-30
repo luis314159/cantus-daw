@@ -263,18 +263,21 @@ fn a_staccato_line_from_a_clip_sounds_each_note_and_peaks_as_one() {
     let track = app.project().tracks.last().unwrap().id;
     assert!(app.exec(cantus_core::Command::SetTempo { bpm: 120.0 }));
     let mut put = |app: &mut CantusApp, keys: &[u8]| {
-        if let Some(clip) = app.project().track(track).unwrap().clips.first().map(|c| c.id) {
+        if let Some(clip) = app
+            .project()
+            .track(track)
+            .unwrap()
+            .clips
+            .first()
+            .map(|c| c.id)
+        {
             assert!(app.exec(cantus_core::Command::RemoveClip { track, clip }));
         }
         let mut p = app.project().clone();
         let mut c = p.make_clip("Staccato", Ticks::ZERO, Ticks::beats(4));
         for (i, k) in keys.iter().enumerate() {
-            c.notes.push(p.make_note(
-                Ticks(i as i64 * PPQ / 2),
-                Ticks(3 * PPQ / 8),
-                *k,
-                127,
-            ));
+            c.notes
+                .push(p.make_note(Ticks(i as i64 * PPQ / 2), Ticks(3 * PPQ / 8), *k, 127));
         }
         assert!(app.exec(cantus_core::Command::InsertClip {
             track,
