@@ -305,7 +305,7 @@ Calor is an analog-modelling polysynth with a fixed, readable signal path: three
 - Every filter self-oscillates on its cutoff at 100 % resonance
 - Sixteen voice cards with visible calibration errors, re-rolled one at a time
 - Draft 1×, Good 2× or Best 4×: the same quality live and rendered
-- Condition from Calibrated to Unruly; drift and variances in cents and dB
+- Condition from Exact to Unruly; drift and variances in cents and dB
 - Poly-mod, cross-mod, hard sync and a three-mode chorus
 
 <sub>26 factory presets — [hear them](https://cantusdaw.com/#unit-calor) · [light theme](docs/images/units/calor-light.png)</sub>

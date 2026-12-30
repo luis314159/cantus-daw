@@ -1930,8 +1930,18 @@ pub fn arm(
         // arm, the frame budget's first cost.)
         let ras_rect = if rast {
             let mut r = egui::Rect::NOTHING;
+            // (Round 51: and over the sleeve's hem. The rectangle ended a finger above her
+            // left cuff, and there skin and cloth, crossing, were painted by their triangles'
+            // middles: crumbs of skin along the cuff at 200 %, `no_dark_specks_on_the_hands`.)
+            let hem = |k: usize, t: &[u16; 3]| {
+                matches!(am.stuff[k], Stuff::Velvet | Stuff::Wool)
+                    && t.iter().any(|&i| {
+                        am.sleeve[i as usize]
+                            && fig.edge.get(am.verts[i as usize] as usize).is_some_and(|&e| e < 0.1)
+                    })
+            };
             for (k, t) in am.tris.iter().enumerate() {
-                if sc.front[k] && am.fine[k] {
+                if sc.front[k] && (am.fine[k] || hem(k, t)) {
                     for &i in t {
                         r.extend_with(sc.sp[i as usize]);
                     }

@@ -498,8 +498,7 @@ impl CantusApp {
         self.set_status(t("smp.cache.cleared"));
     }
 
-    /// Put the application together from what the boot gathered: the files read, the
-    /// engine opened, the MIDI ports scanned, the plug-in database loaded.
+    /// [`Self::assemble_boxed`], by value (the tests' way; the boot never moves it).
     #[allow(clippy::too_many_arguments)]
     pub fn assemble(
         ctx: &egui::Context,
@@ -511,6 +510,34 @@ impl CantusApp {
         owner_window: Option<raw_window_handle::RawWindowHandle>,
         stress: bool,
     ) -> Self {
+        *Self::assemble_boxed(
+            ctx,
+            files,
+            project,
+            engine,
+            midi,
+            plugin_db,
+            owner_window,
+            stress,
+        )
+    }
+
+    /// Put the application together from what the boot gathered: the files read, the
+    /// engine opened, the MIDI ports scanned, the plug-in database loaded. Boxed from the
+    /// start (round 51): over 100 KB by value in every frame on the way, with the first
+    /// compile running under them, had outgrown the start-up's share of a 1 MB main thread
+    /// (`tests/stack_budget.rs`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn assemble_boxed(
+        ctx: &egui::Context,
+        files: Files,
+        project: Option<Project>,
+        engine: EngineHandle,
+        midi: Option<MidiInputs>,
+        plugin_db: Option<cantus_host::PluginDb>,
+        owner_window: Option<raw_window_handle::RawWindowHandle>,
+        stress: bool,
+    ) -> Box<Self> {
         let Files {
             settings,
             settings_path,
@@ -713,7 +740,7 @@ impl CantusApp {
         isolation: Option<cantus_core::PluginIsolation>,
         path: Option<PathBuf>,
     ) -> Self {
-        Self::from_parts_db(project, engine, stress, isolation, path, None)
+        *Self::from_parts_db(project, engine, stress, isolation, path, None)
     }
 
     /// [`Self::from_parts_at`] with a plug-in database and where it is kept (the boot's,
@@ -725,13 +752,12 @@ impl CantusApp {
         isolation: Option<cantus_core::PluginIsolation>,
         path: Option<PathBuf>,
         db: Option<(cantus_host::PluginDb, PathBuf)>,
-    ) -> Self {
+    ) -> Box<Self> {
         let audio_error = if engine.is_live() {
             None
         } else {
             Some(crate::i18n::t("devices.no_device"))
         };
-        let autosave_dir = data_dir().join("autosave");
         // No plug-in database of the user's here: the boot reads it and `assemble` puts it
         // in place (with where it is kept). An app built from parts — the tests, the shots —
         // knows only the plug-ins it is given, whatever this computer has installed (round
@@ -751,7 +777,31 @@ impl CantusApp {
                 welcome_project()
             }
         });
-        let mut app = CantusApp {
+        let mut app = Self::at_start(project, engine, plugins, stress);
+        app.select_first();
+        app.sync_live_track();
+        if let Some(e) = audio_error {
+            app.set_error(tf("status.audio_failed", &[("error", &e)]));
+        }
+        app.path = path;
+        app.engine.frozen.set_app_dir(crate::freeze::app_dir());
+        // Automatic crossfades as the settings say (ADR 0070).
+        app.apply_editing_settings();
+        app.sync_engine();
+        app
+    }
+
+    /// The application with everything at its start, boxed. In a frame of its own, gone
+    /// before anything works on it: this one holds the whole value while it is written.
+    #[inline(never)]
+    fn at_start(
+        project: Project,
+        engine: EngineHandle,
+        plugins: cantus_host::PluginHost,
+        stress: bool,
+    ) -> Box<Self> {
+        let autosave_dir = data_dir().join("autosave");
+        Box::new(CantusApp {
             bus: CommandBus::new(project),
             engine,
             path: None,
@@ -895,18 +945,7 @@ impl CantusApp {
             stage: Default::default(),      // r35:stage
             dance_live: Default::default(), // r35:dancer
             editor: Default::default(),     // r36:editor
-        };
-        app.select_first();
-        app.sync_live_track();
-        if let Some(e) = audio_error {
-            app.set_error(tf("status.audio_failed", &[("error", &e)]));
-        }
-        app.path = path;
-        app.engine.frozen.set_app_dir(crate::freeze::app_dir());
-        // Automatic crossfades as the settings say (ADR 0070).
-        app.apply_editing_settings();
-        app.sync_engine();
-        app
+        })
     }
 
     // ---- project access -------------------------------------------------------------

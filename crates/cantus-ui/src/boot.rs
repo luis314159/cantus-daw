@@ -321,7 +321,7 @@ impl Boot {
         // Its file known before the first compile (round 29, review 2).
         let mut files = read.files;
         files.project_path = path.clone();
-        let mut app = Box::new(CantusApp::assemble(
+        let mut app = CantusApp::assemble_boxed(
             ctx,
             files,
             project,
@@ -330,7 +330,7 @@ impl Boot {
             Some(read.plugins),
             self.owner,
             self.options.stress,
-        ));
+        );
         if path.is_some() {
             app.path = path;
         }

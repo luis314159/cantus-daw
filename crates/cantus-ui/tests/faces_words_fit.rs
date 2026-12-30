@@ -82,8 +82,10 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<Word>, Rect, CantusAp
     words_set(kind, locale, k, &[])
 }
 
-/// Scales between the text's eighths, as a window shrunk to the screen is drawn.
-const BETWEEN: [f32; 4] = [0.82, 0.857, 1.07, 1.29];
+/// Every scale a window offers: 90 % falls between the text's eighths, where letters are up
+/// to a tenth wider. (A scale that is no step was snapped to one, and the words were then
+/// looked for in a window of another size.)
+const STEPS: [f32; 7] = cantus_ui::kit::shell::SCALES;
 
 /// [`words`] with these parameters set first.
 fn words_set(
@@ -552,7 +554,7 @@ fn comprimo_feedback() {
     let mut failures = Vec::new();
     let mut read = 0;
     for locale in [Locale::Es, Locale::En] {
-        for k in BETWEEN {
+        for k in STEPS {
             for style in feedback() {
                 let set = [("style", style as f32), ("ratio", 20.0)];
                 let (all, _, _) = words_set(EffectKind::Compressor, locale, k, &set);
@@ -763,14 +765,14 @@ fn calor() {
     fits_inst(InstrumentKind::Analog);
 }
 
-/// A window shrunk to the screen is drawn between the text's eighths, where letters are up to
-/// a tenth wider: every stop of the Condition is whole there («Asentado» was cut).
+/// Every stop of the Condition is whole at every scale, in both languages («Asentado» was cut
+/// at 150 %, «Calibrated» and «Weathered» at 100 %).
 #[test]
 fn calor_condition_at_every_stop() {
     let mut failures = Vec::new();
     for stop in 0..cantus_core::inst::analog::CONDITION_STOPS.len() {
         for locale in [Locale::Es, Locale::En] {
-            for k in BETWEEN {
+            for k in STEPS {
                 check_inst_at(InstrumentKind::Analog, locale, k, Some(stop), &mut failures);
             }
         }

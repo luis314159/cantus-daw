@@ -146,7 +146,7 @@ Sparse; a `%` is stored as a fraction (the knobs print ×100); an enum is its in
 | Amplifier | `vca.source` (env 2 · gate), `vca.vel` %, `vca.drive` %, `vca.pan` % |
 | Envelopes | `env{1,2}.a` / `.d` / `.r` ms, `.s` %, `.model` (RC · ADS · digital · one-shot), `.kbd` %, `.vel` %, `.retrig` (from where it is · from silence) |
 | LFOs, wheel | `lfo{1,2}.rate` Hz, `.shape` (7), `.delay` s, `.restart` (free · each note · random phase), `.phase` °, `.unipolar`; `lfo1.pitch` ct; `wheel.vibrato` ct, `wheel.mix` %, `wheel.to_pw` %, `wheel.to_vcf` ±oct |
-| Analog | `analog.condition` % (Calibrated · Settled · Worn · Weathered · Unruly; 50 % applies the amounts as set), `analog.seed`, `analog.drift` ct, `analog.drift_rate` Hz, `analog.detune` ct, `analog.var_cutoff` st, `analog.var_env` %, `analog.var_pw` %, `analog.var_glide` %, `analog.tracking` ct/oct, `analog.phase` (free · reset); `card{1…16}.roll` (accepted, not listed) |
+| Analog | `analog.condition` % (Exact · Settled · Worn · Rough · Unruly; 50 % applies the amounts as set), `analog.seed`, `analog.drift` ct, `analog.drift_rate` Hz, `analog.detune` ct, `analog.var_cutoff` st, `analog.var_env` %, `analog.var_pw` %, `analog.var_glide` %, `analog.tracking` ct/oct, `analog.phase` (free · reset); `card{1…16}.roll` (accepted, not listed) |
 | Output | `quality` (draft · good · best), `chorus.mode` (off · I · II · I+II), `chorus.mix` %, `gain` dB |
 
 Plus the shared model: `macro1…8`, `mod1…32.*`. Matrix targets are resolved to Calor's

@@ -41,7 +41,7 @@ impl Desk {
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
         let p = cantus_ui::demos::house_without_dancer();
-        let mut app = Box::new(CantusApp::assemble(
+        let mut app = CantusApp::assemble_boxed(
             &ctx,
             files,
             Some(p),
@@ -50,7 +50,7 @@ impl Desk {
             None,
             None,
             false,
-        ));
+        );
         crate::studio::studio(&mut app, 256);
         app.windows.fed_screens = Some(screens.clone());
         Desk {
