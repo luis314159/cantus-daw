@@ -129,7 +129,10 @@ pub(super) fn hairpin(b: &mut Brush, c: &Cx<'_>, hits: &mut Hits, r: Board, now:
         hits.read("hairpin", format!("{u:.3}"));
     }
     let line = [end(1.0, -1.0), end(0.0, 0.0), end(1.0, 1.0)];
-    b.polyline(&line, 1.2 * k, p.track);
+    // Its two sides apart: the joint of so sharp a tip leaned the lower one, and it broke up
+    // into dashes.
+    b.segment(line[1], line[0], 1.2 * k, p.track, true);
+    b.segment(line[1], line[2], 1.2 * k, p.track, true);
     b.segment(line[0], line[2], 1.2 * k, p.track, true);
     for (i, said) in MARKS.iter().enumerate() {
         let on = live && i == mark(now.dynamic);

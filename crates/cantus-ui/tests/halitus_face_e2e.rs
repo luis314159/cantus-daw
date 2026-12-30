@@ -589,14 +589,17 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
             println!("{inst} {key}: {lit:.0} lit, {after:.0} after the hole ({n})");
             assert!(after < 0.2 * lit, "{inst} {key}: {after} after the hole");
 
-            // The keywork over it, with the softest breath and with the loudest and noisiest.
+            // The keywork over it, with the softest breath and with the loudest and noisiest:
+            // well inside its keys and rods. On their outline a pixel of the screen is a mean of
+            // the picture's (it is drawn a little smaller), the lit tube beside them included.
             r.set("aire", 12.0);
             r.told(inst, key, 0.0);
             let soft = r.canvas();
-            let (mut same, mut worst) = (0, 0);
-            for y in (0..art::PIXELS[1]).step_by(3) {
-                for x in (0..art::PIXELS[0] - 6).step_by(3) {
-                    if covers(x, y) < 255 {
+            let (mut same, mut worst, mut moved) = (0, 0, Vec::new());
+            for y in (3..art::PIXELS[1] - 3).step_by(3) {
+                for x in (3..art::PIXELS[0] - 6).step_by(3) {
+                    let round = |i: usize| covers(x + i % 5 - 2, y + i / 5 - 2) == 255;
+                    if !(0..25).all(round) {
                         continue;
                     }
                     let q = st.o + egui::vec2(x as f32 + 0.5, y as f32 + 0.5) * (st.k() / 2.0);
@@ -604,10 +607,21 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
                     let (a, b) = (loud.pixel(at.0, at.1), soft.pixel(at.0, at.1));
                     let off = (0..3).map(|i| a[i].abs_diff(b[i])).max().unwrap();
                     (same, worst) = (same + 1, worst.max(off));
+                    if off > 2 {
+                        moved.push((x, y, off));
+                    }
                 }
             }
             assert!(same > 500, "{inst} {key}: {same} pixels of keywork");
-            assert!(worst <= 2, "{inst} {key}: the keywork moved by {worst}");
+            println!(
+                "{inst} {key}: {} of {same} moved at {}",
+                moved.len(),
+                st.k()
+            );
+            assert!(
+                moved.is_empty(),
+                "{inst} {key}: the keywork moved by {worst}: {moved:?}"
+            );
         }
         r.app.inst.injected = None;
     }
