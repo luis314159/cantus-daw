@@ -28,9 +28,8 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 | [@vgezer](https://github.com/vgezer) | Menus that fit the screen, and the next menu under the pointer | [#6](https://github.com/luis314159/cantus-daw/issues/6) | 0.1.0-beta.26 |
 | [@Axel-Erfurt](https://github.com/Axel-Erfurt) | A window that can be resized on Linux | [#7](https://github.com/luis314159/cantus-daw/discussions/7) | 0.1.0-beta.26 |
 | [@audio2000](https://github.com/audio2000) | A window that can be maximized on Linux | [#8](https://github.com/luis314159/cantus-daw/issues/8) | 0.1.0-beta.26 |
+| [@westleyteng998](https://github.com/westleyteng998) | A conductor's score you can edit across its staves | [#4](https://github.com/luis314159/cantus-daw/issues/4) | 0.1.0-beta.26 |
 
 ## On the way
 
-| Who | What they asked for | Where |
-|---|---|---|
-| [@westleyteng998](https://github.com/westleyteng998) | A conductor's score: several tracks stacked in the Score pane, more voices on a staff, slurs and articulations, editing across staves | [#4](https://github.com/luis314159/cantus-daw/issues/4) |
+Nothing is waiting today: everything asked for so far has shipped. What you ask for next goes here.
