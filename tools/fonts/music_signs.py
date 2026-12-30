@@ -25,7 +25,9 @@ place before it adds the offset.
 
 - ♯ and ♮: 0.76 em tall (0.76 / 0.70 of `cap`), centred on the figures' middle, `cap` / 2;
 - ♭: its bowl on the baseline, its stem to 0.75 em (0.75 / 0.70 of `cap`);
-- 0.055 em of air at each side, so they touch neither the letter nor the figure.
+- drawn wider than Noto's at that height, ♯ and ♮ by 1.3 and ♭ by 1.18: made for a staff,
+  a sharp's two stems stood 0.1 em apart and ran into one blur at 11 to 12 px;
+- 0.05 em of air at each side, so they touch neither the letter nor the figure.
 
 The output is deterministic for the same source and fontTools version.
 """
@@ -51,10 +53,10 @@ FAMILIES = [
     ("NotoMusic-Signs-Sofia.ttf", "SofiaSansSemiCondensed-Medium.ttf"),
 ]
 
-CAP = 0.70  # the capitals the two heights below are given for
-TALL = 0.76  # ♯ and ♮
-STEM = 0.75  # ♭, from the baseline
-AIR = 0.055
+CAP = 0.70  # the capitals the sizes below are given for
+# Each sign's ink, in em: its width and its height.
+INK = {FLAT: (0.262, 0.75), NATURAL: (0.246, 0.76), SHARP: (0.294, 0.76)}
+AIR = 0.05
 
 # Says in the file itself that it is a modified version.
 VERSION = "Version 2.004; three signs, placed as letters by Cantus's tools/fonts/music_signs.py"
@@ -82,20 +84,20 @@ def metrics(face):
 
 
 def place(font, char, cap):
-    """The sign's outline scaled and moved to its place, its sides `AIR` away."""
+    """The sign's outline sized and moved to its place, its sides `AIR` away."""
     em = font["head"].unitsPerEm
     name = font.getBestCmap()[char]
     x0, y0, x1, y1 = ink(font, char)
-    tall = (STEM if char == FLAT else TALL) * cap / CAP * em
-    k = tall / (y1 - y0)
+    wide, tall = (v * cap / CAP * em for v in INK[char])
+    kx, ky = wide / (x1 - x0), tall / (y1 - y0)
     foot = 0 if char == FLAT else cap * em / 2 - tall / 2
     pen = TTGlyphPen(None)
-    move = (k, 0, 0, k, AIR * em - k * x0, foot - k * y0)
+    move = (kx, 0, 0, ky, AIR * em - kx * x0, foot - ky * y0)
     font.getGlyphSet()[name].draw(TransformPen(pen, move))
     glyph = pen.glyph()
     glyph.recalcBounds(font["glyf"])
     font["glyf"][name] = glyph
-    font["hmtx"][name] = (round(k * (x1 - x0) + 2 * AIR * em), glyph.xMin)
+    font["hmtx"][name] = (round(wide + 2 * AIR * em), glyph.xMin)
 
 
 def build(src, out, face):
