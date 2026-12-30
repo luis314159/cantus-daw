@@ -16,6 +16,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::glyph_browser::{self, Glyph};
+use crate::kit::hint::{self, Caps};
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State};
 use crate::views::inst::chorda_source::list::{
     self, licence_word, size_words, Row, Section, MANUAL,
@@ -183,6 +184,8 @@ fn bar(ui: &egui::Ui, c: &Cx<'_>, face: &mut Face, content: f32, most: f32) {
     }
     let f = (face.scroll / most).clamp(0.0, 1.0);
     let lit = if resp.hovered() || resp.dragged() {
+        // What it does, on the help line (ADR 0109).
+        hint::fallback(ui.ctx(), &t("ux.hint.scrollbar"), "", Caps::NONE);
         0.8
     } else {
         0.45

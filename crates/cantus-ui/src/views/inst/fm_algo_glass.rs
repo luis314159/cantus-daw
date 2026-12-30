@@ -73,13 +73,11 @@ fn drag_num(
         Sense::click_and_drag(),
     );
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::WidgetType::DragValue,
-            true,
-            spec.kind
-                .param(key)
-                .map_or(key.to_string(), |i| t(i.label_key)),
-        )
+        let name = spec
+            .kind
+            .param(key)
+            .map_or(key.to_string(), |i| t(i.label_key));
+        egui::WidgetInfo::slider(true, f64::from(spec.get(key)), name)
     });
     if resp.dragged() {
         let fine = if ui.input(|i| i.modifiers.shift) {

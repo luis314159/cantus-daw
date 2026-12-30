@@ -390,6 +390,15 @@ fn a_strip_shows_the_icon_of_the_track_routed_to_it() {
         cantus_core::TrackIcon::Fx => "kind:fx",
         cantus_core::TrackIcon::Dance => "kind:dance",
     };
+    // *Auto*, the default since round 51 (ADR 0199), gives this short song wide strips, and a
+    // wide head says the name alone (the owner's board 4, ADR 0184): the type's icon stands
+    // over the name on Compact's.
+    assert_eq!(r.app.mixer.head_icon(strip), None, "a wide head: its name");
+    let keys = cantus_ui::views::mixer::title_rect(&r.ctx, "width").expect("the width keys");
+    // Auto, Compact, Wide, Large: the second.
+    let compact = Pos2::new(keys.left() + keys.width() * 0.375, keys.center().y);
+    r.click_with(compact, egui::PointerButton::Primary);
+    r.frames(20);
     let shown = r.app.mixer.head_icon(strip).map(|(_, id)| id);
     assert_eq!(
         shown,
