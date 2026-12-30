@@ -184,6 +184,18 @@ impl Rig {
         }
     }
 
+    /// The words inside the unit's own window. The top bar behind it holds the master's peak
+    /// two seconds of the clock's time (`transport_meter`), then says what sounds now: beside
+    /// a slow or a fast machine's frames that is another figure, or a dash.
+    fn own_words(&self) -> impl Iterator<Item = &(String, Rect)> {
+        let key = egui::Id::new(("fx-editor", self.fx.0)).value();
+        let (window, _) = cantus_ui::views::workspace_device::shown(&self.ctx, key)
+            .expect("the unit's window drew");
+        self.words
+            .iter()
+            .filter(move |(_, r)| window.contains(r.center()))
+    }
+
     fn frames(&mut self, n: usize) {
         for _ in 0..n {
             self.frame(Vec::new());
@@ -903,11 +915,13 @@ fn the_trace_is_the_pitch_the_engine_makes() {
         let p = r.app.fx.vetus.deck.trace.points();
         p.iter().map(|c| c.to_bits()).collect()
     };
-    let (held, words) = (bits(&r), r.words.clone());
+    let own = |r: &Rig| r.own_words().cloned().collect::<Vec<_>>();
+    let (held, words) = (bits(&r), own(&r));
+    assert!(words.iter().any(|(t, _)| t.contains("cm/s")), "{words:?}");
     for _ in 0..4 {
         heard(&mut proc, 30);
         r.frames(2);
     }
     assert_eq!(bits(&r), held, "the trace holds");
-    assert_eq!(r.words, words);
+    assert_eq!(own(&r), words);
 }
