@@ -42,6 +42,13 @@ An independent reading found eight faults and left two questions. All were true.
 Duplicate, quantize and delete now take every chosen note shown. Cut and copy hold one clip's
 notes, as the clipboard does, and say so when there are more.
 
+Each test was run with its fix undone, and fails. `score_conductor` 16, `score` 14,
+`score_fonts` 2, `graphics_options` 6 and `about_community` 3 pass with the fixes.
+
+An orchestra of 24 parts by 200 bars, six runs of a development build: 240 to 291 ms to
+engrave, 0.9 to 1.1 ms a still frame (246 to 320 times less), 20 to 29 ms the frame after an
+edit (9 to 14.7 times less). The test asks for 40 and 4.
+
 For the MusicXML question the outside files are MuseScore's `testVoiceMapper2` (Sibelius 7's
 numbering) and the W3C suite's `43i`. Neither holds a slur, so the tests add one `<slur>` to
 each in the form of the W3C's `33c`: the voices are from outside, the slur is not.

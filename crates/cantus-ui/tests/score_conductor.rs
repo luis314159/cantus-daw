@@ -114,7 +114,6 @@ impl Pane {
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(W, H))),
             events: ev,
-            modifiers,
             time: Some(self.time),
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
@@ -382,7 +381,7 @@ fn notes_of_several_staves_move_as_one() {
     }
     assert_eq!(p.a.score_notes(), [vln, vla, vc], "still selected");
     // An octave, by the score's key and by the keymap's.
-    p.key(egui::Key::ArrowDown, Modifiers::COMMAND);
+    p.key(egui::Key::ArrowDown, Modifiers::CTRL | Modifiers::COMMAND);
     p.key(egui::Key::ArrowUp, Modifiers::SHIFT);
     assert_eq!([vln, vla, vc].map(|n| get(&p.a, n).pitch), [71, 64, 53]);
     // Later by the grid.
@@ -863,6 +862,7 @@ fn an_orchestras_frame_never_waits_for_its_engraving() {
         p.settle();
     }
     println!("engraving {engraving:?}, a still frame {still:?}, an edited one {edited:?}");
-    assert!(still * 4 < engraving, "{still:?} of {engraving:?}");
-    assert!(edited * 2 < engraving, "{edited:?} of {engraving:?}");
+    // Measured over six runs: a still frame 246 to 320 times less, an edited one 9 to 14.7.
+    assert!(still * 40 < engraving, "{still:?} of {engraving:?}");
+    assert!(edited * 4 < engraving, "{edited:?} of {engraving:?}");
 }
