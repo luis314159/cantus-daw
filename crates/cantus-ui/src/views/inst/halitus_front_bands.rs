@@ -392,7 +392,9 @@ pub(super) fn keyboard(
             };
             b.rrect(place(n), 1.5 * k, Fill::Solid(ink));
         }
-        b.rrect(line, k, Fill::Solid(p.trim));
+        // (Paper's brass is too pale over its light bed: 2.7:1.)
+        let brass = if p.light { p.accent } else { p.trim };
+        b.rrect(line, k, Fill::Solid(brass));
     });
     hits.note("keys", keys);
     hits.note("range", line);

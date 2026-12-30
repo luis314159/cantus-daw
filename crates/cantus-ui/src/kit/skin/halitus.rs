@@ -15,11 +15,12 @@ const fn pair(h: f32, s: f32, dark_l: f32, light_l: f32) -> Pair {
     }
 }
 
-/// Halitus: petrol (200°, 26° from Lapsus's teal body), brass (47°) and pearl, nearly grey.
-/// Its material is the kit's plain ground, where the nearest accent, Tympanum's stage, is 21°
-/// away: on every other material a unit already speaks in a brass (the first sheet, 48° on
-/// brushed metal, stood 2° from Aula's, and no test saw it;
-/// `skin::tests::no_two_units_share_material_and_accent` does now). The breath's cyan is no
+/// Halitus: petrol (200°, 26° from Lapsus's teal body), brass and pearl, nearly grey. The
+/// brass is 51° on the kit's matte ground, which has no texture either: the nearest accents
+/// there, Phasis's and Speculum's, are 21° and 27° away. (The design settled 47° on the plain
+/// ground, taking Tympanum's stage for 26°; its brass is 40°. The first sheet, 48° on brushed
+/// metal, stood 2° from Aula's. `skin::tests::no_two_units_share_material_and_accent` sees
+/// both.) The face's own paint keeps the boards' 47°. The breath's cyan is no
 /// voice of the sheet: it belongs to the picture, and shows only what sounds.
 pub const HALITUS: Skin = Skin {
     key: "inst.halitus",
@@ -28,9 +29,9 @@ pub const HALITUS: Skin = Skin {
         sat: 0.42,
         amount: 0.85,
     },
-    accent: Some(pair(47.0, 0.62, 0.62, 0.24)),
+    accent: Some(pair(51.0, 0.62, 0.62, 0.24)),
     accent2: Some(pair(190.0, 0.20, 0.80, 0.32)),
-    material: Material::Plain,
+    material: Material::Matte,
     display: Display::Glass,
     knob: KnobShape::Cap,
     switch: SwitchShape::Pill,

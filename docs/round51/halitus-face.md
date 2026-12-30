@@ -1,10 +1,28 @@
-# Round 51 — the face of Halitus, the saxophone: a design, no program code
+# Round 51 — the face of Halitus, the saxophone: the design, and the window as built
 
-**Branch:** `r51/halitus-face`, from `r51/integration` (`9b60d5027`). Pictures and scripts only: nothing under `crates/` changed, nothing was built with cargo. The boards and the layers are in `docs/round51/halitus-face/`, the scripts in `tools/design/r51halitus/`.
+**Branch:** `r51/halitus-face`. **The window is built**: [As built](#as-built) says what it is, what differs from the boards and what is still to be confirmed. Everything after that section is the design as it was approved, before any code. The boards and the layers are in `docs/round51/halitus-face/`, the scripts in `tools/design/r51halitus/`.
 
 The saxophone itself is the picture; there is no person in it. When a note sounds, its real fingering is on the instrument, the tube opens along the breath's way as far as the first open hole, and the sound leaves there.
 
 This is the second pass. [What it changed](#what-the-second-pass-changed) is near the end; **a builder starts at [The parts to code](#the-parts-to-code)**.
+
+## As built
+
+Play and Edit in the program, for the alto and the tenor, in Slate, Night and Paper. The code is `crates/cantus-ui/src/views/inst/halitus_*.rs` (`halitus_front.rs` says how it is divided), the skin `kit/skin/halitus.rs` and `boards_halitus.rs`, the pictures `crates/cantus-ui/assets/halitus/`. No engine, telemetry, schema or `DSP_VERSION` change. *Classic* in the ⋯ menu keeps the cards.
+
+**What differs from the boards**
+
+| Boards | Built | Why |
+|---|---|---|
+| A small sax hook before the name | The kit's device mark, in the skin's brass | `kit/shell.rs` paints one mark for every device window; none has its own |
+| «Halitus» alone in the title | «Halitus (track)» | The shell's, for every instrument |
+| Notes as La4 | A4 until the user chooses Do Re Mi | `note_names`: letters are the default in every language |
+| «Alto», «Tenor» on Edit's tiles | «Saxofón alto», «Saxofón tenor» | The whole names fit |
+| No board for Slate | Night a step lighter | Made by `gen_rust.py`, looked at beside Night |
+| Macros and modulation in Play | The same; not in Edit | Edit's board has none. They are in Play and in Matrix |
+| A wider or taller window | More curtain round the same instrument; the reed's and the vibrato's displays grow | The picture has one size |
+
+**Part 14, rest: one line of it is not met.** The scene itself asks for no frame and makes nothing at rest (a test counts its pictures, patches and meshes over 120 frames). But the shell asks for 60 frames a second for every open instrument editor (`frame.rs`, `ticker::moving(…, Live)`), because a note from a MIDI keyboard does not wake the interface. It is so for all the instruments, *Classic* included, and it was left alone here.
 
 ## Boards
 

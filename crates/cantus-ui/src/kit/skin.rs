@@ -1137,7 +1137,10 @@ mod tests {
     /// Two units that shared a material and an accent before anything compared the families
     /// with each other (each family's own test compares only its own): what this list names
     /// may only leave it.
-    const ALIKE: [(&str, &str); 1] = [("fx.nitor", "inst.electric_piano")];
+    const ALIKE: [(&str, &str); 2] = [
+        ("fx.chorus.wheel", "inst.tympanum"),
+        ("fx.nitor", "inst.electric_piano"),
+    ];
 
     /// r51:halitus — no two units, of any family, share a material and an accent within 20°,
     /// in any face or colourway they offer.

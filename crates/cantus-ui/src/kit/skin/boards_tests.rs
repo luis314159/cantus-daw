@@ -342,7 +342,11 @@ fn halitus_inks_hold() {
             ("the breath in the reed's glass", p.ice, p.glass),
             ("the dynamic in the hairpin", p.ice, p.well),
             ("the hairpin's outline", p.track, p.panel),
-            ("the range over the keys", p.trim, p.chrome),
+            (
+                "the range over the keys",
+                if p.light { p.accent } else { p.trim },
+                p.chrome,
+            ),
             ("a source's mark", p.src_ctl, p.well),
             ("a key not held in the chart", p.ivory, ground),
             ("a key held in the chart", p.lit, ground),

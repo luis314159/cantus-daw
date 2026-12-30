@@ -541,7 +541,8 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
     for (inst, keys) in [(0, [50u8, 55, 60, 63, 70]), (1, [45, 50, 55, 58, 65])] {
         r.set("inst", inst as f32);
         r.set("aire", 0.0);
-        let keywork = art::Rest::load(inst).expect("its pictures");
+        let pictures = art::Rest::load(inst).expect("its pictures");
+        let mut keywork = art::Held::new(std::sync::Arc::new(pictures));
         let rest = r.canvas();
         let st = r.hits().stage.expect("the stage");
         for key in keys {
@@ -550,6 +551,10 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
             let loud = r.canvas();
             let f = fingers::of(inst, key);
             let end = end_of(inst, f.first);
+            // The keywork's share of each pixel, its keys pressed.
+            let down = f.down().map(|n| keywork.rest.bit(n)).fold(0, |a, b| a | b);
+            keywork.hold(down);
+            let covers = |x: usize, y: usize| keywork.pixel(x, y).1;
             // How much bluer the tube's middle is, where the keywork does not cover it and no
             // open hole's own light falls.
             let gain = |s: f32| {
@@ -561,7 +566,7 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
                 };
                 let open = fingers::LADDER.iter().filter(|(n, _)| f.open(n));
                 let clear = s < end || open.clone().all(|(n, _)| far(n));
-                if keywork.covers(px, py) > 40 || !clear {
+                if covers(px, py) > 40 || !clear {
                     return None;
                 }
                 let q = st.p(x, y);
@@ -591,7 +596,7 @@ fn the_breath_reaches_the_first_open_hole_behind_the_keys() {
             let (mut same, mut worst) = (0, 0);
             for y in (0..art::PIXELS[1]).step_by(3) {
                 for x in (0..art::PIXELS[0] - 6).step_by(3) {
-                    if keywork.covers(x, y) < 255 {
+                    if covers(x, y) < 255 {
                         continue;
                     }
                     let q = st.o + egui::vec2(x as f32 + 0.5, y as f32 + 0.5) * (st.k() / 2.0);

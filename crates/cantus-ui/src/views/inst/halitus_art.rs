@@ -135,11 +135,6 @@ impl Rest {
         })
     }
 
-    /// How much of the pixel (`x`, `y`) the keywork covers at rest, of 255.
-    pub fn covers(&self, x: usize, y: usize) -> u8 {
-        self.cut.get(y * PIXELS[0] + x).map_or(0, |c| c[0])
-    }
-
     /// The sheet's bit of the key or cup `name`, 0 when it has no picture of its own.
     pub fn bit(&self, name: &str) -> u64 {
         places(self.inst)
