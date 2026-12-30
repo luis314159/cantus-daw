@@ -43,6 +43,11 @@ pub const SHIPPED: &[Shipped] = &[
         what: "community.window_resized",
         version: "0.1.0-beta.26",
     },
+    Shipped {
+        who: "audio2000",
+        what: "community.window_maximized",
+        version: "0.1.0-beta.26",
+    },
 ];
 
 /// A version as a line has room for it: "beta.26".

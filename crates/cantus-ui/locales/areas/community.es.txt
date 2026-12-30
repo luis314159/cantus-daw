@@ -6,3 +6,4 @@ community.ask = ¿Falta algo? Cuéntalo en GitHub
 community.notes_between_tracks = Las notas de una pista tocan el instrumento de otra
 community.menus_fit = Menús que caben en la pantalla, y el siguiente al pasar el ratón
 community.window_resized = Una ventana que se puede redimensionar en Linux
+community.window_maximized = Una ventana que se puede maximizar en Linux

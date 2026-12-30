@@ -7,3 +7,4 @@ community.ask = Missing something? Tell us on GitHub
 community.notes_between_tracks = The notes of one track play another's instrument
 community.menus_fit = Menus that fit the screen, and the next menu under the pointer
 community.window_resized = A window that can be resized on Linux
+community.window_maximized = A window that can be maximized on Linux
