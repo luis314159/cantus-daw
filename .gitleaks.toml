@@ -8,3 +8,11 @@ useDefault = true
 description = "ARA SDK identifiers (round 36): an API generation constant, not a key"
 regexTarget = "match"
 regexes = ['''ARAAPIGeneration\s*=\s*kARAAPIGeneration_[0-9]+_[0-9]+_[A-Za-z]+;''']
+
+[[allowlists]]
+description = "Round 51's drawings and listening pages: a key's colour in a picture (cribrum.py), and the name a page keeps its answers under (listen_w2.py)"
+regexTarget = "line"
+regexes = [
+  '''fill=KEY, stroke=KEY_ON if i == 0 else EDGE''',
+  '''key="winds-escucha-w2-v6-r4"''',
+]
