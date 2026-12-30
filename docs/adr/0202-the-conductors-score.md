@@ -78,6 +78,13 @@ track's, its selection one clip's, and every edit engraved it again on the inter
       this one costs its users nothing more.
 14. **Dragging notes is one gesture**: the note held moves by steps of the staff, the others by
     the same semitones, live, merged into one undo step. Brought back or Esc, no step is left.
+15. **A level one long note holds is written.** ADR 0075 writes a level one step away only when
+    the next attack confirms it, so that an accent in a run writes nothing. A part that came
+    down to *p* on a whole note before its rests, or on the last note, therefore said nothing.
+    One step is now also written when the note lasts three quarters of a bar, or half a bar
+    with a bar of silence (or the end) after it, and lies eight of velocity or more from the
+    note the marking in force was written for. A short note before a rest still writes nothing:
+    a plucked line would fill with markings.
 
 ## Consequences
 

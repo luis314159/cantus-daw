@@ -620,3 +620,105 @@ fn a_staffs_dynamics_are_one_row() {
         }
     }
 }
+
+/// The marking a line of `(start, length, velocity)` in quarters gets, with its bar from 1.
+fn levels(line: &[(i64, i64, u8)]) -> Vec<(usize, &'static str)> {
+    use cantus_score::{build::PartSource, read::SourceNote};
+    let song = samples::ensemble();
+    let notes = line.iter().enumerate().map(|(i, &(s, l, velocity))| {
+        let (start, len) = (s * 960, l * 960);
+        SourceNote {
+            id: i as u64 + 1,
+            start,
+            len,
+            pitch: 69 + (i % 2) as u8,
+            velocity,
+        }
+    });
+    let part = PartSource {
+        name: "Oboe".into(),
+        notes: notes.collect(),
+        settings: cantus_core::notation::ScoreSettings {
+            dynamics: true,
+            ..Default::default()
+        },
+        techs: Default::default(),
+    };
+    let s = score(&samples::Passage {
+        parts: vec![part],
+        ..song
+    });
+    marked(&s, 0)
+}
+
+fn marked(s: &Score, part: usize) -> Vec<(usize, &'static str)> {
+    let mut out: Vec<(usize, &'static str)> = Vec::new();
+    for st in &s.parts[part].staves {
+        for (b, bar) in st.bars.iter().enumerate() {
+            let events = bar.voices.iter().flat_map(|v| &v.events);
+            out.extend(events.filter_map(|e| Some((b + 1, e.dynamic?.name()))));
+        }
+    }
+    out
+}
+
+/// A level one step away is written when the next attack confirms it, or when the note that
+/// holds it is long enough to be the level itself. A short note alone is an accent.
+#[test]
+fn a_level_held_by_one_long_note_is_written() {
+    let run = |from: i64, n: i64, v: u8| (from..from + n).map(move |s| (s, 1, v));
+    // A whole note before rests, and one at the end.
+    assert_eq!(
+        levels(&[(0, 4, 70), (4, 4, 54), (16, 4, 92), (20, 4, 92)]),
+        [(1, "mp"), (2, "p"), (5, "f")]
+    );
+    assert_eq!(
+        levels(&[(0, 4, 70), (4, 4, 70), (8, 4, 54)]).last(),
+        Some(&(3, "p"))
+    );
+    // Held over a bar line, its written notes tied.
+    let tied: Vec<_> = run(0, 7, 70).chain([(7, 4, 54)]).collect();
+    assert_eq!(levels(&tied), [(1, "mp"), (2, "p")]);
+    // Half a bar that ends the phrase; the same half with the line going on is an accent.
+    let end: Vec<_> = run(0, 6, 70).chain([(6, 2, 54)]).collect();
+    assert_eq!(levels(&end), [(1, "mp"), (2, "p")]);
+    let on: Vec<_> = end.iter().copied().chain(run(8, 4, 70)).collect();
+    assert_eq!(levels(&on), [(1, "mp")]);
+    // One soft or loud quarter in a run, between rests, or last.
+    let run_of = |k: i64, every: i64, n: i64| -> Vec<(i64, i64, u8)> {
+        (0..n)
+            .map(|i| (i * every, 1, if i == k { 54 } else { 70 }))
+            .collect()
+    };
+    for line in [run_of(3, 1, 8), run_of(3, 2, 8), run_of(7, 1, 8)] {
+        assert_eq!(levels(&line), [(1, "mp")], "{line:?}");
+    }
+    // Long notes played by hand around the border of two levels.
+    let near = [57, 55, 58, 54, 57, 55];
+    let near: Vec<_> = (0..6).map(|b| (b * 4, 4, near[b as usize])).collect();
+    assert_eq!(levels(&near), [(1, "mp")]);
+}
+
+/// In the orchestra every part that comes down in bar 8 says so, whatever it plays there.
+#[test]
+fn every_part_that_comes_down_says_so() {
+    let mut p = samples::ensemble();
+    p.parts.extend(samples::winds());
+    let s = score(&p);
+    for (k, src) in p
+        .parts
+        .iter()
+        .enumerate()
+        .filter(|(_, x)| x.settings.dynamics)
+    {
+        let plays = |b: i64| src.notes.iter().any(|n| n.start / (4 * 960) == b);
+        if plays(6) && plays(7) {
+            assert!(
+                marked(&s, k).contains(&(8, "p")),
+                "{}: {:?}",
+                src.name,
+                marked(&s, k)
+            );
+        }
+    }
+}

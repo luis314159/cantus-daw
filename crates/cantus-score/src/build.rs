@@ -333,7 +333,8 @@ fn places(
 }
 
 /// Dynamics from velocity: the first attack's, then a new marking where the level moves
-/// two steps, or one step that the next attack confirms.
+/// two steps, or one step that the next attack confirms — or that one long note holds
+/// ([`holds_a_level`]), with nobody after it to confirm it.
 fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
     // (absolute time, velocity, staff, bar, voice, event)
     let mut onsets: Vec<(i64, u8, usize, usize, usize, usize)> = Vec::new();
@@ -364,7 +365,9 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
         }
     }
     let levels: Vec<Dynamic> = merged.iter().map(|o| Dynamic::of_velocity(o.1)).collect();
+    let ends = sounding_ends(part, spans);
     let mut current: Option<Dynamic> = None;
+    let mut marked_at = 0; // the velocity the marking in force was written for
     for (i, &l) in levels.iter().enumerate() {
         let write = match current {
             None => true,
@@ -375,10 +378,18 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
                     || levels.get(i + 1).is_some_and(|&n| {
                         n != c && (n as i32 - c as i32).signum() == (l as i32 - c as i32).signum()
                     })
+                    || (merged[i].1.abs_diff(marked_at) >= CLEAR_STEP
+                        && holds_a_level(
+                            merged[i].0,
+                            ends.get(&merged[i].0).copied().unwrap_or(merged[i].0),
+                            merged.get(i + 1).map(|n| n.0),
+                            spans[merged[i].3].metre.len,
+                        ))
             }
         };
         if write {
             current = Some(l);
+            marked_at = merged[i].1;
             let (t, _, mut si, bi, mut vi, mut ei) = merged[i];
             // r51:conductor — a keyboard's dynamics stand between its staves, under the
             // right hand, over its rest too (Gould, "Dynamics"); a whole bar's rest has no
@@ -395,4 +406,39 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
             part.staves[si].bars[bi].voices[vi].events[ei].dynamic = Some(l);
         }
     }
+}
+
+/// r51:conductor — how far (in velocity) a long note alone must be from the note the marking
+/// in force was written for: half a level. Long notes played by hand around the border of two
+/// levels would otherwise change marking at every bar.
+const CLEAR_STEP: u8 = 8;
+
+/// r51:conductor — whether a note from `t` to `end` is a level by itself, not an accent: it
+/// lasts about a bar, or half a bar and closes the phrase (a bar of silence, or the end).
+fn holds_a_level(t: i64, end: i64, next: Option<i64>, bar: i64) -> bool {
+    let len = end - t;
+    len * 4 >= bar * 3 || (len * 2 >= bar && next.is_none_or(|n| n - end >= bar))
+}
+
+/// Where the longest note of each attack stops, its ties followed.
+fn sounding_ends(part: &Part, spans: &[BarSpan]) -> std::collections::HashMap<i64, i64> {
+    let mut ends = std::collections::HashMap::new();
+    // The attack of the note that sounds at each pitch of a staff.
+    let mut from = std::collections::HashMap::new();
+    for (si, st) in part.staves.iter().enumerate() {
+        for (bar, span) in st.bars.iter().zip(spans) {
+            for e in bar.voices.iter().flat_map(|v| &v.events) {
+                for h in e.heads() {
+                    let t = span.start + e.start;
+                    let attack = from.entry((si, h.pitch)).or_insert(t);
+                    if !h.tied_from {
+                        *attack = t;
+                    }
+                    let end = ends.entry(*attack).or_insert(t);
+                    *end = (*end).max(t + e.len);
+                }
+            }
+        }
+    }
+    ends
 }
