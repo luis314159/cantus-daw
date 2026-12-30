@@ -113,7 +113,9 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
 - **♯ and ♭ for real**: Noto Music (SIL OFL 1.1) subset to ♭ ♮ ♯ by
   `tools/fonts/music_signs.py` (`assets/fonts/NotoMusic-Signs.ttf`, 2 256 bytes, its licence
   `LICENSE-OFL-Noto-Music.txt`, credited in `xtask/notices/head.md` and the generated notices),
-  in every font chain before the emoji fallback. The one formatter (`note_names`) writes the
+  in every font chain before the emoji fallback. (Since then one file for each family of
+  faces, with its metrics, and the signs moved to the figures' height: they hung under the
+  baseline. `design::MUSIC_SIGNS` says why.) The one formatter (`note_names`) writes the
   signs: the keys, the roll's notes, keys and scales, chord symbols and the browser's key
   tags all go through it; `spelled` still reads `#` and `b` as typed. Tests:
   `every_name_is_drawn_by_a_bundled_font` (the face has the three; every name in both systems
