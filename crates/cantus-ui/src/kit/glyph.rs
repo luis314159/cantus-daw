@@ -216,7 +216,7 @@ pub enum Glyph {
 
 impl Glyph {
     /// Every glyph, in the order above (the family test walks it).
-    pub const ALL: [Glyph; 68] = [
+    pub const ALL: [Glyph; 69] = [
         Glyph::Menu,
         Glyph::Down,
         Glyph::Prev,
