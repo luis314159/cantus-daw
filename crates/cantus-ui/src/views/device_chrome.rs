@@ -557,6 +557,7 @@ pub fn tray(ui: &mut Ui, rect: Rect, left: f32, k: f32) -> f32 {
             close: *close,
             title: title.clone(),
             hue: *hue,
+            emblem: device::emblem_of(&ctx, *key),
             st,
             over_x,
         });
@@ -571,6 +572,7 @@ struct TrayChip {
     close: Rect,
     title: String,
     hue: crate::kit::Function,
+    emblem: Glyph,
     st: State,
     over_x: bool,
 }
@@ -610,7 +612,7 @@ pub fn tray_paint(ui: &Ui, rect: Rect, k: f32) {
                 Pos2::new(chip.left() + 8.0 * k + 6.0 * k, chip.center().y),
                 Vec2::splat(12.0 * k),
             );
-            glyph::paint(b, mark, Glyph::Device, t.hue(*hue));
+            glyph::paint(b, mark, c.emblem, t.hue(*hue));
             let name = Rect::from_min_max(
                 Pos2::new(mark.right() + 5.0 * k, chip.top()),
                 Pos2::new(close.left() - 2.0 * k, chip.bottom()),

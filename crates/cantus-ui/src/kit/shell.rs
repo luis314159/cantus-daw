@@ -23,7 +23,7 @@
 
 use super::band::{self, CardLook, CardRects};
 use super::brush::{Brush, Fill};
-use super::color::{shade, with_alpha};
+use super::color::{mix, opaque, shade, with_alpha};
 use super::glyph::{self, Glyph};
 use super::knob::{self, KnobLook, KnobSize};
 use super::light::{self, RaisedOpts};
@@ -517,7 +517,7 @@ pub fn paint_header(b: &mut Brush, rect: Rect, s: &Style, h: &Header<'_>, hot: H
         Pos2::new(r.menu.right() + 10.0 * k, rect.center().y),
         16.0 * k,
     );
-    glyph::paint(b, mark, Glyph::Device, hue);
+    glyph::paint(b, mark, glyph::emblem(s.skin.key), hue);
 
     // The name on the unit's plate in its lettering (in the device hue on the kit's),
     // then the dimmed context, measured so they never touch.
@@ -808,7 +808,13 @@ pub fn paint_footer(
 pub fn horizontal_meter(b: &mut Brush, rect: Rect, s: &Style, levels: &Levels) {
     let t = &s.t;
     let rect = b.snap_rect(rect);
-    light::sunken(b, rect, s.r(1.0), t.meter_well, 1.0, t.depth);
+    let mut well = light::Sunken::at(t.meter_well, t.depth);
+    if !t.dark {
+        // r51:halitus — on a light bar the pale well has a line round it: an empty meter was a
+        // white smear, and how much of it a level left could not be read.
+        well.border = mix(opaque(t.meter_well), opaque(t.text_dim), 0.45);
+    }
+    light::sunken_with(b, rect, s.r(1.0), &well, 1.0);
     let inner = rect.shrink(b.px() * 1.5);
     let lane_h = ((inner.height() - b.px()) * 0.5).max(b.px());
     for (i, lv) in levels.level.iter().enumerate() {

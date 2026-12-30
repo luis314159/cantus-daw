@@ -262,9 +262,39 @@ const EMOJI: &str = "emoji-icon-font";
 
 /// r51:w-editors — the music signs ♭ ♮ ♯ (Noto Music, SIL OFL 1.1, subset to those three by
 /// `tools/fonts/music_signs.py`): none of the interface's faces has them, so every chain
-/// holds this before the emoji fallback and a note named «C♯4» never shows a box.
+/// holds them before the emoji fallback and a note named «C♯4» never shows a box.
+///
+/// One file for each family of faces (IBM Plex, Barlow, Sofia Sans), with that family's own
+/// ascent and descent: egui centres a fallback's row on the main face's instead of aligning
+/// the baselines, so a chain takes the signs whose row is its first face's
+/// ([`music_signs_for`]) and the baselines meet to the pixel. The script also places the
+/// signs — ♯ and ♮ on the figures' middle, ♭ on the baseline — so they need no tweak.
 pub const MUSIC_SIGNS: &str = "music-signs";
-static MUSIC_SIGNS_TTF: &[u8] = include_bytes!("../assets/fonts/NotoMusic-Signs.ttf");
+const MUSIC_SIGNS_FILES: [(&str, &[u8]); 3] = [
+    (
+        MUSIC_SIGNS,
+        include_bytes!("../assets/fonts/NotoMusic-Signs.ttf"),
+    ),
+    (
+        "music-signs-barlow",
+        include_bytes!("../assets/fonts/NotoMusic-Signs-Barlow.ttf"),
+    ),
+    (
+        "music-signs-sofia",
+        include_bytes!("../assets/fonts/NotoMusic-Signs-Sofia.ttf"),
+    ),
+];
+
+/// The music signs for a chain that starts with the face registered as `first`.
+pub fn music_signs_for(first: &str) -> &'static str {
+    if first.starts_with("barlow-") {
+        "music-signs-barlow"
+    } else if first.starts_with("sofia-") {
+        "music-signs-sofia"
+    } else {
+        MUSIC_SIGNS
+    }
+}
 
 /// The fonts Cantus draws with: the bundled IBM Plex faces, each family's chain falling
 /// back to the emoji face so a stray symbol still resolves to something rather than a
@@ -280,19 +310,6 @@ pub fn font_definitions() -> egui::FontDefinitions {
                     scale: 0.90,
                     ..Default::default()
                 }),
-        ),
-    );
-    // r51:w-editors — the music signs, the size of the capitals beside them (a sharp is 0.76
-    // em tall, Plex's capitals 0.70) and raised 0.15 em: Noto Music centres them on a staff
-    // line near the baseline, the letters' middle is 0.35 em up.
-    fonts.font_data.insert(
-        MUSIC_SIGNS.to_owned(),
-        Arc::new(
-            egui::FontData::from_static(MUSIC_SIGNS_TTF).tweak(egui::FontTweak {
-                scale: 0.92,
-                y_offset_factor: -0.15,
-                ..Default::default()
-            }),
         ),
     );
     let mut add = |key: &str, bytes: &'static [u8]| {
@@ -327,6 +344,10 @@ pub fn font_definitions() -> egui::FontDefinitions {
         add(key, bytes);
     }
 
+    for (key, bytes) in MUSIC_SIGNS_FILES {
+        add(key, bytes); // r51:w-editors
+    }
+
     // Round 39 (ADR 0111): the theme's face. IBM Plex stays registered whatever it is —
     // the units' own lettering (ADR 0074) and the fallback after every other face.
     let face = crate::kit::system::face();
@@ -341,7 +362,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
         if back != first {
             v.push(back.to_owned());
         }
-        v.push(MUSIC_SIGNS.to_owned()); // r51:w-editors
+        v.push(music_signs_for(first).to_owned()); // r51:w-editors
         v.push(EMOJI.to_owned());
         v
     };

@@ -558,6 +558,19 @@ pub mod probe {
         SHORTS.with(|c| c.borrow_mut().push(cut));
     }
 
+    /// Note, while the probe runs, a short form a face chose itself (it measures its words on
+    /// its board and paints the short one as any text, so the kit cannot tell).
+    pub fn short_form(full: &str, shown: &str) {
+        if on() && full != shown {
+            note_short(Cut {
+                full: full.to_string(),
+                shown: shown.to_string(),
+                rect: egui::Rect::NOTHING,
+                how: "short",
+            });
+        }
+    }
+
     /// fx3:arca — the designed short forms (`<key>.short`, "Realim." for "Realimentación")
     /// painted since [`start`]: not cuts, but a word not read whole — a window that promises
     /// every word whole asks for none.

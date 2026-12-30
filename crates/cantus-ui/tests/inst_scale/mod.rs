@@ -30,11 +30,13 @@ use cantus_ui::views::inst::{self, View};
 use egui::{Pos2, Rect, Vec2};
 use std::collections::BTreeSet;
 
-/// A word painted: what, where, and the part seen.
+/// A word painted: what, where (its line's box, leading included), the part seen, and the
+/// letters' own ink.
 pub struct Word {
     pub text: String,
     pub rect: Rect,
     pub seen: Rect,
+    pub ink: Rect,
 }
 
 fn walk(s: &egui::Shape, clip: Rect, out: &mut Vec<Word>) {
@@ -45,6 +47,7 @@ fn walk(s: &egui::Shape, clip: Rect, out: &mut Vec<Word>) {
                 text: t.galley.text().trim().to_string(),
                 rect,
                 seen: rect.intersect(clip),
+                ink: t.visual_bounding_rect(),
             });
         }
         egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, out)),
@@ -255,8 +258,11 @@ pub fn check(
             if layered {
                 continue;
             }
-            let x = a.rect.intersect(b.rect);
-            if x.width() > 2.0 && x.height() > 3.0 {
+            // The letters, not their lines' boxes: two lines set close (a piece's name and its
+            // key under it, Tympanum's row) share leading and touch nowhere, and the boxes'
+            // share grows with the scale (2 points at 100 %, 4 at 200 %).
+            let x = a.ink.intersect(b.ink);
+            if x.width() > 1.0 && x.height() > 1.0 {
                 bad.push(format!(
                     "{at}: “{}” and “{}” overlap at {x:?}",
                     a.text, b.text

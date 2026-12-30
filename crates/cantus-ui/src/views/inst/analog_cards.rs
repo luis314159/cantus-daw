@@ -31,7 +31,7 @@ pub fn all_trims(spec: &NativeSpec) -> [CardTrims; CARDS] {
     std::array::from_fn(|c| cantus_dsp::va::card_trims(s.seed, c, s.rolls[c], &v))
 }
 
-/// The Condition's named stop (Exact … Unruly), as an i18n key.
+/// The Condition's named stop (Calibrated … Unruly), as an i18n key.
 pub fn stop_key(spec: &NativeSpec) -> &'static str {
     condition_stop(spec.get("analog.condition"))
 }

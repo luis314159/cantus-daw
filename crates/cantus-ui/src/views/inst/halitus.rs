@@ -1,6 +1,7 @@
 //! Halitus, the saxophone: its editor (round 51, ADR 0193), on the kit's device shell
-//! (ADR 0024 §8) and a placeholder face (`kit/skin/halitus.rs`: brushed brass and pearl).
-//! Owned by the `sax` builder.
+//! (ADR 0024 §8). Play and Edit show the instrument on its stage ([`front`]); this file has
+//! the view of cards that *Classic* in the ⋯ menu keeps, the presets and the inspector's
+//! small picture.
 //!
 //! - **Play**: the display down the left — the instrument, the note it sounds, its dynamic
 //!   and whether the note was folded into the range by octaves — and down the right the
@@ -10,11 +11,18 @@
 //!   than the window.
 //! - **Matrix**: the frame's modulation matrix, as every instrument's.
 //!
-//! **The seam for the scene** (`r51/design`): [`scene`] draws the display. The design
-//! round's saxophone and player replace its body and keep its signature; nothing else here
-//! knows what the display shows.
-//!
 //! Every drag is one step of the project's undo; every switch a command.
+
+#[path = "halitus_art.rs"]
+pub mod art;
+#[path = "halitus_fingers.rs"]
+pub mod fingers;
+#[path = "halitus_front.rs"]
+pub mod front;
+#[path = "halitus_places.rs"]
+mod places;
+#[path = "halitus_reed_cycles.rs"]
+mod reed_cycles;
 
 use super::face;
 use super::organ::parts::{cells, paint_card, switch, tail_rect, Card, Rows};
@@ -46,12 +54,14 @@ const DYN_SOURCES: [Src<'static>; 3] = [
 
 /// The factory presets: the alto and the tenor as the reference plays them, and each with
 /// the jaw's vibrato and a breathier reed. Their sound is the owner's to judge. Each sits at
-/// its role's level by `gain` (r51 integration, `preset_render`: they measured 6.3 to 7.1 LU
-/// over the lead's target), a gain stage that moves no timbre.
+/// its role's level by `gain`, a gain stage that moves no timbre: -6.5 and -7 dB while the voice
+/// stood 6.3 to 7.1 LU over the lead's target; `DSP_VERSION` 50 lowered the whole instrument by
+/// 6.5 dB (and shortened its release), and with the old trims they measured 8.8 (alto) and 9.4
+/// to 9.5 LU (tenor) under it.
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     FactoryPreset {
         label_key: "halitus.preset.alto",
-        values: &[("inst", 0.0), ("gain", -6.5)],
+        values: &[("inst", 0.0), ("gain", 2.5)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
@@ -62,7 +72,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
             ("vib.depth", 10.0),
             ("vib.rate", 4.85),
             ("aire", 6.0),
-            ("gain", -6.5),
+            ("gain", 2.5),
         ],
         text: &[],
         tags: &[
@@ -73,7 +83,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     },
     FactoryPreset {
         label_key: "halitus.preset.tenor",
-        values: &[("inst", 1.0), ("gain", -7.0)],
+        values: &[("inst", 1.0), ("gain", 2.5)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
@@ -84,7 +94,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
             ("vib.depth", 12.0),
             ("vib.rate", 4.6),
             ("aire", 9.0),
-            ("gain", -7.0),
+            ("gain", 2.5),
         ],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz", "preset.style.rnb"],
@@ -156,18 +166,17 @@ fn range(inst: usize) -> (u8, u8) {
     cantus_dsp::halitus::Instrument::from_index(inst as f32).range()
 }
 
-/// **The seam for the design round's scene** (`r51/design`): the display's whole body.
-/// Today the note, the instrument and its dynamic, and the instrument's range with the
-/// note on it.
-pub fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Style) {
+/// Instrument `inst`'s places in its picture.
+fn places(inst: usize) -> &'static places::Places {
+    art::places(inst)
+}
+
+/// *Classic*'s display: the note, the instrument and its dynamic, and the instrument's range
+/// with the note on it.
+fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Style) {
     use crate::kit::text::{paint, Role, Text};
     let (key, inst, dynamic, folded) = now(app, spec);
-    let names_text = crate::i18n::t("halitus.notes");
-    let names: Vec<&str> = names_text.split(',').map(|n| n.trim()).collect();
-    let note = key.map_or("—".to_string(), |k| {
-        let name = names.get(k as usize % 12).copied().unwrap_or("?");
-        format!("{name}{}", k as i32 / 12 - 1)
-    });
+    let note = key.map_or("—".to_string(), crate::note_names::name);
     let marks = ["pp", "p", "mf", "f", "ff"];
     let mark = marks[(dynamic.round().max(0.0) as usize).min(4)];
     let inst_key = ["halitus.inst_kind.alto", "halitus.inst_kind.tenor"][inst];
@@ -207,8 +216,7 @@ pub fn scene(app: &CantusApp, ui: &egui::Ui, d: Rect, spec: &NativeSpec, s: &Sty
                     s.s(1.5),
                     s.t.text_dim,
                 );
-                let name = names.get(v as usize % 12).copied().unwrap_or("?");
-                let label = format!("{name}{}", v as i32 / 12 - 1);
+                let label = crate::note_names::name(v);
                 let r = Rect::from_center_size(
                     Pos2::new(x, y + s.s(13.0)),
                     Vec2::new(s.s(48.0), s.s(14.0)),
@@ -368,7 +376,7 @@ pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
     );
 }
 
-/// The inspector's small picture: the instrument's name and its range on a well.
+/// The inspector's small picture: the instrument itself at rest, and its name, on a well.
 pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
     use crate::kit::text::{paint, Role, Text};
     let s = Style::current().function(Function::Source);
@@ -376,10 +384,30 @@ pub fn preview(ui: &mut egui::Ui, spec: &NativeSpec) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, s.s(48.0)), Sense::hover());
     let inst = (spec.get("inst").round().max(0.0) as usize).min(1);
     let key = ["halitus.inst_kind.alto", "halitus.inst_kind.tenor"][inst];
-    with_brush(&ui.painter_at(rect), |b| {
+    let painter = ui.painter_at(rect);
+    with_brush(&painter, |b| {
         well::paint(b, rect, &s, KitState::REST, None);
-        let t = Text::key(key, Role::Value, s.hue).align(egui::Align2::CENTER_CENTER);
-        let _ = paint(b, rect.shrink(s.s(4.0)), &t, s.tk());
+    });
+    let ppp = ui.ctx().pixels_per_point();
+    let high = ((rect.height() - s.s(6.0)) * ppp).round() / ppp;
+    let mut left = rect.left() + s.s(8.0);
+    if let Some((tex, wide)) = art::tile(ui.ctx(), inst, high * ppp) {
+        let whole = |v: f32| (v * ppp).round() / ppp;
+        let min = Pos2::new(whole(left), whole(rect.center().y - 0.5 * high));
+        let at = Rect::from_min_size(min, Vec2::new(whole(high * wide), high));
+        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        painter.image(
+            tex,
+            at,
+            uv,
+            crate::kit::skin::boards::HALITUS_NIGHT.white.rgb(),
+        );
+        left = at.right() + s.s(8.0);
+    }
+    with_brush(&painter, |b| {
+        let t = Text::key(key, Role::Value, s.hue).align(egui::Align2::LEFT_CENTER);
+        let at = Rect::from_min_max(Pos2::new(left, rect.top()), rect.max).shrink(s.s(4.0));
+        let _ = paint(b, at, &t, s.tk());
     });
     resp
 }

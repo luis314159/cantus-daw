@@ -234,6 +234,11 @@ impl Capture {
     fn building(&self) -> bool {
         self.app.inst.chorda.scenes_building()
             || self.app.inst.tympanum_scenes.values().any(|s| s.building())
+            || {
+                // r51:halitus
+                let mut stands = self.app.inst.halitus_stands.values();
+                stands.any(|s| s.art.building())
+            }
     }
 
     /// Draw the next frames: `None` while a picture is on its way, `Some` once the capture

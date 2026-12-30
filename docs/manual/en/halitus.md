@@ -52,7 +52,38 @@ for a player, choose the written pitch in the score.
 Every one of them, except the model a song was made with, can be automated and modulated. The
 project's **tuning** (Project ▸ Tuning) reaches Halitus like every pitched instrument.
 
-<!-- r51:halitus-face — the window's section goes here once the window is built and looked at -->
+## The window
+
+**Play** shows the saxophone itself. While a note sounds:
+
+- the keys its player holds are marked on the instrument, and again in the chart beside it, one
+  box for each hand. The bar next to the first circle is the octave key, the thumb's;
+- the breath lights the tube as far as the first open hole, and leaves there;
+- beside it you read the note as it sounds, the note the player reads (*written*) and the dynamic,
+  *pp* to *ff*. A note moved by octaves into the range says so.
+
+The breath's shape is computed from the note, the dynamic and the *Air*. It does not follow the
+swell of a held note. With nothing sounding, the instrument is at rest.
+
+On the right are the controls. *The reed* is the mouthpiece cut open: how far the reed swings at
+this dynamic, and how far in the breath breaks up. *Vibrato* draws the pitch over the start of a
+note. The brass line over the keyboard is the instrument's range.
+
+**You can also take hold of the pictures:**
+
+| Drag | It does |
+|---|---|
+| **The tube**: press it, or drag along it | Plays the note whose first open hole is there. Shift adds the octave key |
+| **The mouthpiece**, along its cork | Fine: on is sharper, off is flatter |
+| **The bell**, up and down | Gain |
+| **The dot in the reed** | Air |
+| **The dot on the vibrato**, up or sideways | Vibrato, and its rate |
+
+Each drag is one undo step. A double-click on any of them, except the tube, puts it back at its
+default. Everything has its knob too.
+
+**Edit** has the same controls with the reed and the vibrato large, and the reed's opening over one
+period of the note. **⋯ ▸ Classic** goes back to the plain view of cards.
 
 ## Presets
 

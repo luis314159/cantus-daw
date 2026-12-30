@@ -82,10 +82,26 @@ fn words(kind: EffectKind, locale: Locale, k: f32) -> (Vec<Word>, Rect, CantusAp
     words_set(kind, locale, k, &[])
 }
 
-/// Every scale a window offers: 90 % falls between the text's eighths, where letters are up
-/// to a tenth wider. (A scale that is no step was snapped to one, and the words were then
-/// looked for in a window of another size.)
-const STEPS: [f32; 7] = cantus_ui::kit::shell::SCALES;
+/// Scales between the text's eighths, as a window shrunk to the screen or drawn to another
+/// size is.
+const BETWEEN: [f32; 4] = [0.82, 0.857, 1.07, 1.29];
+
+/// The shell's step a window at `k` stands on: `k` itself, or for a scale of [`BETWEEN`] the
+/// step above it (an effect's window, which the screen shrinks) or below it (an instrument's,
+/// whose board grows with the window). `Shell::set_scale` takes steps alone: asked for 0.857
+/// it drew 0.9, and no test had ever looked between them.
+fn step(k: f32, above: bool) -> f32 {
+    let steps = cantus_ui::kit::shell::SCALES;
+    let near = cantus_ui::kit::shell::snap_scale(k);
+    if (near - k).abs() < 1e-3 {
+        return near;
+    }
+    if above {
+        steps.into_iter().find(|s| *s > k).unwrap_or(near)
+    } else {
+        steps.into_iter().rfind(|s| *s < k).unwrap_or(near)
+    }
+}
 
 /// [`words`] with these parameters set first.
 fn words_set(
@@ -131,12 +147,28 @@ fn words_set(
     app.open_effect_editor(strip, fx);
     let at = pos2(40.0, 40.0);
     app.fx.pos = Some(at);
-    frame::shell_of(kind).set_scale(&ctx, k);
+    // A scale between the steps: the step above it, on a screen as wide as the window at `k`.
+    let above = step(k, true);
+    let between = (above - k).abs() > 1e-3;
+    frame::shell_of(kind).set_scale(&ctx, above);
+    let wide = frame::designed_size(kind).x * k;
+    let mut screen = SCREEN;
     let window = Rect::from_min_size(at, frame::designed_size(kind) * k);
     let mut out = Vec::new();
-    for i in 0..5 {
+    for i in 0..if between { 9 } else { 5 } {
+        if between && i > 0 {
+            if let Some(area) = cantus_ui::views::workspace_device::workspace_area(&ctx) {
+                screen.x += wide - area.width();
+            }
+        }
+        let window = if between {
+            let key = egui::Id::new(("fx-editor", fx.0)).value();
+            cantus_ui::views::workspace_device::shown(&ctx, key).map_or(window, |(w, _)| w)
+        } else {
+            window
+        };
         let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, screen)),
             time: Some(i as f64 * 0.05),
             predicted_dt: 1.0 / 60.0,
             ..Default::default()
@@ -163,6 +195,11 @@ fn words_set(
     // the footer, closer than the clamp).
     let key = egui::Id::new(("fx-editor", fx.0)).value();
     let window = cantus_ui::views::workspace_device::shown(&ctx, key).map_or(window, |(w, _)| w);
+    let drawn = frame::shell_of(kind).scale(&ctx);
+    assert!(
+        (drawn - k).abs() < 0.005,
+        "{kind:?} asked for at {k} was drawn at {drawn}"
+    );
     (out, window, app)
 }
 
@@ -389,6 +426,10 @@ fn inst_words_at(
         }
     }
     app.open_inst_editor(track);
+    if kind == InstrumentKind::Reed {
+        cantus_ui::scene::set_blocking(true); // r51:halitus — its picture at once
+        cantus_ui::views::inst::halitus::demo_feed(&mut app);
+    }
     // r51:faces4 — Fides's face is its Play view (the others' their Edit).
     // r51:faces4 — and Lamina's.
     // r51:faces5 — and Calor's.
@@ -403,12 +444,16 @@ fn inst_words_at(
             | InstrumentKind::Wavetable
             | InstrumentKind::Fm
             | InstrumentKind::Organ // r51:faces7
-    ) {
+            | InstrumentKind::Reed // r51:halitus
+    ) && !HALITUS_EDIT.with(|e| e.get())
+    {
         cantus_ui::views::inst::View::Play
     } else {
         cantus_ui::views::inst::View::Edit
     };
-    Shell::new(("inst", track.0)).set_scale(&ctx, k);
+    // Between the steps, a window drawn to `k`'s size: the frame keeps its step, the board
+    // grows with the window.
+    Shell::new(("inst", track.0)).set_scale(&ctx, step(k, false));
     let at = pos2(40.0, 40.0);
     let window = Rect::from_min_size(at, cantus_ui::views::inst::editor_size(kind) * k);
     let mut out = Vec::new();
@@ -421,7 +466,7 @@ fn inst_words_at(
         };
         let mut full = ctx.run_ui(input, |ui| {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(window));
-            cantus_ui::views::inst::window_in(&mut app, &mut child);
+            cantus_ui::views::inst::window_in_sized(&mut app, &mut child, window.size());
             out.clear();
             if let Some(layer) = ui.ctx().layer_id_at(window.center()) {
                 ui.ctx().graphics(|g| {
@@ -456,9 +501,10 @@ fn check_inst_at(
     failures: &mut Vec<String>,
 ) {
     let (all, window) = inst_words_at(kind, locale, k, engine);
+    let frame = step(k, false);
     let body = Rect::from_min_max(
-        pos2(window.left(), window.top() + 28.0 * k),
-        pos2(window.right(), window.bottom() - FOOTER * k),
+        pos2(window.left(), window.top() + 28.0 * frame),
+        pos2(window.right(), window.bottom() - FOOTER * frame),
     );
     let face: Vec<&Word> = all
         .iter()
@@ -497,6 +543,11 @@ fn check_inst_at(
             }
         }
     }
+}
+
+thread_local! {
+    /// r51:halitus — whether the instrument is opened in Edit.
+    static HALITUS_EDIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// `kind`'s face in Spanish and English at 75 %, 100 % and 200 %: every word fits.
@@ -554,7 +605,7 @@ fn comprimo_feedback() {
     let mut failures = Vec::new();
     let mut read = 0;
     for locale in [Locale::Es, Locale::En] {
-        for k in STEPS {
+        for k in BETWEEN {
             for style in feedback() {
                 let set = [("style", style as f32), ("ratio", 20.0)];
                 let (all, _, _) = words_set(EffectKind::Compressor, locale, k, &set);
@@ -765,14 +816,15 @@ fn calor() {
     fits_inst(InstrumentKind::Analog);
 }
 
-/// Every stop of the Condition is whole at every scale, in both languages («Asentado» was cut
-/// at 150 %, «Calibrated» and «Weathered» at 100 %).
+/// A window shrunk to the screen is drawn between the text's eighths, where letters are up to
+/// a tenth wider: every stop of the Condition is whole there («Asentado» was cut), and at
+/// the steps («Calibrated» and «Weathered» were, at every one).
 #[test]
 fn calor_condition_at_every_stop() {
     let mut failures = Vec::new();
     for stop in 0..cantus_core::inst::analog::CONDITION_STOPS.len() {
         for locale in [Locale::Es, Locale::En] {
-            for k in STEPS {
+            for k in BETWEEN.into_iter().chain([0.75, 0.9, 1.0, 1.25, 1.5, 2.0]) {
                 check_inst_at(InstrumentKind::Analog, locale, k, Some(stop), &mut failures);
             }
         }
@@ -893,4 +945,17 @@ fn chorda() {
 #[test]
 fn arcus() {
     fits_inst(InstrumentKind::BowedString);
+}
+
+// r51:halitus — Play with the demo's note, and Edit, over the same scales.
+#[test]
+fn halitus() {
+    fits_inst(InstrumentKind::Reed);
+}
+
+#[test]
+fn halitus_edit() {
+    HALITUS_EDIT.with(|e| e.set(true));
+    fits_inst(InstrumentKind::Reed);
+    HALITUS_EDIT.with(|e| e.set(false));
 }
