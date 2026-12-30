@@ -27,7 +27,8 @@ place before it adds the offset.
 - ♭: its bowl on the baseline, its stem to 0.75 em (0.75 / 0.70 of `cap`);
 - drawn wider than Noto's at that height, ♯ and ♮ by 1.3 and ♭ by 1.18: made for a staff,
   a sharp's two stems stood 0.1 em apart and ran into one blur at 11 to 12 px;
-- 0.05 em of air at each side, so they touch neither the letter nor the figure.
+- 0.05 em of air at each side, so they touch neither the letter nor the figure; 0.07 before
+  ♮, whose left stem stands as tall as the letter, where an italic F leans over it.
 
 The output is deterministic for the same source and fontTools version.
 """
@@ -57,6 +58,7 @@ CAP = 0.70  # the capitals the sizes below are given for
 # Each sign's ink, in em: its width and its height.
 INK = {FLAT: (0.262, 0.75), NATURAL: (0.246, 0.76), SHARP: (0.294, 0.76)}
 AIR = 0.05
+BEFORE = {FLAT: AIR, NATURAL: 0.07, SHARP: AIR}  # the air at its left
 
 # Says in the file itself that it is a modified version.
 VERSION = "Version 2.004; three signs, placed as letters by Cantus's tools/fonts/music_signs.py"
@@ -84,7 +86,7 @@ def metrics(face):
 
 
 def place(font, char, cap):
-    """The sign's outline sized and moved to its place, its sides `AIR` away."""
+    """The sign's outline sized and moved to its place, `BEFORE` and `AIR` at its sides."""
     em = font["head"].unitsPerEm
     name = font.getBestCmap()[char]
     x0, y0, x1, y1 = ink(font, char)
@@ -92,12 +94,12 @@ def place(font, char, cap):
     kx, ky = wide / (x1 - x0), tall / (y1 - y0)
     foot = 0 if char == FLAT else cap * em / 2 - tall / 2
     pen = TTGlyphPen(None)
-    move = (kx, 0, 0, ky, AIR * em - kx * x0, foot - ky * y0)
+    move = (kx, 0, 0, ky, BEFORE[char] * em - kx * x0, foot - ky * y0)
     font.getGlyphSet()[name].draw(TransformPen(pen, move))
     glyph = pen.glyph()
     glyph.recalcBounds(font["glyf"])
     font["glyf"][name] = glyph
-    font["hmtx"][name] = (round(wide + 2 * AIR * em), glyph.xMin)
+    font["hmtx"][name] = (round(wide + (BEFORE[char] + AIR) * em), glyph.xMin)
 
 
 def build(src, out, face):
