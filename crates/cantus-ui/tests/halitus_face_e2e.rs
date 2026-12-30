@@ -376,6 +376,27 @@ impl Rig {
         out
     }
 
+    /// How many points of the footer's output meter are lit, and how many it has.
+    fn meter(&self) -> (f32, f32) {
+        use cantus_ui::kit::shell::FOOTER;
+        let key = cantus_ui::views::inst::editor_id(self.track).value();
+        let shown = cantus_ui::views::workspace_device::shown(&self.ctx, key);
+        let (window, _) = shown.expect("the editor drew");
+        let k = self.k();
+        // Where `kit::shell::paint_footer` puts it: 64 by 8 points, left of the grip.
+        let right = window.right() - 23.0 * k;
+        let middle = window.bottom() - 0.5 * FOOTER * k;
+        let across = (right - 64.0 * k).round() as usize + 2..right.round() as usize - 2;
+        let c = self.canvas();
+        // Unlit, a row of its well is one colour from end to end: its last point's.
+        let lit = |y: usize| {
+            let well = c.pixel(across.end - 1, y);
+            across.clone().filter(|&x| c.pixel(x, y) != well).count()
+        };
+        let rows = (middle - 3.0 * k) as usize..(middle + 3.0 * k) as usize;
+        (rows.map(lit).max().unwrap() as f32, across.len() as f32)
+    }
+
     fn view(&self) -> Option<&str> {
         self.app
             .settings
@@ -1013,4 +1034,44 @@ fn choose_face(r: &mut Rig, window: egui::Rect, row: &str) {
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
     r.click(at);
     r.idle(3);
+}
+
+/// The footer's meter reads the track's own level while a note sounds, at the length its
+/// decibels give, and is empty again when the note is over.
+#[test]
+fn the_footer_s_meter_shows_the_level_of_the_note() {
+    let _turn = turn();
+    let mut r = Rig::new();
+    assert_eq!(r.meter().0, 0.0, "at rest");
+    for vel in [40, 100] {
+        r.play(69, vel, 69);
+        // Past the attack: a held note's level.
+        r.idle(30);
+        let i = r.app.project().tracks.iter().position(|t| t.id == r.track);
+        let peak = r.app.engine.meters().tracks[i.unwrap()];
+        let db = cantus_core::linear_to_db(peak);
+        let (lit, all) = r.meter();
+        println!("A4 at {vel}: {db:.1} dB, {lit} of {all} points lit");
+        assert!((-50.0..0.0).contains(&db), "{vel}: {db} dB");
+        let share = cantus_ui::kit::meter::pos_of_db(db);
+        assert!(
+            (lit - share * all).abs() <= 2.5,
+            "{vel}: {db:.1} dB lights {lit} of {all} points"
+        );
+        r.stop(69);
+        // (The bell rings on for a moment.)
+        r.idle(60);
+        assert_eq!(r.meter().0, 0.0, "let go");
+    }
+}
+
+/// The window and its chip in the tray wear Halitus's emblem.
+#[test]
+fn the_window_wears_a_saxophone() {
+    use cantus_ui::kit::glyph::Glyph;
+    let _turn = turn();
+    let r = Rig::new();
+    let key = cantus_ui::views::inst::editor_id(r.track).value();
+    let worn = cantus_ui::views::workspace_device::emblem_of(&r.ctx, key);
+    assert_eq!(worn, Glyph::Saxophone);
 }

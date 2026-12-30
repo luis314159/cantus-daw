@@ -111,8 +111,10 @@ pub enum Glyph {
     Grip,
     /// ✓ in a menu's check column
     Check,
-    /// A device's mark: a small wave in a circle.
+    /// A device's mark: a small wave in a circle ([`emblem`]: a unit without its own).
     Device,
+    /// Halitus's emblem: a saxophone — its neck, its tube, the bow and the bell.
+    Saxophone,
     // --- the workspace's (ADR 0024 §5, §9): transport, windows, the hint bar ---
     /// ▶ play
     Play,
@@ -240,6 +242,7 @@ impl Glyph {
         Glyph::Grip,
         Glyph::Check,
         Glyph::Device,
+        Glyph::Saxophone,
         Glyph::Play,
         Glyph::Pause,
         Glyph::Stop,
@@ -608,6 +611,31 @@ pub fn ops(g: Glyph, o: &mut dyn FnMut(Op<'_>)) {
                 (x, -1.9 * (x * 1.3).sin())
             });
             o(Line(&wave));
+        }
+        Glyph::Saxophone => {
+            // The mouthpiece and the neck, the tube down (on whole pixels at 16 and 32), and
+            // the bow's near half; the bell is solid, widening from the bow to its lip.
+            o(Line(&[
+                (-5.0, -3.6),
+                (-3.5, -4.8),
+                (-2.2, -4.7),
+                (-1.5, -3.4),
+                (-1.5, 2.6),
+                (-1.15, 3.73),
+                (-0.27, 4.45),
+                (0.85, 4.57),
+                (1.5, 4.33),
+            ]));
+            o(Solid(&[
+                (0.7, 3.7),
+                (1.6, 2.8),
+                (3.6, 2.2),
+                (3.0, 3.9),
+                (1.7, 5.1),
+                (0.8, 5.2),
+            ]));
+            o(Solid(&[(1.5, 3.2), (1.5, -1.0), (4.1, -1.0), (3.6, 2.4)]));
+            o(Solid(&[(1.1, -1.2), (5.4, -2.8), (4.0, 0.2), (1.5, 0.2)]));
         }
         _ => workspace(g, o),
     }
@@ -1065,6 +1093,16 @@ pub fn extent(g: Glyph) -> Rect {
 /// foot of its box.
 pub const ANCHORED: [Glyph; 2] = [Glyph::Grip, Glyph::Minimise];
 
+/// A unit's emblem, by its sheet's key (`Skin::key`): the mark before its name in its window's
+/// title bar, and on its chip in the tray. A unit without one of its own wears the kit's
+/// device mark.
+pub fn emblem(unit: &str) -> Glyph {
+    match unit {
+        "inst.halitus" => Glyph::Saxophone,
+        _ => Glyph::Device,
+    }
+}
+
 /// The icon family's name for each kit glyph (round 39, `icons`' set 5 and its whole map,
 /// `docs/round39/design/icons/spec-rest.md`): the drawing a key of 16–36 device pixels
 /// shows (`kit::icons`). The set each comes from is said where it is not set 5.
@@ -1095,6 +1133,7 @@ pub fn family_name(g: Glyph) -> &'static str {
         Glyph::Grip => "resizeGrip",
         Glyph::Check => "check", // set 4
         Glyph::Device => "device",
+        Glyph::Saxophone => "saxophone", // a unit's emblem: no key wears it
         Glyph::Play => "play",           // set 2
         Glyph::Pause => "pause",         // set 2
         Glyph::Stop => "stop",           // set 2

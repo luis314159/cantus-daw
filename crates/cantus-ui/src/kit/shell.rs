@@ -517,7 +517,7 @@ pub fn paint_header(b: &mut Brush, rect: Rect, s: &Style, h: &Header<'_>, hot: H
         Pos2::new(r.menu.right() + 10.0 * k, rect.center().y),
         16.0 * k,
     );
-    glyph::paint(b, mark, Glyph::Device, hue);
+    glyph::paint(b, mark, glyph::emblem(s.skin.key), hue);
 
     // The name on the unit's plate in its lettering (in the device hue on the kit's),
     // then the dimmed context, measured so they never touch.

@@ -670,6 +670,16 @@ fn shoot_unit(
             views::fx::unit_view::set_view("arcus", views::fx::unit_view::face::CLASSIC);
         }
     }
+    // r51:halitus — an instrument that sounds has a level on its footer's meter (the dummy
+    // engine reports none): −12 dB on its track.
+    if let (What::Inst(_), Some(t), true) = (what, app.inst.open, app.inst.injected.is_some()) {
+        let i = app.project().tracks.iter().position(|x| x.id == t);
+        let mut m = app.engine.meters().clone();
+        if let Some(level) = i.and_then(|i| m.tracks.get_mut(i)) {
+            *level = 0.25;
+        }
+        app.engine.set_meters(m);
+    }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
     let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {

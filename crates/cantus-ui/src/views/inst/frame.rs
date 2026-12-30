@@ -451,6 +451,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         .whole_size(size)
         .scale(shell.chosen_scale(ctx), k)
         .hue(hue(spec.kind))
+        .emblem(crate::kit::glyph::emblem(shell.skin.key))
         .show(ctx, |ui| {
             let rect = ui.max_rect();
             let out = shell.show(ui, &header, &footer, |ui, s, body_rect| {
@@ -585,7 +586,10 @@ fn shell_body(
         spec.kind == InstrumentKind::Organ && app.inst.view == View::Play && organ::console::on();
     // r51:halitus — Halitus's stage too, in Play and in Edit.
     let reed = spec.kind == InstrumentKind::Reed
-        && matches!(app.inst.view, View::Play | View::Edit | View::Mixer | View::Voicing)
+        && matches!(
+            app.inst.view,
+            View::Play | View::Edit | View::Mixer | View::Voicing
+        )
         && halitus::front::on();
     let bands = (!matches!(
         spec.kind,
