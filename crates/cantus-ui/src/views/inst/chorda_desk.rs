@@ -312,16 +312,18 @@ fn fallboard(app: &mut CantusApp, ui: &mut egui::Ui, c: &Cx<'_>, hits: &mut Hits
     let (m, p) = (c.m, c.p);
     let (x, y, w, h) = (256.0, 520.0, 607.0, 127.0);
     /// Each knob: its key, its centre on the board, its radius, its well's width, the room
-    /// its name has.
+    /// its name has (a few points over the name: letters are up to a tenth wider between the
+    /// text's eighths, and «Velocity curve» and «Inclinación» became their short forms at
+    /// 200 % with room to spare).
     type Row = &'static [(&'static str, f32, f32, Option<f32>, f32)];
     const TWO: Row = &[
         ("hardness", 44.0, 20.0, None, 60.0),
         ("dynamics", 110.5, 15.0, None, 60.0),
-        ("vel.curve", 183.0, 15.0, Some(56.0), 72.0),
+        ("vel.curve", 183.0, 15.0, Some(56.0), 80.0),
         ("sympathy", 277.0, 15.0, None, 60.0),
         ("body", 343.0, 15.0, None, 68.0),
         ("decay", 409.0, 15.0, None, 60.0),
-        ("tilt", 497.0, 15.0, Some(60.0), 60.0),
+        ("tilt", 497.0, 15.0, Some(60.0), 66.0),
         ("gain", 563.0, 15.0, Some(60.0), 60.0),
     ];
     const ONE: Row = &[

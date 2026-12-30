@@ -1000,22 +1000,22 @@ fn deck_voices(
     );
     with_brush(ui.painter(), |b| {
         // Whole in every stop («Asentado», «Calibrado»): up to 4 points from the keys, and
-        // never under the seed's size below it.
-        let wd = fitted_to(
-            &ctx,
-            s,
-            m,
-            sans(14.0, p.legend, true),
-            Src::Str(&stop),
-            57.0,
-            12.0 / 14.0,
-        );
+        // never under the seed's size below it. The longest English ones («Calibrated»,
+        // «Weathered») are wider than that at any size: they go in the panel's condensed
+        // letters.
+        let full = sans(14.0, p.legend, true);
+        let mut wd = fitted_to(&ctx, s, m, full, Src::Str(&stop), 57.0, 12.0 / 14.0);
+        if tw(&ctx, s, m, &wd, Src::Str(&stop)) > 57.0 {
+            let mut narrow = full;
+            narrow.face = Some((Weight::SemiBold, true));
+            wd = fitted_to(&ctx, s, m, narrow, Src::Str(&stop), 57.0, 11.5 / 14.0);
+        }
         wd.put(
             b,
             s,
             m,
             (104.0, 318.0),
-            58.0,
+            59.0,
             Align2::LEFT_CENTER,
             Src::Str(&stop),
         );
