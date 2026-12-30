@@ -294,6 +294,7 @@ fn shots() -> Vec<Shot> {
                 Do::Wait,
             ],
         ),
+        shot("cuerdas", wide, quintet, vec![]),
         shot("fuente", wide, quintet, vec![Do::Hit("source")]),
         shot(
             "parte",

@@ -164,6 +164,9 @@ pub(super) fn panel(app: &mut CantusApp, ui: &mut Ui, track: TrackId, parts: &[T
         })
         .collect();
     let width = width(ui, &s, &said, &shown);
+    if app.score.name_edit.as_ref().is_some_and(|e| e.0 == track) {
+        crate::menu_keys::typing(ui.ctx());
+    }
     menu_list(ui, &[Item::Band(Src::Str(&shown))], width / s.k);
     let mut set = None;
     for (what, label, value) in &said {

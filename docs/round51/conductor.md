@@ -53,6 +53,50 @@ For the MusicXML question the outside files are MuseScore's `testVoiceMapper2` (
 numbering) and the W3C suite's `43i`. Neither holds a slur, so the tests add one `<slur>` to
 each in the form of the W3C's `33c`: the voices are from outside, the slur is not.
 
+## The third leg: the interface, compiled and tested
+
+The pane is written as the pictures show it (`views/score_bar.rs`, `score_menus.rs`,
+`score_part.rs`, `score_margin.rs`, `score_drag.rs`, `score_empty.rs`, `score_view.rs`); the
+view is kept with the song (schema 111). Clippy with `-D warnings` is clean at 80cf9dda8 plus
+the picture tool's repair. Of the 29 tests of `score_conductor`, 26 passed at the first run:
+
+| Test | Fault | Correction |
+|---|---|---|
+| `view::the_bar_chooses_what_the_score_shows` | The program: the bar is drawn before the staves, so it went on saying *Drawing…* after they landed, until something else moved | A new picture asks for one more frame; one part says nothing meanwhile |
+| `view::the_part_panel_sets_how_a_part_is_written` | The program: the menu round the *Name* field took Enter, Space, Home, End and the arrows, so the name was never kept and a space could run the lit row | `menu_keys::typing`: while that field is typed in, those keys are its own |
+| `view::the_bars_are_numbered_over_a_score_scrolled_down` | The test, as far as reading tells: at 340 points the score almost fitted, so its top could not be scrolled away | The window of the test is 240 points tall |
+
+**The three corrections, and the tests changed with them, have not been compiled.** They are
+to be built and run in the merged tree, and the pictures taken there.
+
+The pictures of the built pane, from `crates/cantus-ui` (files are named
+`<state>-<theme>-<lang>-<per cent>.png`):
+
+```text
+shoot_conductor <dir> theme=slate,night,paper scale=1,1.5,2 lang=es
+shoot_conductor <dir> theme=night scale=2 lang=en
+```
+
+The manual's four pictures are still to be taken, and its pages already point at them:
+`cuerdas-night-en-200` is `docs/manual/img/score-conductor.png`, `cuerdas-night-es-200`
+`score-conductor-es.png`, `parte-night-en-200` `score-part.png`, `parte-night-es-200`
+`score-part-es.png`.
+
+For the release notes, which are not this branch's (they say nothing of the score yet):
+
+> - **A conductor's score.** The Score pane shows a track, the selected tracks, a folder or the
+>   whole song, one staff over another. Choose notes over several staves with a box and move them
+>   together, by mouse or keys, in one undo step, hearing them as they move. Legato notes get their
+>   slurs, and the *Part* panel says how each part is written. Export what you see as MusicXML or
+>   PDF. The manual's page *A conductor's score* says more, and what it does not do yet.
+
+> - **Una partitura de director.** El panel Partitura muestra una pista, las pistas elegidas, una
+>   carpeta o toda la canción, un pentagrama sobre otro. Elige notas de varios pentagramas con un
+>   recuadro y muévelas juntas, con el ratón o el teclado, en un solo paso de deshacer, oyéndolas al
+>   moverse. Las notas en legato llevan su ligadura, y el panel *Parte* dice cómo se escribe cada
+>   una. Exporta lo que ves como MusicXML o PDF. La página *Una partitura de director* del manual
+>   cuenta más, y lo que todavía no hace.
+
 ## The engraving, looked at again at 32 pixels a space
 
 Corrected in `cantus-score`, for every score (the goldens changed with them): the tempo over

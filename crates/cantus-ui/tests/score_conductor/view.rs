@@ -175,13 +175,23 @@ fn the_part_panel_sets_how_a_part_is_written() {
     p.rest();
     p.word("Eighths");
     // The name, typed.
-    let at = row(&p, "score.name");
-    p.press(Pos2::new(at.x + 60.0, at.y), Modifiers::NONE);
+    let at = score_part::row_at(&p.ctx, "score.name").expect("a row");
+    let at = Pos2::new(at.right() - 40.0, at.center().y);
+    p.press(at, Modifiers::NONE);
+    let was = p.a.project().track(violas).unwrap().score.clone();
     p.frame(Modifiers::NONE, vec![Event::Text("Vla.".into())]);
+    // A space is a letter of the name: it runs no row of the menu round it.
+    p.key(egui::Key::Space, Modifiers::NONE);
+    p.frame(Modifiers::NONE, vec![Event::Text(" 1".into())]);
+    assert_eq!(p.a.project().track(violas).unwrap().score, was);
     p.key(egui::Key::Enter, Modifiers::NONE);
     let t = p.a.project().track(violas).unwrap();
-    assert_eq!(t.score.name.as_deref(), Some("Vla."));
-    assert_eq!(p.names()[1], "Vla.");
+    let name = Some("Vla. 1".to_string());
+    assert_eq!(
+        t.score,
+        cantus_core::notation::ScoreSettings { name, ..was }
+    );
+    assert_eq!(p.names()[1], "Vla. 1");
     // Three settings, three steps.
     for _ in 0..3 {
         p.a.undo();
@@ -472,7 +482,7 @@ fn dragging_a_note_moves_the_selection_and_says_how_far() {
 #[test]
 fn the_bars_are_numbered_over_a_score_scrolled_down() {
     let mut p = Pane::open(quartet(), Source::Song);
-    p.size.y = 340.0;
+    p.size.y = 240.0;
     p.rest();
     assert!(!p.says("Bar"), "its top is in view");
     let sys = p.a.score.pane_cache.as_ref().unwrap().engraved.pages[0].systems[0].clone();

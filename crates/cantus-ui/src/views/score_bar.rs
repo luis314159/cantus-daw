@@ -176,6 +176,8 @@ fn count(app: &CantusApp, scope: Option<Scope>, place: Place, parts: usize) -> S
         Place::Pane => app.score.pane_cache.as_ref(),
     };
     match page.filter(|c| c.shows(app, scope)) {
+        // One part is drawn by the next frame: nothing to say in between.
+        None if parts < 2 => String::new(),
         None => tf_count("score.count.drawing", parts, &[]),
         Some(c) => {
             let bars = tf_count("score.count.bars", c.score.bars.len(), &[]);

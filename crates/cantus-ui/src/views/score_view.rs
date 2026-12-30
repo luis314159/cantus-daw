@@ -136,7 +136,16 @@ fn body(app: &mut CantusApp, ui: &mut Ui, rect: Rect, scope: Scope, place: Place
     // r51:conductor — several tracks are engraved on a thread of their own; until theirs
     // lands the last engraving stays, or, when it is of another score, the parts' names and
     // empty staves take its place.
+    let bars = |app: &CantusApp, c: &Option<Cached>| {
+        let c = c.as_ref().filter(|c| c.shows(app, scope));
+        c.map(|c| c.score.bars.len())
+    };
+    let was = bars(app, &cache);
     let current = crate::score_job::bring(app, ui.ctx(), &mut cache, scope, format);
+    if bars(app, &cache) != was {
+        // The bar over it counted the bars before this picture was there.
+        ui.ctx().request_repaint();
+    }
     if place == Place::Pane {
         app.score.pane_current = current;
     }

@@ -84,6 +84,8 @@ struct Pane {
     inks: Vec<(Pos2, egui::Color32)>,
     size: egui::Vec2,
     ppp: f32,
+    /// The application asked for the next frame at once.
+    again: bool,
 }
 
 impl Pane {
@@ -114,6 +116,7 @@ impl Pane {
             inks: Vec::new(),
             size: egui::vec2(W, H),
             ppp: 1.0,
+            again: false,
         };
         p.settle();
         p
@@ -147,6 +150,8 @@ impl Pane {
                 });
         });
         out.textures_delta.clear();
+        let mut views = out.viewport_output.values();
+        self.again = views.any(|v| v.repaint_delay.is_zero());
         // The staves are the only thing drawn with the music font, clipped to their area.
         let music = |s: &egui::Shape| match s {
             egui::Shape::Text(t) => t.galley.text().chars().any(|c| c as u32 >= 0xE000),
@@ -170,17 +175,23 @@ impl Pane {
         }
     }
 
-    /// Frames until the pane shows the project as it is. The bound only ends a hang.
+    /// Frames until the pane shows the project as it is, and the ones it asks for then: what
+    /// is left on a still screen. The bound only ends a hang.
     fn settle(&mut self) {
         let t0 = Instant::now();
         loop {
             self.frame(Modifiers::NONE, vec![]);
             let blank = pane_scope(&self.a).is_none_or(|s| nothing(&self.a, s).is_some());
             if self.a.score.pane_current && (blank || self.a.score.pane_cache.is_some()) {
-                return;
+                break;
             }
             assert!(t0.elapsed() < Duration::from_secs(120), "never engraved");
             std::thread::sleep(Duration::from_millis(1));
+        }
+        for _ in 0..4 {
+            if self.again {
+                self.frame(Modifiers::NONE, vec![]);
+            }
         }
     }
 
