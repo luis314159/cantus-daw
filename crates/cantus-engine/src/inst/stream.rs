@@ -26,7 +26,8 @@ use std::time::Duration;
 mod reader;
 
 pub use reader::{
-    inject_io_fault, inject_io_faults, level0_frames_read, set_read_delay, LOOKAHEAD,
+    inject_io_fault, inject_io_faults, level0_frames_read, looks_begun, looks_ended,
+    set_only_woken, set_read_delay, take_start_work_peak, LOOKAHEAD, START_SLICE,
 };
 
 /// The automatic size limit's ceiling (Settings may choose another limit).
@@ -542,6 +543,24 @@ impl Hub {
         self.register_board(&board);
         self.boards_changed();
         board
+    }
+
+    /// The starts every instrument and cache alive asks to be kept ready (tests: the ones a
+    /// unit published itself, when it is alone).
+    #[doc(hidden)]
+    pub fn pins_held(&self) -> Vec<StartPin> {
+        let Ok(i) = self.inner.lock() else {
+            return Vec::new();
+        };
+        let boards = i.boards.iter().filter_map(Weak::upgrade);
+        boards
+            .filter(|b| b.is_pins())
+            .flat_map(|b| {
+                (0..b.len())
+                    .filter_map(|c| StartPin::unpack(b.get(c)))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
     }
 
     /// Whether every block `pins` keep ready is in the pool (or its stream failed or went).

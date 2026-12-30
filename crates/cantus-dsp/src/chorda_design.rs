@@ -596,6 +596,46 @@ pub struct Keyboard {
     pub sympathetic: Vec<LoopDesign>,
 }
 
+/// `one(0) … one(n − 1)`, dealt out round-robin to `threads` threads (1: on the caller). A
+/// thread the system will not start (memory short, a limit reached) is not a failure: its
+/// share is worked out here (r51:timing — it was a panic, and the designer refused that
+/// tuning for the rest of the session). `starts` says whether thread `t` may start (tests).
+fn dealt<T: Send>(
+    n: usize,
+    threads: usize,
+    starts: impl Fn(usize) -> bool,
+    one: impl Fn(usize) -> T + Sync,
+) -> Vec<T> {
+    if threads <= 1 {
+        return (0..n).map(one).collect();
+    }
+    let share =
+        |t: usize| -> Vec<(usize, T)> { (t..n).step_by(threads).map(|i| (i, one(i))).collect() };
+    let share = &share;
+    let mut all: Vec<(usize, T)> = Vec::with_capacity(n);
+    std::thread::scope(|s| {
+        let mut handles = Vec::with_capacity(threads);
+        let mut here = Vec::new();
+        for t in 0..threads {
+            let started = starts(t)
+                .then(|| std::thread::Builder::new().spawn_scoped(s, move || share(t)))
+                .and_then(Result::ok);
+            match started {
+                Some(h) => handles.push(h),
+                None => here.push(t),
+            }
+        }
+        for t in here {
+            all.extend(share(t));
+        }
+        for h in handles {
+            all.extend(h.join().expect("a design thread"));
+        }
+    });
+    all.sort_unstable_by_key(|(i, _)| *i);
+    all.into_iter().map(|(_, v)| v).collect()
+}
+
 impl Keyboard {
     /// Design all 88 loops (and the sympathetic strings' reduced ones) on `threads` threads
     /// (1: on the caller). The result does not depend on the thread count: each key is
@@ -622,37 +662,8 @@ impl Keyboard {
             done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             d
         };
-        let mut pairs: Vec<Option<(LoopDesign, LoopDesign)>> = vec![None; keys.len()];
-        if threads == 1 {
-            for (slot, k) in pairs.iter_mut().zip(keys.iter()) {
-                *slot = Some(one(k));
-            }
-        } else {
-            // The slow keys are the low ones: deal the keys out round-robin.
-            std::thread::scope(|s| {
-                let handles: Vec<_> = (0..threads)
-                    .map(|t| {
-                        let keys = &keys;
-                        let one = &one;
-                        s.spawn(move || {
-                            (t..keys.len())
-                                .step_by(threads)
-                                .map(|i| (i, one(&keys[i])))
-                                .collect::<Vec<_>>()
-                        })
-                    })
-                    .collect();
-                for h in handles {
-                    for (i, d) in h.join().expect("a design thread") {
-                        pairs[i] = Some(d);
-                    }
-                }
-            });
-        }
-        let pairs: Vec<(LoopDesign, LoopDesign)> = pairs
-            .into_iter()
-            .map(|d| d.expect("every key designed"))
-            .collect();
+        // The slow keys are the low ones: the keys are dealt out round-robin.
+        let pairs = dealt(keys.len(), threads, |_| true, |i| one(&keys[i]));
         Keyboard {
             tuning,
             fs,
@@ -660,5 +671,32 @@ impl Keyboard {
             loops: pairs.iter().map(|p| p.0).collect(),
             sympathetic: pairs.iter().map(|p| p.1).collect(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_dealt {
+    use super::dealt;
+
+    /// r51:timing — threads the system will not start leave their share to the caller:
+    /// every item is worked out once, in order, whichever threads start.
+    #[test]
+    fn a_thread_that_cannot_start_leaves_its_share_to_the_caller() {
+        let want: Vec<usize> = (0..88).map(|i| i * i).collect();
+        for refused in [vec![], vec![2], vec![0, 7], (0..8).collect::<Vec<usize>>()] {
+            let calls = std::sync::atomic::AtomicUsize::new(0);
+            let got = dealt(
+                88,
+                8,
+                |t| !refused.contains(&t),
+                |i| {
+                    calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    i * i
+                },
+            );
+            assert_eq!(got, want, "refused {refused:?}");
+            assert_eq!(calls.into_inner(), 88, "each once");
+        }
+        assert_eq!(dealt(5, 1, |_| true, |i| i), vec![0, 1, 2, 3, 4]);
     }
 }

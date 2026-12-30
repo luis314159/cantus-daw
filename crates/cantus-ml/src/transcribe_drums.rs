@@ -150,7 +150,7 @@ pub fn hybrid(
     let at = |f: usize, j: usize| p.onset[f * 8 + j];
     let vel = |f: usize, j: usize| velocity(p.velocity[f * 8 + j]);
     let mut out = Vec::new();
-    let spec = d::spectrogram(x, rate as f32);
+    let spec = d::spectrogram_until(x, rate as f32, cancelled)?;
     for f in runs(p, |f| at(f, 0), threshold(THRESHOLD[0], sensitivity)) {
         out.push((f, DrumClass::Kick, 36, vel(f, 0)));
     }

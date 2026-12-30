@@ -171,8 +171,12 @@ is still read included: the reader is cancelled between blocks); a folder whose 
 process holds (a Cantus that ended mid-conversion) is swept when the next conversion
 starts. The ML service's router never makes a job's state again from a late update, a
 starter forgets its job when it ends (stop, agent tool, separation first), and the table
-keeps at most 32 ended jobs whatever the starters do. The detector says it is alive at
-each factorisation step, so an hour's take is not taken for a hung helper. A conversion
+keeps at most 32 ended jobs whatever the starters do. The detector says it is alive every
+`ALIVE_FRAMES` (256, 2.6 s of the take) of every pass, and the file's reading at every block,
+so an hour's take is not taken for a hung helper (round 51: it said so only at each
+factorisation step, and an hour's spectrogram, made before the first, left the client 85 s
+without a word on a busy machine, twice that with the drum model, of the 120 s it waits). A
+conversion
 remembers the project it was started on (`CantusApp::epoch`): another project opened, the
 dialog closes and the conversion stops with nothing made (an agent's job is refused by
 the MCP layer's own epoch check); its workers wake the window when they finish; and a
@@ -208,11 +212,12 @@ once), **1.61 GB** of private memory (1.38 GB working set) for drums with the mo
 with a fixture network (tones to their notes across window joins, melody's one line, drums
 without a model at 44.1 kHz, a cancel within 3 s leaving no file, a crash reported, wrong
 rates and settings refused, the fixture refused outside tests, a three-minute drum take
-under a 1.5 s silence limit; every key the network and the detector write is one the kit
+never silent for a twelfth of its own time; every key the network and the detector write is one the kit
 has; Spotify's NOTICE in both notice files); ignored: Basic Pitch
 against Spotify's on files (`transcribe_real`), drums with the model on MDB and the kits
 (`transcribe_drums_real`). `cantus-dsp`: the measures against mir_eval's rules; the
-detector's decisions on made activations, timing, silence, velocity, rates; ignored: MDB
+detector's decisions on made activations, timing, silence, velocity, rates, its signs of
+life counted against its work; ignored: MDB
 Drums per class and the tuning search. `cantus-engine`: Pulsus's kits per class, each held
 to a floor (CI). `cantus-content`: the bundled entries, an ONNX model installed as it
 arrived, validation, the drum model's patch (applied to a copy, its hash held, the hat at
