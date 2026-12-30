@@ -14,7 +14,8 @@ Play and Edit in the program, for the alto and the tenor, in Slate, Night and Pa
 
 | Boards | Built | Why |
 |---|---|---|
-| A small sax hook before the name | The kit's device mark, in the skin's brass | `kit/shell.rs` paints one mark for every device window; none has its own |
+| A small sax hook before the name | A saxophone, `Glyph::Saxophone`, in the skin's brass: neck, tube, bow and bell, drawn to read at 16 px | The hook was not read as a saxophone at that size. It is the first row of `kit::glyph::emblem(unit)`, which the title bar and the tray's chip ask; every other instrument still wears the kit's device mark |
+| The output meter in brass | In the theme's own meter colours | The foot is the shell's, for every device window. On a light bar its bed now has a line round it, for every unit: empty, it read as a smear |
 | «Halitus» alone in the title | «Halitus (track)» | The shell's, for every instrument |
 | Notes as La4 | A4 until the user chooses Do Re Mi | `note_names`: letters are the default in every language |
 | «Alto», «Tenor» on Edit's tiles | «Saxofón alto», «Saxofón tenor» | The whole names fit |
@@ -28,7 +29,9 @@ Play and Edit in the program, for the alto and the tenor, in Slate, Night and Pa
 
 **What it costs.** Twelve pictures in the program, 1.37 MB; an open saxophone keeps 14 MB as decoded, gone with its editor. A settled frame makes 667 allocations in Play against the *Classic* cards' 497, and 526 against 505 in Edit, counted side by side in one test.
 
-**The tests.** `halitus_face_e2e` (15, through `CantusApp::assemble` and the real engine), `halitus_face_budget` (2), `halitus` and `halitus_edit` in `faces_words_fit` (Spanish and English, 75, 100 and 200 %), and the unit tests beside the code: the fingering table against the published chart for all 64 notes, the pictures' hashes, the inks' contrast in the three rooms, and over every unit `no_two_units_share_material_and_accent`. Two corrections to the breath's own test, where the window was right: it read the keys as if none were pressed, and it held the keywork's outline to the bit, where a screen pixel is a mean that takes in the lit tube beside it. It now reads the pressed keys, and the inside of the keywork, at the same two levels.
+**The tests.** `halitus_face_e2e` (17, through `CantusApp::assemble` and the real engine), `halitus_face_budget` (2), `halitus` and `halitus_edit` in `faces_words_fit` (Spanish and English, 75, 100 and 200 %), and the unit tests beside the code: the fingering table against the published chart for all 64 notes, the pictures' hashes, the inks' contrast in the three rooms, and over every unit `no_two_units_share_material_and_accent`. Two corrections to the breath's own test, where the window was right: it read the keys as if none were pressed, and it held the keywork's outline to the bit, where a screen pixel is a mean that takes in the lit tube beside it. It now reads the pressed keys, and the inside of the keywork, at the same two levels.
+
+**The signs ♯ ♭ ♮.** They sat low, in every window of the program. epaint sets a line's fonts on one baseline only when their metrics agree: it adds each face's own ascent and half the difference of the row heights, so Noto Music (ascent 1.389 em) beside Plex (1.025) put the sharp's middle at 0.178 em where the figures' is at 0.350, and one tweak could not be right for three families. `tools/fonts/music_signs.py` now writes the three signs as letters: ♯ and ♮ about the figures' middle, ♭ standing on the baseline, 0.75 em tall, 0.05 em of air on each side, in one file for each family's metrics (Plex, Barlow, Sofia Sans), and `design.rs` has no tweak left. They are also a little wider than Noto's at that height (♯ and ♮ 1.3 times, ♭ 1.18), or the sharp's two stems ran together at 11 px. `font_coverage` measures them beside «C♯4», «A♭5» and «F♮5» in every family's chain, at 8 sizes and 4 scales; on the old file it is red.
 
 **What the tests cannot say**, and only a person at a screen can:
 
@@ -184,7 +187,7 @@ About **2 500 lines** with 600 of tests (Arcus's front is 2 640). Slate has no b
 
 ## What the second pass changed
 
-1. **Signs.** ♯ and ♭ from the app's own `NotoMusic-Signs.ttf`, at the size and height `design.rs` gives them; no `#` or `b` on any board.
+1. **Signs.** ♯ and ♭ from the app's own `NotoMusic-Signs.ttf`, placed as letters in the font file itself (below); no `#` or `b` on any board.
 2. **Names.** The two controls carry their whole names in both views. In Play the reed's card gave 24 px to the vibrato's, and the three tuning knobs have their names above them.
 3. **Pressed keys.** The marks were 9 px and pale-ringed; the six pearls' are now 13 px on the alto and 11 on the tenor, with a dark line outside. A cup that a finger has closed is dark. The octave key's mark was on the vent it opens; the model now has the thumb's plate behind the tube, and the mark is there.
 4. **The finger chart** has a ground and a name for each hand, and a hint.
