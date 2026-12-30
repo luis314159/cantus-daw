@@ -801,7 +801,8 @@ pub fn winds() -> Vec<PartSource> {
     // `(name, the first bar it plays, [(start, length, near this pitch)] of each bar)`.
     let h = |a, b| vec![(0, 2, a), (2, 2, b)];
     let w = |ps: &[i32]| ps.iter().map(|p| (0, 4, *p)).collect::<Vec<_>>();
-    let lines: Vec<(&str, usize, Vec<(i64, i64, i32)>)> = vec![
+    type Line = (&'static str, usize, Vec<(i64, i64, i32)>);
+    let lines: Vec<Line> = vec![
         ("Flautín", 4, h(90, 93)),
         ("Flautas", 0, h(81, 85)),
         ("Oboes", 0, vec![(0, 3, 76), (3, 1, 74)]),

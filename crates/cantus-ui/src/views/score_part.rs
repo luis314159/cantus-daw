@@ -42,8 +42,9 @@ const W: f32 = 268.0;
 const NAME_W: f32 = 118.0;
 
 /// One of the settings that open their choices in place.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 enum What {
+    #[default]
     Clef,
     Staves,
     Tab,
