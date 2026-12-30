@@ -109,6 +109,10 @@
 //!   clock's figures stand 3 to 4 px higher, clear of their glass's foot; the Peak well is
 //!   2 px wider at its left and its lanes 6 px further left, for a figure whole at
 //!   «−144.0». 841 / 849 pixels (Night / Paper), every one inside x 649–1115, y 10–36.
+//! - round 51, re-blessed on `integration`: the kit's 3.5-pt gap before a value's unit
+//!   (1f08b7c35). The faces' branch had blessed it (70a7db94a) and the merge kept `theme`'s
+//!   images, drawn without it. One readout in all six windows, the inspector's «−16.0 dB»:
+//!   225 / 226 pixels (Night / Paper), inside x 1212–1252, y 568–575.
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

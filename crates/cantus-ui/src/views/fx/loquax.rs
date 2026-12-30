@@ -50,11 +50,12 @@ pub const FACES: Faces = Faces {
 };
 
 /// The rows of cards each language needs at the designed width (`fxa_whole` measures them
-/// and holds this table to it): English three, Spanish four.
+/// and holds this table to it): three in both. (Spanish needed a fourth until round 51 wrote
+/// its on/off switches «Sí / No», shorter than «Encendido / Apagado».)
 pub fn card_rows(lang: crate::i18n::Locale) -> usize {
     match lang {
         crate::i18n::Locale::En => 3,
-        crate::i18n::Locale::Es => 4,
+        crate::i18n::Locale::Es => 3,
     }
 }
 

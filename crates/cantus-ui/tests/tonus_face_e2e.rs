@@ -341,7 +341,7 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(r.has("440") && r.has("Hz"), "the reference");
     // The paper spends its lanes on the sung range: C3 … G4 with no voice yet.
     assert_eq!(r.now().lanes, (48, 20));
-    assert!(r.has("C3") && r.has("G4") && !r.has("G#4"));
+    assert!(r.has("C3") && r.has("G4") && !r.has("G♯4"));
     assert!(r.has("No voice"), "the tuner says it hears nothing");
     r.apart("at rest");
     let mut seen = r.controls();
@@ -375,10 +375,10 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
 
     // The key and the scale: their lists open under them.
     r.click(r.hits().key.center());
-    assert!(r.count("D#") > 0, "the keys listed");
-    let row = r.words.iter().rev().find(|(t, _)| t == "D#").unwrap().1;
+    assert!(r.count("D♯") > 0, "the keys listed");
+    let row = r.words.iter().rev().find(|(t, _)| t == "D♯").unwrap().1;
     r.click(row.center());
-    assert_eq!(r.get("key"), 3.0, "D#");
+    assert_eq!(r.get("key"), 3.0, "D♯");
     r.app.undo();
     assert_eq!(r.get("key"), 9.0, "one step");
     r.frames(1);
@@ -411,7 +411,7 @@ fn the_booth_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     // The column scrolls by its caps.
     r.click(r.hits().up.center());
     assert_eq!(r.now().lanes.0, 49, "▲: a note higher");
-    assert!(r.has("G#4") && !r.has("C3"));
+    assert!(r.has("G♯4") && !r.has("C3"));
     r.click(r.hits().down.center());
     r.click(r.hits().down.center());
     assert_eq!(r.now().lanes.0, 47, "▼▼: two lower");

@@ -338,6 +338,10 @@ pub fn stroke(
     }
 }
 
+/// How much deeper than the skin's own surface a crease still shows (cm), less what the
+/// raster sets that skin back under a sleeve (`flesh::SKIN_UNDER_CLOTH`): 3 mm in all.
+const SLACK: f32 = 0.3 - super::flesh::SKIN_UNDER_CLOTH;
+
 /// [`stroke`] into High's samples (`raster`): each piece a quad laid over the skin where
 /// it is no deeper than the skin there (a crease never shows through a finger in front).
 #[allow(clippy::too_many_arguments)]
@@ -391,12 +395,12 @@ pub fn stroke_into(
                 if len > 1e-4 {
                     let o = egui::vec2(-d.y, d.x) / len * (w.max(min) * 0.5);
                     let z = [pr.4, q.4, q.4];
-                    r.tri([pr.0 - o, q.0 - o, q.0 + o], z, [colour; 3], Some(0.3));
+                    r.tri([pr.0 - o, q.0 - o, q.0 + o], z, [colour; 3], Some(SLACK));
                     r.tri(
                         [pr.0 - o, q.0 + o, pr.0 + o],
                         [pr.4, q.4, pr.4],
                         [colour; 3],
-                        Some(0.3),
+                        Some(SLACK),
                     );
                 }
             }
