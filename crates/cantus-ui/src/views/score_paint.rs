@@ -164,7 +164,7 @@ pub fn paint(
     paint_ranges(
         painter,
         list,
-        &[0..list.items.len()],
+        std::slice::from_ref(&(0..list.items.len())),
         pl,
         ink,
         selected,

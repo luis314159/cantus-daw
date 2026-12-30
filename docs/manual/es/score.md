@@ -80,7 +80,7 @@ puede seguir —más allá de la más aguda o la más grave—, no se mueve ning
   palabra *Tamaño*; después las cuatro opciones pasan al menú de la fuente, y **Seguir** y
   **Exportar** al menú **⋯**.
 
-Grabar una orquesta lleva un momento. Cantus nunca lo espera: la última página se queda hasta
+Dibujar una orquesta lleva un momento. Cantus nunca lo espera: la última página se queda hasta
 que la nueva está lista, y la primera vez ves los nombres de las partes y sus pentagramas vacíos.
 
 ## Fuera de Cantus

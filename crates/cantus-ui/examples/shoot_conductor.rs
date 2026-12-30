@@ -3,7 +3,8 @@
 //! (`docs/round51/conductor/`) — to be laid beside those pictures.
 //!
 //! ```text
-//! cargo run -p cantus-ui --example shoot_conductor -- <out-dir> [state]…
+//! cargo run -p cantus-ui --example shoot_conductor -- <out-dir> [option=value]… [state]…
+//!   theme=slate,night,paper   scale=1,1.5,2   lang=es,en   (night and paper, 2, es)
 //! ```
 
 use cantus_core::arrange::{FolderId, TrackFolder};
@@ -19,7 +20,6 @@ use cantus_ui::CantusApp;
 use egui::{pos2, vec2, Event, Modifiers, PointerButton, Pos2, Rect, Vec2};
 use std::cell::RefCell;
 
-const PPP: f32 = 2.0;
 const STRINGS: [u32; 6] = [0xe05a87, 0xe06262, 0xe08a3c, 0xe0b030, 0x9b72de, 0x3fb4d8];
 
 fn colour(v: u32) -> Color {
@@ -30,13 +30,49 @@ fn colour(v: u32) -> Color {
     }
 }
 
+/// A name of the song in the language of the picture.
+fn named(name: &str) -> String {
+    const EN: [(&str, &str); 24] = [
+        (
+            "Pasaje para cuerdas y piano",
+            "Passage for strings and piano",
+        ),
+        ("Cuerdas y piano", "Strings and piano"),
+        ("Maderas", "Woodwinds"),
+        ("Metales", "Brass"),
+        ("Percusión", "Percussion"),
+        ("Violines I", "Violins I"),
+        ("Violines II", "Violins II"),
+        ("Violonchelos", "Cellos"),
+        ("Contrabajos", "Double basses"),
+        ("Flautín", "Piccolo"),
+        ("Flautas", "Flutes"),
+        ("Corno inglés", "English horn"),
+        ("Clarinetes", "Clarinets"),
+        ("Clarinete bajo", "Bass clarinet"),
+        ("Fagotes", "Bassoons"),
+        ("Contrafagot", "Contrabassoon"),
+        ("Trompas", "Horns"),
+        ("Trompetas", "Trumpets"),
+        ("Timbales", "Timpani"),
+        ("Arpa", "Harp"),
+        ("Batería", "Drums"),
+        ("Oboes", "Oboes"),
+        ("Trombones", "Trombones"),
+        ("Tuba", "Tuba"),
+    ];
+    let english = cantus_ui::i18n::locale() == cantus_ui::i18n::Locale::En;
+    let of = EN.iter().find(|x| english && x.0 == name);
+    of.map_or(name, |x| x.1).to_owned()
+}
+
 /// One track of a sample's part, its eight bars twice.
 fn track(p: &mut Project, src: &PartSource, c: u32) -> TrackId {
-    let mut t = p.make_track(src.name.clone());
+    let mut t = p.make_track(named(&src.name));
     t.score = src.settings.clone();
     t.color = colour(c);
     let bars = 8 * 4 * 960;
-    let mut clip = p.make_clip(src.name.clone(), Ticks::ZERO, Ticks(2 * bars));
+    let mut clip = p.make_clip(named(&src.name), Ticks::ZERO, Ticks(2 * bars));
     for turn in 0..2 {
         for n in &src.notes {
             let at = Ticks(n.start + turn * bars);
@@ -53,14 +89,14 @@ fn track(p: &mut Project, src: &PartSource, c: u32) -> TrackId {
 
 fn song() -> Project {
     let strings = samples::ensemble();
-    let mut p = Project::new("Pasaje para cuerdas y piano");
+    let mut p = Project::new(named("Pasaje para cuerdas y piano"));
     p.key = strings.key;
     p.tempo_bpm = strings.tempo.bpm_at(0.0);
     let mut folder = |p: &mut Project, name: &str, c: u32| {
         let id = FolderId(p.alloc_id());
         p.folders.push(TrackFolder {
             id,
-            name: name.into(),
+            name: named(name),
             color: colour(c),
             open: true,
         });
@@ -106,7 +142,12 @@ enum Do {
 
 /// The screen place of a note's head: `track`, the note's number, after the bar's height.
 fn head(a: &CantusApp, name: &str, i: usize) -> Rect {
-    let t = a.project().tracks.iter().find(|t| t.name == name).unwrap();
+    let t = a
+        .project()
+        .tracks
+        .iter()
+        .find(|t| t.name == named(name))
+        .unwrap();
     let c = a.score.pane_cache.as_ref().expect("drawn");
     let id = c
         .names
@@ -129,7 +170,12 @@ fn head(a: &CantusApp, name: &str, i: usize) -> Rect {
 fn choose(a: &mut CantusApp, of: &[(&str, std::ops::Range<usize>)]) {
     let mut notes = Vec::new();
     for (name, r) in of {
-        let t = a.project().tracks.iter().find(|t| t.name == *name).unwrap();
+        let t = a
+            .project()
+            .tracks
+            .iter()
+            .find(|t| t.name == named(name))
+            .unwrap();
         let c = &t.clips[0];
         notes.extend(c.notes[r.clone()].iter().map(|n| NoteAt {
             track: t.id,
@@ -155,7 +201,7 @@ fn select(a: &mut CantusApp, name: &str) {
         .project()
         .tracks
         .iter()
-        .find(|t| t.name == name)
+        .find(|t| t.name == named(name))
         .unwrap()
         .id;
     a.select_track(id);
@@ -166,7 +212,7 @@ fn folder(a: &mut CantusApp, name: &str) {
         .project()
         .folders
         .iter()
-        .find(|f| f.name == name)
+        .find(|f| f.name == named(name))
         .unwrap()
         .id;
     a.score.source = Source::Folder(f);
@@ -313,15 +359,34 @@ fn shots() -> Vec<Shot> {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let given = |what: &str, or: &str| -> Vec<String> {
+        let v = args.iter().find_map(|a| a.strip_prefix(what));
+        v.unwrap_or(or).split(',').map(str::to_owned).collect()
+    };
+    let states: Vec<&String> = args.iter().skip(1).filter(|a| !a.contains('=')).collect();
+    let (themes, langs) = (given("theme=", "night,paper"), given("lang=", "es"));
+    let scales = given("scale=", "2");
+    let mut turns = Vec::new();
+    for theme in &themes {
+        for lang in &langs {
+            turns.extend(scales.iter().map(|k| (theme.as_str(), lang.as_str(), k)));
+        }
+    }
     let out = std::path::PathBuf::from(args.first().map_or("target/shoot-conductor", |a| a));
     std::fs::create_dir_all(&out).expect("the folder");
-    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::Es);
-    for (theme, name) in [
-        (cantus_ui::theme::slate_lapis_night(), "night"),
-        (cantus_ui::theme::slate_lapis_paper(), "paper"),
-    ] {
+    for (name, lang, k) in turns {
+        let theme = match name {
+            "slate" => cantus_ui::theme::slate(),
+            "paper" => cantus_ui::theme::slate_lapis_paper(),
+            _ => cantus_ui::theme::slate_lapis_night(),
+        };
+        let ppp: f32 = k.parse().expect("a scale");
+        cantus_ui::i18n::set_thread_locale(match lang {
+            "en" => cantus_ui::i18n::Locale::En,
+            _ => cantus_ui::i18n::Locale::Es,
+        });
         for mut s in shots() {
-            if args.len() > 1 && !args[1..].iter().any(|a| a == s.name) {
+            if !states.is_empty() && !states.iter().any(|a| *a == s.name) {
                 continue;
             }
             let ctx = egui::Context::default();
@@ -334,7 +399,7 @@ fn main() {
             (s.set)(&mut a);
             a.engine.seek(Ticks(2400));
             let a = RefCell::new(a);
-            let path = out.join(format!("construida-{}-{name}.png", s.name));
+            let path = out.join(format!("{}-{name}-{lang}-{}.png", s.name, ppp * 100.0));
             let mut at = Pos2::ZERO;
             s.script.reverse();
             let button = |pos, pressed| Event::PointerButton {
@@ -347,7 +412,7 @@ fn main() {
             shoot_events(
                 &ctx,
                 s.size,
-                PPP,
+                ppp,
                 if s.early { 14 } else { 90 },
                 Some(&path),
                 |i, ctx| {
