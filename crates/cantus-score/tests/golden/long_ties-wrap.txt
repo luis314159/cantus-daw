@@ -41,8 +41,8 @@ glyph restQuarter 113.044 7.4
 curve 18.806 9.7 20.863 11.033 26.097 11.033 28.153 9.7 0.1/0.22 down #1
 curve 30.323 9.7 32.38 11.033 37.614 11.033 39.67 9.7 0.1/0.22 down #1
 curve 81.29 7.1 83.095 5.767 87.689 5.767 89.494 7.1 0.1/0.22 up #7
-glyph metNoteQuarterUp 8.224 3 x0.62
-text " = 72" 9.048 3 s2 Bold Left
+glyph metNoteQuarterUp 13.676 3 x0.62
+text " = 72" 14.5 3 s2 Bold Left
 line 26.993 5.4 26.993 9.4 w0.16
 line 38.51 5.4 38.51 9.4 w0.16
 line 54.09 5.4 54.09 9.4 w0.16

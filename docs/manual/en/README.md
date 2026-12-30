@@ -40,6 +40,8 @@ Also: [Pulsus III: pads on their own strips, a chain per pad, kits from anywhere
 
 Also: [Grooves: a drum library of our own, and your own grooves](grooves.md) — 25 styles to hear on your kit and drag in, Save as groove, .mid in and out. <!-- r46:grooves -->
 
+Also: [A conductor's score](score.md) — several tracks or a folder as one score, notes chosen and moved over many staves at once. <!-- r51:conductor -->
+
 Also: [Layers: one track's notes on several instruments](layers.md) — a part played by a piano, strings and a pad at once, and a plug-in's arpeggio on any instrument. <!-- r50:notes -->
 
 Also: [The arrangement: time, sections and ripple](arrangement.md) — insert and delete time on every track, drag a section to move its bars, the ripple mode. <!-- r40:ripple -->
@@ -1603,19 +1605,21 @@ with accidentals per bar, in the SMuFL font Bravura.
   selection in the selection colour, and scrolls with the mouse wheel; `Ctrl` + wheel or
   **−** / **+** make the staff smaller or larger.
 - **The Score pane** (*View ▸ Score*, `Alt+Shift+S`): the selected track's whole part, every clip of its
-  playing lane, in systems that wrap to the pane's width and scroll down.
+  playing lane, in systems that wrap to the pane's width and scroll down — or several tracks
+  one over another, the ones you select, a folder's or the song's, edited together:
+  [a conductor's score](score.md). <!-- r51:conductor -->
 - **Reading, not moving**: the score rounds the notes for reading only — the notes you hear
   never move. Each beat chooses straight values or triplets (sextuplets and quintuplets too)
-  by what the notes fit; **Read as** forces a grid (eighths, sixteenths, 32nds, triplets,
+  by what the notes fit; **Rhythm written in** forces a grid (eighths, sixteenths, 32nds, triplets,
   sextuplets) when a passage reads better one way.
-- **The part's settings** (in the score's toolbar; each is one step of the undo history):
-  **Clef** (Auto picks the clef with the fewest ledger lines; octave clefs for parts that
+- **The part's settings** (in the bar's **Part** field; each is one step of the undo history):
+  **Clef** (Automatic picks the clef with the fewest ledger lines; octave clefs for parts that
   live very high or low; very high or low passages get an *8va* / *8vb* line), **Staves**
-  (Auto gives a part that spans both hands a grand staff), **Split** (a grand staff follows
+  (Automatic gives a part that spans both hands a grand staff), **Split** (a grand staff follows
   the hands — a melody that steps below middle C stays in the right hand — or splits at a
-  fixed note), **Pitch** (a transposing instrument: a B♭ clarinet or trumpet is written a
+  fixed note), **Written pitch** (a transposing instrument: a B♭ clarinet or trumpet is written a
   tone up, an E♭ alto saxophone a sixth up, a horn in F a fifth up; the key signature moves
-  with it), **Dynamics** (pp … ff written from the notes' velocities), and the **part's
+  with it), **Dynamics from velocity** (pp … ff written from the notes' velocities), and the **part's
   name** (empty is the track's name).
 - **Tempo and metre** come from the tempo map: a ♩ = 120 mark at the start and at every
   tempo change (a dotted quarter in 6/8 and 12/8; *accel.* or *rit.* where a ramp starts),
@@ -1630,11 +1634,10 @@ with accidentals per bar, in the SMuFL font Bravura.
   written notes. Outside note input, `Shift+Up` / `Shift+Down` and `Esc` keep their usual
   meaning (transpose an octave, clear the selection).
   Every edit is a normal command: `Ctrl+Z` undoes it.
-- **Files** (the score's **Files** menu): **Export MusicXML…** writes the clip's or the
-  track's part, **Export the song as MusicXML…** every MIDI track as a part (MusicXML 4.0,
+- **Export** (in the score's bar): **Export MusicXML…** writes what the score shows, **Export the song as MusicXML…** every MIDI track as a part (MusicXML 4.0,
   which MuseScore, Dorico, Sibelius and Finale open; each note's velocity goes with it).
   **Export PDF (A4 / Letter)…** writes vector pages with the fonts embedded, the project's
-  name as the title and the export's *Artist* tag as the composer. **Import MusicXML…** puts
+  name as the title and the export's *Artist* tag as the composer. *File ▸* **Import MusicXML…** puts
   each part of a `.musicxml` file on a new track as one clip (a compressed `.mxl` must be
   unpacked first); into a song with no notes yet, the file's tempo, metres and key come
   with it, while a song with notes keeps its own.

@@ -464,9 +464,15 @@ pub fn draw(
     super::marks::tuplets(staff, plan, &places, &mut items, &mut sky);
     super::tabmarks::draw(&cells, &seq, text, &mut items, &mut sky);
     if top {
-        super::marks::tempo(score, cols, plan, text, &mut items, &mut sky);
+        let sig_x = |sig| preamble(n, align, sig, plan.x0, None);
+        let at = super::marks::tempo_x(score, plan, sig_x);
+        super::marks::tempo(score, cols, plan, text, at, &mut items, &mut sky);
     }
-    StaffDrawn { items, sky }
+    StaffDrawn {
+        items,
+        sky,
+        dynamics: 0..0,
+    }
 }
 
 /// Each string's line, cut where a number stands on it.
@@ -647,7 +653,7 @@ fn beams(g: &[&Rhythm], tip: f32, out: &mut Vec<Item>) {
                 x1: z,
                 y1: top,
                 h: bh,
-                owner: None,
+                notes: Vec::new(),
             });
             k += 1;
         }

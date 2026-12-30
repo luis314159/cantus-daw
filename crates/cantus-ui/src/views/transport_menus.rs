@@ -664,6 +664,7 @@ fn file_menu(app: &mut CantusApp, ui: &mut Ui) {
         Row::command(M::ExportMidi),
         Row::command(M::ExportStems).enabled(!app.export.busy()),
         Row::separator(),
+        Row::command(M::ImportMusicXml),
         Row::command(M::ImportDawProject),
         Row::command(M::ExportDawProject),
         Row::separator(),

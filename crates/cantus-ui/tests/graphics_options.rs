@@ -54,6 +54,7 @@ fn by_default_the_window_opens_as_the_splash_with_vsync_and_no_multisampling() {
             C::Decorations(true),
             C::Transparent(false),
             C::Resizable(true),
+            C::MaxInnerSize(egui::Vec2::INFINITY), // no largest size (discussion #7)
             C::MinInnerSize(MIN_SIZE),
             C::InnerSize(MAIN_SIZE),
             C::Maximized(true),

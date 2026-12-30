@@ -49,14 +49,15 @@ pub enum Item {
         gap: f32,
     },
     /// A beam: the parallelogram whose top edge runs from `(x0, y0)` to `(x1, y1)`, `h`
-    /// thick vertically.
+    /// thick vertically. `notes` are the ids of the stems it joins, in order: it belongs to
+    /// all of them, so it is drawn as selected when they all are.
     Beam {
         x0: f32,
         y0: f32,
         x1: f32,
         y1: f32,
         h: f32,
-        owner: Owner,
+        notes: Vec<u64>, // r51:conductor
     },
     /// A tie or slur: the cubic `p` is its middle line; it is `end` thick at its ends and
     /// `mid` at its middle, thickening away from the notes (`up` bows upward).
@@ -96,12 +97,28 @@ pub enum Item {
 pub const FIGURE_HEIGHT: f32 = 0.698;
 
 impl Item {
+    /// r51:conductor — the note whose head this is (or whose number on a tablature).
+    pub fn head(&self) -> Option<u64> {
+        match self {
+            Item::Fret { owner, .. } => *owner,
+            Item::Glyph {
+                glyph:
+                    Glyph::NoteheadBlack
+                    | Glyph::NoteheadHalf
+                    | Glyph::NoteheadWhole
+                    | Glyph::NoteheadDoubleWhole,
+                owner,
+                ..
+            } => *owner,
+            _ => None,
+        }
+    }
+
     /// The note it draws, if any.
     pub fn owner(&self) -> Owner {
         match self {
             Item::Glyph { owner, .. }
             | Item::Line { owner, .. }
-            | Item::Beam { owner, .. }
             | Item::Curve { owner, .. }
             | Item::Fret { owner, .. } => *owner, // r45:tab-staff
             _ => None,
@@ -266,7 +283,7 @@ impl DisplayList {
                     x1,
                     y1,
                     h,
-                    owner,
+                    notes,
                 } => writeln!(
                     o,
                     "beam {} {} {} {} h{}{}",
@@ -275,7 +292,7 @@ impl DisplayList {
                     f(*x1),
                     f(*y1),
                     f(*h),
-                    own(owner)
+                    notes.iter().map(|n| format!(" #{n}")).collect::<String>()
                 ),
                 Item::Curve {
                     p,
@@ -340,6 +357,23 @@ impl DisplayList {
     /// The items of note `id`.
     pub fn of_note(&self, id: u64) -> impl Iterator<Item = &Item> {
         self.items.iter().filter(move |i| i.owner() == Some(id))
+    }
+
+    /// r51:conductor — the notes with a head (or a tablature's number) inside a box or
+    /// touching it, each once, in the list's order. The corners come in any order.
+    pub fn notes_in(&self, a: (f32, f32), b: (f32, f32)) -> Vec<u64> {
+        let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
+        let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for it in &self.items {
+            let Some(id) = it.head() else { continue };
+            let r = it.bounds();
+            if r[0] <= x1 && r[2] >= x0 && r[1] <= y1 && r[3] >= y0 && seen.insert(id) {
+                out.push(id);
+            }
+        }
+        out
     }
 
     /// The note whose head is nearest `(x, y)` within `reach` spaces.

@@ -184,6 +184,7 @@ impl CantusApp {
         // The hosted plug-ins' states asked for when the save began.
         let mut project = self.plugins.project_for_save(self.bus.project());
         crate::record_mode::as_saved(self, &mut project); // r36:record
+        crate::score_scope::as_saved(self, &mut project); // r51:conductor
         crate::views::tab_view::as_saved(self, &mut project); // fix-ui (review N6)
         let stale = self.plugins.saved_stale().to_vec();
         let revision = self.bus.revision();
@@ -205,6 +206,7 @@ impl CantusApp {
             log::warn!("save thread: {e}");
             let mut project = self.plugins.project_for_save(self.bus.project());
             crate::record_mode::as_saved(self, &mut project); // r36:record
+            crate::score_scope::as_saved(self, &mut project); // r51:conductor
             crate::views::tab_view::as_saved(self, &mut project); // fix-ui (review N6)
             let (tx, rx2) = mpsc::channel();
             let _ = tx.send(cantus_project::save(&project, path, APP_VERSION));

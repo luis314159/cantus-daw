@@ -89,10 +89,38 @@ fn run_words(id: TechId) -> Option<(&'static str, Option<&'static str>)> {
     })
 }
 
-/// The run technique an event holds (stroke first, then colour).
+/// r51:conductor — the run technique in force where bar `bar` starts: the first voice's
+/// last struck note before it.
+pub(super) fn run_before(
+    staff: &crate::model::Staff,
+    techs: &crate::build::Techs,
+    bar: usize,
+) -> Option<TechId> {
+    if techs.is_empty() {
+        return None;
+    }
+    let last = staff.bars[..bar.min(staff.bars.len())]
+        .iter()
+        .rev()
+        .filter_map(|b| b.voices.first())
+        .flat_map(|v| v.events.iter().rev())
+        .find(|e| e.heads().iter().any(|h| !h.tied_from))?;
+    let held: Vec<NoteTech> = last
+        .heads()
+        .iter()
+        .filter_map(|h| techs.get(&h.id).copied())
+        .collect();
+    run_in(&held)
+}
+
+/// The run technique an event holds.
 fn run_of(e: &TechEvent) -> Option<TechId> {
-    let ids = e
-        .techs
+    run_in(&e.techs)
+}
+
+/// The run technique of a chord's notes (stroke first, then colour).
+fn run_in(techs: &[NoteTech]) -> Option<TechId> {
+    let ids = techs
         .iter()
         .flat_map(|t| [t.get(Group::Stroke), t.get(Group::Colour)])
         .flatten()
@@ -134,7 +162,8 @@ fn glyph(g: Glyph, x: f32, y: f32, scale: f32) -> Item {
     }
 }
 
-/// The size of the technique words, in spaces (Gould: italic, smaller than the dynamics).
+/// The size of the technique words, in spaces. They say how to play, so they stand in
+/// roman; italic is for expression (Gould, *Behind Bars*, "Playing instructions").
 const WORDS: f32 = 1.6;
 
 /// Draw every event's techniques, after the notes, ties and beams (their skyline known).
@@ -144,7 +173,8 @@ pub fn draw(
     evs: &[TechEvent],
     places: &HashMap<EvKey, EventPlace>,
     text: &TextMeasure,
-    guitar_words: bool, // r45:tab-staff
+    guitar_words: bool,     // r45:tab-staff
+    before: Option<TechId>, // r51:conductor
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
@@ -154,7 +184,21 @@ pub fn draw(
         };
         close_marks(e, p, out, sky);
     }
-    words(evs, places, text, guitar_words, out, sky);
+    words(evs, places, text, guitar_words, before, out, sky);
+}
+
+/// r51:conductor — how many marks an event stacks at its notehead: what a slur goes beyond.
+pub(super) fn close_marks_of(e: &TechEvent) -> usize {
+    let loure = e.has(tech::LOURE) || e.has(tech::PORTATO);
+    [
+        e.has(tech::STACCATO) || loure,
+        e.has(tech::STACCATISSIMO) || e.has(tech::SPICCATO),
+        e.has(tech::SUSTAIN) || e.has(tech::DETACHE) || loure,
+        e.has(tech::ACCENT),
+    ]
+    .into_iter()
+    .filter(|m| *m)
+    .count()
 }
 
 /// The marks at the notehead, the arpeggio, the tremolo and the bow.
@@ -300,19 +344,20 @@ fn words(
     evs: &[TechEvent],
     places: &HashMap<EvKey, EventPlace>,
     text: &TextMeasure,
-    guitar_words: bool, // r45:tab-staff
+    guitar_words: bool,     // r45:tab-staff
+    before: Option<TechId>, // r51:conductor
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
     let put = |s: &str, x: f32, out: &mut Vec<Item>, sky: &mut Skyline| -> f32 {
-        let w = text.width(s, WORDS, Face::Italic);
+        let w = text.width(s, WORDS, Face::Regular);
         let base = sky.top_in(x - 0.2, x + w + 0.2).min(-0.6) - 0.5;
         let it = Item::Text {
             text: s.to_string(),
             x,
             y: base,
             size: WORDS,
-            face: Face::Italic,
+            face: Face::Regular,
             anchor: crate::display::Anchor::Left,
         };
         sky.add([x, base - text.cap_height(WORDS), x + w, base]);
@@ -321,7 +366,9 @@ fn words(
     };
     // Run techniques: the words where the run starts, and its end's where the next note
     // without it comes.
-    let mut current: Option<TechId> = None;
+    // r51:conductor — a run the system before left open goes on (its word is not said again)
+    // or ends here.
+    let mut current: Option<TechId> = before;
     for e in evs.iter().filter(|e| e.voice == 0) {
         let Some(p) = places.get(&e.key) else {
             continue;

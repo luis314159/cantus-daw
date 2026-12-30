@@ -191,6 +191,28 @@ fn random_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     }
                 }));
             }
+            // Round 51 (ADR 0202): the conductor's score moves notes of several clips in one
+            // step - again from the draws above. A frozen sound would refuse the whole batch.
+            if !metronome {
+                for t in project.tracks.iter().filter(|t| t.frozen.is_none()) {
+                    let strip = t.strip.and_then(|s| project.strip(s));
+                    if strip.is_some_and(|s| s.frozen.is_some()) {
+                        continue;
+                    }
+                    for c in t.clips.iter().filter(|c| !c.notes.is_empty()) {
+                        let notes = c.notes.iter().take(3).map(|n| cantus_core::Note {
+                            pitch: n.pitch ^ 1,
+                            start: n.start + Ticks(gain_db.abs() as i64),
+                            ..n.clone()
+                        });
+                        commands.push(Command::SetNotes {
+                            track: t.id,
+                            clip: c.id,
+                            notes: notes.collect(),
+                        });
+                    }
+                }
+            }
             commands.extend([
                 Command::SetMetronome { enabled: metronome },
                 // Round 28 (ADR 0052): FL's PAT / SONG switch, from draws already made

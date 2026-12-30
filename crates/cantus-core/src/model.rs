@@ -1415,6 +1415,13 @@ pub struct Project {
     /// is not written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drum_feel: Vec<crate::drumfeel::DrumFeel>, // r47:drummer
+    /// r51:conductor (schema 111, ADR 0202) — what the Score pane was left showing. A track's
+    /// own part — every older project — is not written.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::notation::ScoreView::is_default"
+    )]
+    pub score_view: crate::notation::ScoreView, // r51:conductor
     /// The project's tuning (schema 80, ADR 0155): what every pitched instrument plays in,
     /// unless its track says otherwise. 12-TET at 440 Hz — every older project — is not
     /// written. // r42:contract
@@ -1476,6 +1483,7 @@ impl Project {
             tuning: Default::default(),  // r42:contract
             drum_parts: Vec::new(),      // r46:drum-song
             drum_feel: Vec::new(),       // r47:drummer
+            score_view: Default::default(),
             next_id: 1,
         }
     }

@@ -112,10 +112,14 @@ pub fn split(notes: &[ReadNote], fixed: Option<u8>) -> Vec<u8> {
 /// Whether a part wants a grand staff on *Auto*: it reaches well into both clefs, at
 /// once or over the part (a piano part), rather than living in one.
 pub fn wants_grand(notes: &[ReadNote]) -> bool {
-    if notes.len() < 2 {
+    wide(notes.iter().map(|n| n.pitch).collect())
+}
+
+/// [`wants_grand`] of the pitches alone.
+pub fn wide(mut p: Vec<u8>) -> bool {
+    if p.len() < 2 {
         return false;
     }
-    let mut p: Vec<u8> = notes.iter().map(|n| n.pitch).collect();
     p.sort_unstable();
     let lo = p[p.len() / 10];
     let hi = p[p.len() - 1 - p.len() / 10];

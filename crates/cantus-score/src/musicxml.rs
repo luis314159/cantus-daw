@@ -147,6 +147,26 @@ struct Marks<'a> {
     opening: std::collections::HashMap<u64, Vec<&'static str>>,
     /// r45 fix-engine (C-2) — the part is written for a fretted instrument (it has a tab).
     fretted: bool,
+    /// r51:conductor — the slurs' ends: by (staff, bar, voice, event), the marks to write.
+    slurs: std::collections::HashMap<(usize, usize, usize, usize), Vec<String>>,
+}
+
+/// r51:conductor — the `<slur>` elements of a part, on the events they start and stop at
+/// (the slurs the page draws, `layout::slurs`). Each voice of each staff has its number, so
+/// two that sound together are never taken for one another's ends.
+fn slur_marks(part: &Part) -> std::collections::HashMap<(usize, usize, usize, usize), Vec<String>> {
+    let mut out: std::collections::HashMap<_, Vec<String>> = std::collections::HashMap::new();
+    for (si, st) in part.staves.iter().enumerate() {
+        for s in crate::layout::slurs::of(st, &part.techs) {
+            let n = si * 2 + s.from.1 + 1;
+            for (at, kind) in [(s.from, "start"), (s.to, "stop")] {
+                out.entry((si, at.0, at.1, at.2))
+                    .or_default()
+                    .push(format!("<slur type=\"{kind}\" number=\"{n}\"/>"));
+            }
+        }
+    }
+    out
 }
 
 impl<'a> Marks<'a> {
@@ -230,6 +250,7 @@ impl<'a> Marks<'a> {
             places,
             opening,
             fretted: part.tab.is_some(),
+            slurs: slur_marks(part),
         }
     }
 }
@@ -397,7 +418,9 @@ fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i
                             staff_tag(staves, si)
                         );
                     }
-                    write_event(x, e, v, voice_no, staves, si, bar.len, d, arts);
+                    let slurs = arts.slurs.get(&(si, bi, vi, ei));
+                    let slurs = slurs.map_or(&[][..], |s| s.as_slice());
+                    write_event(x, e, v, voice_no, staves, si, bar.len, d, arts, slurs);
                     if let Some(&(_, n)) = ottava_stop.get(&(si, bi, vi, ei)) {
                         let _ = writeln!(
                             x,
@@ -434,7 +457,19 @@ fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i
                             d(e.start - at)
                         );
                     }
-                    write_event(x, e, v, tsi * 4 + vi + 1, staves, tsi, bar.len, d, arts);
+                    // The staff's own notes carry the slurs: the copy says them no second time.
+                    write_event(
+                        x,
+                        e,
+                        v,
+                        tsi * 4 + vi + 1,
+                        staves,
+                        tsi,
+                        bar.len,
+                        d,
+                        arts,
+                        &[],
+                    );
                     at = e.end();
                 }
                 if at < bar.len {
@@ -478,6 +513,7 @@ fn write_event(
     bar_len: i64,
     d: &dyn Fn(i64) -> i64,
     arts: &Marks<'_>,
+    slurs: &[String],
 ) {
     let tuplet = e.tuplet.map(|t| v.tuplets[t]);
     let tuplet_mark = |idx: usize| -> Option<&'static str> {
@@ -632,7 +668,9 @@ fn write_event(
                 } else {
                     tech_notations(t, arts.places.get(&h.id).copied(), strummed, opening)
                 };
-                if h.tie || h.tied_from || tm.is_some() || !marks.is_empty() {
+                // r51:conductor — a chord's slur is written once, on its first note.
+                let slurs = if k == 0 { slurs } else { &[] };
+                if h.tie || h.tied_from || tm.is_some() || !marks.is_empty() || !slurs.is_empty() {
                     x.push_str("        <notations>\n");
                     if h.tied_from {
                         x.push_str("          <tied type=\"stop\"/>\n");
@@ -648,7 +686,7 @@ fn write_event(
                             if t.bracket { "yes" } else { "no" }
                         );
                     }
-                    for m in &marks {
+                    for m in slurs.iter().chain(&marks) {
                         let _ = writeln!(x, "          {m}");
                     }
                     x.push_str("        </notations>\n");

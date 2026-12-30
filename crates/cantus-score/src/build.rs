@@ -21,7 +21,7 @@ pub struct Song<'a> {
 }
 
 /// One part's notes and settings.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PartSource {
     pub name: String,
     pub notes: Vec<SourceNote>,
@@ -106,7 +106,63 @@ fn tempo_marks(tempo: &TempoMap, bars: &mut [Bar]) {
 /// The logical score of `parts` over `[from, to)` (widened to whole bars), or over the
 /// parts' notes when no range is given.
 pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Score {
-    let (from, to) = range.unwrap_or_else(|| {
+    build_with(song, reach(song, parts, range), |spans, start, end| {
+        parts
+            .iter()
+            .map(|p| build_part(song, p, spans, start, end))
+            .collect()
+    })
+}
+
+/// r51:conductor — [`build`], keeping the parts it built: after an edit only the parts whose
+/// notes or settings changed are read again (an orchestra's 24 parts cost 24 times a part's).
+/// The score is always the one [`build`] gives.
+#[derive(Default)]
+pub struct Builder {
+    /// What every kept part was read under: the tempo, the key and the bars.
+    under: Option<(TempoMap, Option<Key>, Vec<BarSpan>)>,
+    parts: Vec<(PartSource, Part)>,
+    /// How many parts the last build read again.
+    pub read: usize,
+}
+
+impl Builder {
+    pub fn build(
+        &mut self,
+        song: &Song,
+        parts: Vec<PartSource>,
+        range: Option<(i64, i64)>,
+    ) -> Score {
+        let (kept, under, read) = (&mut self.parts, &mut self.under, &mut self.read);
+        let to = reach(song, &parts, range);
+        build_with(song, to, |spans, start, end| {
+            let same = under
+                .as_ref()
+                .is_some_and(|(t, k, s)| t == song.tempo && *k == song.key && s == spans);
+            if !same {
+                kept.clear();
+                *under = Some((song.tempo.clone(), song.key, spans.to_vec()));
+            }
+            let mut old = std::mem::take(kept);
+            *read = 0;
+            for src in parts {
+                let part = match old.iter().position(|(s, _)| *s == src) {
+                    Some(i) => old.swap_remove(i).1,
+                    None => {
+                        *read += 1;
+                        build_part(song, &src, spans, start, end)
+                    }
+                };
+                kept.push((src, part));
+            }
+            kept.iter().map(|(_, p)| p.clone()).collect()
+        })
+    }
+}
+
+/// The ticks a score of `parts` covers: `range`, or their notes.
+fn reach(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> (i64, i64) {
+    range.unwrap_or_else(|| {
         let lo = parts
             .iter()
             .flat_map(|p| p.notes.iter().map(|n| n.start))
@@ -119,7 +175,16 @@ pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Sc
             .max()
             .unwrap_or(1);
         (song.tempo.bar_start(Ticks(lo)).0, hi)
-    });
+    })
+}
+
+/// The score from `from` to `to`, its parts made by `make` from the bars' spans and the
+/// first and last tick they cover.
+fn build_with(
+    song: &Song,
+    (from, to): (i64, i64),
+    make: impl FnOnce(&[BarSpan], i64, i64) -> Vec<Part>,
+) -> Score {
     let spans = bars_between(song.tempo, from, to);
     let mut bars: Vec<Bar> = spans
         .iter()
@@ -137,16 +202,14 @@ pub fn build(song: &Song, parts: &[PartSource], range: Option<(i64, i64)>) -> Sc
     let key = crate::spell::key_signature(song.key);
     let start = spans.first().map(|s| s.start).unwrap_or(0);
     let end = spans.last().map(|s| s.start + s.metre.len).unwrap_or(0);
-    let parts = parts
-        .iter()
-        .map(|p| build_part(song, p, &spans, start, end))
-        .collect();
+    let parts = make(&spans, start, end);
     Score {
         title: song.title.clone(),
         composer: song.composer.clone(),
         key,
         bars,
         parts,
+        groups: Vec::new(), // r51:conductor
     }
 }
 
@@ -209,6 +272,7 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         tab: s.tab.clone(),                                 // r45:roll-views
         tab_staff,                                          // r45:tab-staff
         places: places(s.tab.as_ref(), &notes, &src.techs), // r45:tab-staff
+        short: String::new(),                               // r51:conductor
     };
     if s.dynamics {
         place_dynamics(&mut part, spans);
@@ -269,7 +333,8 @@ fn places(
 }
 
 /// Dynamics from velocity: the first attack's, then a new marking where the level moves
-/// two steps, or one step that the next attack confirms.
+/// two steps, or one step that the next attack confirms — or that one long note holds
+/// ([`holds_a_level`]), with nobody after it to confirm it.
 fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
     // (absolute time, velocity, staff, bar, voice, event)
     let mut onsets: Vec<(i64, u8, usize, usize, usize, usize)> = Vec::new();
@@ -300,7 +365,9 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
         }
     }
     let levels: Vec<Dynamic> = merged.iter().map(|o| Dynamic::of_velocity(o.1)).collect();
+    let ends = sounding_ends(part, spans);
     let mut current: Option<Dynamic> = None;
+    let mut marked_at = 0; // the velocity the marking in force was written for
     for (i, &l) in levels.iter().enumerate() {
         let write = match current {
             None => true,
@@ -311,12 +378,67 @@ fn place_dynamics(part: &mut Part, spans: &[BarSpan]) {
                     || levels.get(i + 1).is_some_and(|&n| {
                         n != c && (n as i32 - c as i32).signum() == (l as i32 - c as i32).signum()
                     })
+                    || (merged[i].1.abs_diff(marked_at) >= CLEAR_STEP
+                        && holds_a_level(
+                            merged[i].0,
+                            ends.get(&merged[i].0).copied().unwrap_or(merged[i].0),
+                            merged.get(i + 1).map(|n| n.0),
+                            spans[merged[i].3].metre.len,
+                        ))
             }
         };
         if write {
             current = Some(l);
-            let (_, _, si, bi, vi, ei) = merged[i];
+            marked_at = merged[i].1;
+            let (t, _, mut si, bi, mut vi, mut ei) = merged[i];
+            // r51:conductor — a keyboard's dynamics stand between its staves, under the
+            // right hand, over its rest too (Gould, "Dynamics"); a whole bar's rest has no
+            // place in the bar to stand at.
+            if si == 1 {
+                let upper = part.staves[0].bars[bi].voices.first();
+                let at = upper
+                    .filter(|v| v.events.len() > 1)
+                    .and_then(|v| v.events.iter().position(|e| spans[bi].start + e.start == t));
+                if let Some(e) = at {
+                    (si, vi, ei) = (0, 0, e);
+                }
+            }
             part.staves[si].bars[bi].voices[vi].events[ei].dynamic = Some(l);
         }
     }
+}
+
+/// r51:conductor — how far (in velocity) a long note alone must be from the note the marking
+/// in force was written for: half a level. Long notes played by hand around the border of two
+/// levels would otherwise change marking at every bar.
+const CLEAR_STEP: u8 = 8;
+
+/// r51:conductor — whether a note from `t` to `end` is a level by itself, not an accent: it
+/// lasts about a bar, or half a bar and closes the phrase (a bar of silence, or the end).
+fn holds_a_level(t: i64, end: i64, next: Option<i64>, bar: i64) -> bool {
+    let len = end - t;
+    len * 4 >= bar * 3 || (len * 2 >= bar && next.is_none_or(|n| n - end >= bar))
+}
+
+/// Where the longest note of each attack stops, its ties followed.
+fn sounding_ends(part: &Part, spans: &[BarSpan]) -> std::collections::HashMap<i64, i64> {
+    let mut ends = std::collections::HashMap::new();
+    // The attack of the note that sounds at each pitch of a staff.
+    let mut from = std::collections::HashMap::new();
+    for (si, st) in part.staves.iter().enumerate() {
+        for (bar, span) in st.bars.iter().zip(spans) {
+            for e in bar.voices.iter().flat_map(|v| &v.events) {
+                for h in e.heads() {
+                    let t = span.start + e.start;
+                    let attack = from.entry((si, h.pitch)).or_insert(t);
+                    if !h.tied_from {
+                        *attack = t;
+                    }
+                    let end = ends.entry(*attack).or_insert(t);
+                    *end = (*end).max(t + e.len);
+                }
+            }
+        }
+    }
+    ends
 }

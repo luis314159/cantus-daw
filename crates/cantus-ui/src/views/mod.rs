@@ -126,7 +126,12 @@ pub mod samples_peaks; // r37:finish — a WAV thumbnail read in pieces (ADR 010
 pub mod samples_thumbs; // r37:finish — the browser's row details (ADR 0103)
 /// Painting an engraved score (round 32, ADR 0075).
 pub mod score_bar;
+pub mod score_drag; // r51:conductor
+mod score_empty; // r51:conductor
+pub mod score_margin; // r51:conductor
+mod score_menus; // r51:conductor
 pub mod score_paint;
+pub mod score_part; // r51:conductor
 pub mod score_view;
 pub mod screens_map; // multimon — Screens and windows (ADR 0148 §9)
 pub mod session; // r33:launcher

@@ -275,12 +275,22 @@ pub fn ottavas(
     }
 }
 
-/// Dynamics under the staff, clear of the notes above them.
-pub fn dynamics(list: &[(f32, crate::model::Dynamic)], out: &mut Vec<Item>, sky: &mut Skyline) {
-    for &(x, d) in list {
+/// Dynamics under the staff, clear of the notes above them: each centred on its note
+/// (Gould, *Behind Bars*, "Dynamics"), never over the bar line before it, and those of a
+/// system in one row ([`in_a_row`]).
+pub fn dynamics(
+    list: &[(f32, crate::model::Dynamic)],
+    plan: &SystemPlan,
+    out: &mut Vec<Item>,
+    sky: &mut Skyline,
+) {
+    let from = out.len();
+    for &(centre, d) in list {
         let g = dynamic_glyph(d);
         let b = g.bounds();
-        let x = x - 0.2;
+        let bar = plan.bar_x.iter().rev().find(|x| **x < centre);
+        let wall = bar.map_or(f32::MIN, |x| x + 0.35);
+        let x = (centre - (b[0] + b[2]) / 2.0).max(wall - b[0]);
         let baseline = (sky.bottom_in(x + b[0] - 0.3, x + b[2] + 0.3) + 0.5 - b[1]).max(6.4);
         let it = Item::Glyph {
             glyph: g,
@@ -292,16 +302,72 @@ pub fn dynamics(list: &[(f32, crate::model::Dynamic)], out: &mut Vec<Item>, sky:
         sky.add(it.bounds());
         out.push(it);
     }
+    let needs: Vec<f32> = out[from..]
+        .iter()
+        .map(|it| match it {
+            Item::Glyph { y, .. } => *y,
+            _ => 0.0,
+        })
+        .collect();
+    for (it, at) in out[from..].iter_mut().zip(in_a_row(&needs)) {
+        if let Item::Glyph { y, .. } = it {
+            *y = at;
+        }
+        sky.add(it.bounds());
+    }
+}
+
+/// r51:conductor — the heights of a staff's dynamics, from the least each needs to clear what
+/// is over it: one row, at the height that suits most of them. One that needs to stand well
+/// under the row drops alone, and the row does not go after it; those it would take too far
+/// from their staff make a row of their own.
+fn in_a_row(needs: &[f32]) -> Vec<f32> {
+    /// How far the row comes down for one of its own.
+    const LEVEL: f32 = 1.3;
+    /// How far one comes down for the row.
+    const MOST: f32 = 3.0;
+    let mut at = needs.to_vec();
+    let mut rest: Vec<usize> = (0..needs.len()).collect();
+    while !rest.is_empty() {
+        let mut sorted: Vec<f32> = rest.iter().map(|i| needs[*i]).collect();
+        sorted.sort_by(f32::total_cmp);
+        let reach = sorted[sorted.len() / 2] + LEVEL;
+        let of = sorted.iter().copied().filter(|n| *n <= reach);
+        let row = of.fold(f32::MIN, f32::max);
+        rest.retain(|i| {
+            let short = row - needs[*i];
+            if (0.0..=MOST).contains(&short) {
+                at[*i] = row;
+            }
+            short > MOST
+        });
+    }
+    at
+}
+
+/// r51:conductor — where a tempo mark at a system's first bar starts: over the time
+/// signature when the system shows one (Gould, *Behind Bars*, "Tempo"), else none (its
+/// first note, as in any other bar). `end` is where the preamble ends with a signature or
+/// without.
+pub fn tempo_x(
+    score: &Score,
+    plan: &SystemPlan,
+    end: impl Fn(Option<cantus_core::time::TimeSignature>) -> f32,
+) -> Option<f32> {
+    let bar = &score.bars[plan.first_bar];
+    (plan.first || bar.show_sig).then(|| end(Some(bar.sig)) - super::draw::time_width(bar.sig))
 }
 
 /// Tempo marks over the top staff: *accel.* or *rit.* when a ramp starts, then ♩ = 120
-/// (a dotted quarter in compound metres), bold, at the bar's first note.
+/// (a dotted quarter in compound metres), bold, at the bar's time signature or, without
+/// one, its first note; `first` is the system's first bar's place (`tempo_x`).
 #[allow(clippy::needless_range_loop)] // `b` names the bar in the score and the plan both.
 pub fn tempo(
     score: &Score,
     cols: &[BarCols],
     plan: &SystemPlan,
     text: &TextMeasure,
+    first: Option<f32>,
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
@@ -312,8 +378,13 @@ pub fn tempo(
             continue;
         };
         let local = b - plan.first_bar;
-        let x = if b == plan.first_bar {
-            plan.x0 + 0.75
+        let sig = if b == plan.first_bar {
+            first
+        } else {
+            score.bars[b].show_sig.then(|| plan.bar_x[local] + 0.75)
+        };
+        let x = if let Some(x) = sig {
+            x
         } else {
             plan.col_x[local]
                 .first()
@@ -373,5 +444,26 @@ pub fn tempo(
         });
         sky.add([x, baseline - SIZE, x + total, baseline + 0.4]);
         let _ = y_of(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_a_row;
+
+    #[test]
+    fn dynamics_stand_in_one_row_and_a_low_note_drops_only_its_own() {
+        // Nothing in the way, or small steps: one height, the lowest needed.
+        assert_eq!(in_a_row(&[6.4, 6.4, 7.5, 6.4]), [7.5; 4]);
+        // Most of them low: the one with room comes down to them.
+        assert_eq!(in_a_row(&[9.1, 8.9, 9.1, 9.0, 7.2]), [9.1; 5]);
+        // One very low note: it alone.
+        assert_eq!(in_a_row(&[6.4, 6.4, 9.5, 6.9]), [6.9, 6.9, 9.5, 6.9]);
+        // Never far from the staff to follow the others.
+        assert_eq!(
+            in_a_row(&[12.0, 12.0, 6.4, 12.0, 6.6]),
+            [12.0, 12.0, 6.6, 12.0, 6.6]
+        );
+        assert!(in_a_row(&[]).is_empty());
     }
 }

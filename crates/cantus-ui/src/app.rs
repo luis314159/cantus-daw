@@ -589,6 +589,8 @@ impl CantusApp {
             Some((db, db_file)),
         );
         app.peaks.set_disk_cache(Some(peak_cache));
+        // r51:conductor — what the song kept of its Score pane.
+        crate::score_scope::read_back(&mut app);
         // Issue #1 (ADR 0146): the desktop's window watched, traced when asked.
         app.window_watch = crate::window_watch::Watch::for_window();
         // The pitch editor's analyses, beside the peaks (round 28, ADR 0054).
@@ -2777,6 +2779,11 @@ impl CantusApp {
     /// The keys' focus follows the area the keyboard moved to (round 39, ADR 0110): the
     /// arrows and M / S act where the focused tab is lit.
     pub fn follow_area_focus(&mut self, pane: Pane) {
+        // r51:conductor — the score's keys go with it; the staff under the roll is the roll's.
+        let staff = pane == Pane::PianoRoll && self.score.place == views::score_view::Place::Split;
+        if pane != Pane::Score && !staff {
+            self.score.let_go();
+        }
         match pane {
             Pane::Arrangement => self.focus = EditFocus::Arrangement,
             Pane::PianoRoll | Pane::ChannelRack => self.focus = EditFocus::PianoRoll,
@@ -2786,10 +2793,15 @@ impl CantusApp {
     }
 
     pub fn focus_arrangement(&mut self) {
+        self.score.let_go(); // r51:conductor
         self.focus = EditFocus::Arrangement;
     }
 
     pub fn focus_piano_roll(&mut self) {
+        // r51:conductor — a press on the staff under the roll is one on the roll too.
+        if self.score.place != views::score_view::Place::Split {
+            self.score.let_go();
+        }
         self.focus = EditFocus::PianoRoll;
     }
 
@@ -2820,7 +2832,15 @@ impl CantusApp {
         // to the same place a bar on, the rest keep their spacing.
         let p = self.project();
         let bar_from = |from: Ticks| crate::views::bars::add_bars(p, from, direction) - from;
-        if self.editing_clips() {
+        // r51:conductor — the notes selected on the score, whatever clips they are in.
+        if self.score_moves() {
+            let step = if by_bar || self.piano_roll.grid == crate::views::bars::BAR_GRID {
+                bar_from(self.score_first().unwrap_or(self.engine.position()))
+            } else {
+                Ticks(self.piano_roll.grid.0 * direction)
+            };
+            self.score_nudge(step);
+        } else if self.editing_clips() {
             // The *Bar* grid steps a bar of the metre too (review 5).
             let step = if by_bar || self.arrangement.grid == crate::views::bars::BAR_GRID {
                 let first = self
@@ -3319,6 +3339,10 @@ impl CantusApp {
     /// silently did nothing would be worse than one that moves by the unit the layout
     /// actually has.
     pub fn transpose_selection(&mut self, semitones: i32) {
+        // r51:conductor — over several clips the selection is the score's.
+        if self.score_spans() {
+            return self.score_transpose(semitones);
+        }
         let Some((t, c, sel)) = self.selected_note_values() else {
             return;
         };
@@ -3402,17 +3426,26 @@ impl CantusApp {
         };
         let start = sel.iter().map(|n| n.start).min().unwrap_or(Ticks::ZERO);
         let end = sel.iter().map(|n| n.end()).max().unwrap_or(Ticks::ZERO);
+        let clip = self.project().track(t).and_then(|tr| tr.clip(c));
+        let to_tl = clip.map_or(Ticks::ZERO, |clip| clip.start - clip.offset);
+        let offset = self.copies_offset(to_tl + start, end - start);
+        let (commands, ids) = self.copies_after(t, c, &sel, offset);
+        if self.exec(Command::Batch {
+            label_key: "cmd.duplicate".into(),
+            commands,
+        }) {
+            self.selected_notes = ids;
+        }
+    }
+
+    /// How far after notes that begin at `from` on the timeline and last `span` their copies
+    /// go: `span` rounded up to the grid.
+    pub(crate) fn copies_offset(&self, from: Ticks, span: Ticks) -> Ticks {
         let grid = self.piano_roll.grid;
-        let span = end - start;
-        let offset = if grid == crate::views::bars::BAR_GRID {
+        if grid == crate::views::bars::BAR_GRID {
             // Whole bars of the metre where the notes are, through its changes (review 5):
             // the fewest that hold the span, the copy at the same place in its bar.
             let p = self.project();
-            let to_tl = p
-                .track(t)
-                .and_then(|tr| tr.clip(c))
-                .map_or(Ticks::ZERO, |clip| clip.start - clip.offset);
-            let from = to_tl + start;
             let mut k = 1;
             loop {
                 let o = crate::views::bars::add_bars(p, from, k) - from;
@@ -3423,7 +3456,18 @@ impl CantusApp {
             }
         } else {
             Ticks(((span.0 + grid.0 - 1) / grid.0).max(1) * grid.0)
-        };
+        }
+    }
+
+    /// The commands that copy `sel`, notes of a clip, `offset` later in it, and the copies.
+    pub(crate) fn copies_after(
+        &mut self,
+        t: TrackId,
+        c: ClipId,
+        sel: &[cantus_core::Note],
+        offset: Ticks,
+    ) -> (Vec<Command>, Vec<cantus_core::NoteId>) {
+        let end = sel.iter().map(|n| n.end()).max().unwrap_or(Ticks::ZERO);
         let copies: Vec<_> = sel
             .iter()
             .map(|n| {
@@ -3463,12 +3507,7 @@ impl CantusApp {
         // ...and the copies of a linked clip that showed what it showed (ADR 0037).
         let follow = cantus_core::links::follow_window(self.project(), (t, c), &commands);
         commands.extend(follow);
-        if self.exec(Command::Batch {
-            label_key: "cmd.duplicate".into(),
-            commands,
-        }) {
-            self.selected_notes = ids;
-        }
+        (commands, ids)
     }
 
     // ---- appearance -----------------------------------------------------------------
@@ -3578,9 +3617,27 @@ impl CantusApp {
         self.auditions.push((track, pitch, Instant::now()));
     }
 
+    /// r51:conductor — sound these notes together (a move on the score). What a track of
+    /// theirs was still sounding stops first, so a key held down plays each step and piles
+    /// nothing up.
+    pub fn audition_together(&mut self, notes: &[(TrackId, u8)]) {
+        let mut i = 0;
+        while i < self.auditions.len() {
+            if notes.iter().any(|(t, _)| *t == self.auditions[i].0) {
+                let (track, pitch, _) = self.auditions.remove(i);
+                self.engine.note_off(track, pitch);
+            } else {
+                i += 1;
+            }
+        }
+        for (track, pitch) in notes {
+            self.audition(*track, *pitch);
+        }
+    }
+
     /// r39:el-views — the pitches a click on the keyboard is sounding on `track` now, as
     /// a 128-bit set (the piano roll lights those keys).
-    pub(crate) fn auditioned(&self, track: TrackId) -> u128 {
+    pub fn auditioned(&self, track: TrackId) -> u128 {
         self.auditions
             .iter()
             .filter(|(t, p, _)| *t == track && *p < 128)
@@ -3633,6 +3690,7 @@ impl CantusApp {
     /// word: it knows an insert by its id, place and kind.
     pub(crate) fn other_project(&mut self) {
         self.epoch += 1;
+        crate::score_scope::read_back(self); // r51:conductor
         let old = std::mem::take(&mut *self.fx);
         self.fx.pos = old.pos;
         self.fx.injected = old.injected;
@@ -4521,6 +4579,10 @@ impl CantusApp {
             Cut => self.clipboard_cut(),
             Copy => self.clipboard_copy(),
             Paste => self.clipboard_paste(),
+            // r51:conductor — the notes selected on the score, whatever clips they are in.
+            Duplicate if self.score_moves() => self.score_duplicate(),
+            Quantize if self.score_moves() => self.score_quantize(),
+            Delete if self.score_moves() => self.score_delete(),
             Duplicate => {
                 if self.editing_clips() {
                     self.duplicate_clips();
@@ -4633,8 +4695,12 @@ impl CantusApp {
             SelectLinked => self.select_linked(),
             LinkTo => self.open_link_picker(None),
             // In the mixer the arrows walk the strips (§10).
-            NudgeLeft if self.focus == EditFocus::Mixer => self.step_strip(-1),
-            NudgeRight if self.focus == EditFocus::Mixer => self.step_strip(1),
+            NudgeLeft if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(-1)
+            }
+            NudgeRight if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(1)
+            }
             NudgeLeft => self.nudge(-1, false),
             NudgeRight => self.nudge(1, false),
             NudgeLeftBar => self.nudge(-1, true),

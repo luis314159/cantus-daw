@@ -40,7 +40,13 @@ impl Placement {
     }
 }
 
-fn glyph_shape(painter: &Painter, c: char, size: f32, at: Pos2, color: Color32) -> Option<Shape> {
+pub(super) fn glyph_shape(
+    painter: &Painter,
+    c: char,
+    size: f32,
+    at: Pos2,
+    color: Color32,
+) -> Option<Shape> {
     let font = crate::design::music_font(size);
     let galley = painter.layout_no_wrap(c.to_string(), font, color);
     let row = galley.rows.first()?;
@@ -155,6 +161,42 @@ pub fn paint(
     selected: &dyn Fn(u64) -> bool,
     clip: Rect,
 ) {
+    paint_ranges(
+        painter,
+        list,
+        std::slice::from_ref(&(0..list.items.len())),
+        pl,
+        ink,
+        selected,
+        clip,
+    )
+}
+
+/// r51:conductor — paint a page of the screen's: as [`paint`], its systems out of `clip`
+/// skipped whole (an orchestra's page holds a hundred thousand items, a window a few
+/// thousand).
+pub fn paint_page(
+    painter: &Painter,
+    page: &cantus_score::layout::Page,
+    pl: &Placement,
+    ink: &ScoreInk,
+    selected: &dyn Fn(u64) -> bool,
+    clip: Rect,
+) {
+    // The margin `paint_ranges` gives each item.
+    let ranges = page.visible(pl.back(clip.min).1 - 2.0, pl.back(clip.max).1 + 2.0);
+    paint_ranges(painter, &page.list, &ranges, pl, ink, selected, clip)
+}
+
+fn paint_ranges(
+    painter: &Painter,
+    list: &DisplayList,
+    ranges: &[std::ops::Range<usize>],
+    pl: &Placement,
+    ink: &ScoreInk,
+    selected: &dyn Fn(u64) -> bool,
+    clip: Rect,
+) {
     // The music font is the app's (its start-up registers it); a context that has not got
     // it yet (a tool, a test) takes it now and draws from the next pass.
     let ctx = painter.ctx();
@@ -174,8 +216,8 @@ pub fn paint(
         _ => ink.ink,
     };
     let em = EM_IN_SPACES * pl.space;
-    let mut shapes: Vec<Shape> = Vec::with_capacity(list.items.len());
-    for it in &list.items {
+    let mut shapes: Vec<Shape> = Vec::with_capacity(ranges.iter().map(|r| r.len()).sum());
+    for it in ranges.iter().flat_map(|r| &list.items[r.clone()]) {
         let b = it.bounds();
         let r = Rect::from_min_max(pl.at(b[0], b[1]), pl.at(b[2], b[3])).expand(pl.space * 2.0);
         if !r.intersects(clip) {
@@ -254,15 +296,18 @@ pub fn paint(
                 x1,
                 y1,
                 h,
-                owner,
+                notes,
             } => {
+                // r51:conductor — it belongs to every note it joins.
+                let all = !notes.is_empty() && notes.iter().all(|n| selected(*n));
+                let color = if all { ink.selected } else { ink.ink };
                 let pts = vec![
                     pl.at(*x0, *y0),
                     pl.at(*x1, *y1),
                     pl.at(*x1, y1 + h),
                     pl.at(*x0, y0 + h),
                 ];
-                shapes.push(Shape::convex_polygon(pts, color_of(*owner), Stroke::NONE));
+                shapes.push(Shape::convex_polygon(pts, color, Stroke::NONE));
             }
             Item::Curve {
                 p,

@@ -4,28 +4,138 @@
 
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
+use crate::score_job::Job;
+use cantus_core::arrange::FolderId;
 use cantus_core::notation::ScoreSettings;
-use cantus_core::{ClipId, Command, Note, NoteId, Ticks, TrackId};
-use cantus_score::build::{build, PartSource, Song};
-use cantus_score::layout::{engrave, Engraved, Format, LayoutOptions, Paper};
+use cantus_core::{ClipId, Command, Ticks, TrackId};
+use cantus_score::build::{Builder, PartSource};
+use cantus_score::conductor::Order;
+use cantus_score::layout::{engrave, Engraved, Format, LayoutOptions, Page, Paper, SystemMap};
+use cantus_score::source::Names;
 use cantus_score::text::TextMeasure;
 use cantus_score::{model::Dur, Score};
 use std::path::{Path, PathBuf};
 
-/// What a score shows: a clip's part, or a whole track's.
+/// What a score shows: a clip's part, a whole track's, or several tracks' stacked as a
+/// conductor's score (`crate::score_scope` says which).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Scope {
     Clip(TrackId, ClipId),
     Track(TrackId),
-    /// Every note track, one part each (the song's score: MusicXML and PDF only).
+    /// r51:conductor — the tracks selected in the arrangement.
+    Tracks,
+    /// r51:conductor — a folder's tracks.
+    Folder(FolderId),
+    /// Every note track, one part each.
     Song,
+}
+
+/// What an engraving was made from: while it is the same, so is the engraving.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CacheKey {
+    revision: u64,
+    pub(crate) scope: Scope,
+    /// The tracks the scope came to (another selection is no edit: the revision stays).
+    pub(crate) tracks: Vec<TrackId>,
+    pub(crate) order: Order,
+    size: u32,
+    kind: u32,
+    artist: String,
+    pub(crate) lane: bool, // r45:tab-staff: the lane's
+}
+
+impl CacheKey {
+    pub(crate) fn of(app: &CantusApp, scope: Scope, format: Format) -> CacheKey {
+        let (size, kind) = match format {
+            Format::Continuous => (0, 0),
+            Format::Wrap { width } => ((width * 4.0).round() as u32, 1),
+            Format::Pages(p) => ((p.width_mm * 10.0) as u32, 2),
+        };
+        // r45:tab-staff (ADR 0172's amendment) — under the roll the tab lane is the
+        // tablature: while it is open the staff there leaves out a part's tablature staff
+        // (the tablature alone stays: it is the only staff).
+        let lane = matches!(format, Format::Continuous)
+            && match scope {
+                Scope::Clip(t, _) | Scope::Track(t) => crate::views::tab_view::is_open(app, t),
+                Scope::Tracks | Scope::Folder(_) | Scope::Song => false,
+            };
+        CacheKey {
+            revision: app.bus.revision(),
+            scope,
+            tracks: crate::score_scope::tracks(app, scope, false),
+            order: app.score.order,
+            size,
+            kind,
+            artist: app.settings.export.tags.artist.clone(),
+            lane,
+        }
+    }
+
+    /// The same tracks in the same order and place, though an edit or a width apart.
+    pub(crate) fn same_view(&self, other: &CacheKey) -> bool {
+        self.scope == other.scope
+            && self.tracks == other.tracks
+            && self.order == other.order
+            && self.kind == other.kind
+            && self.lane == other.lane
+    }
 }
 
 /// An engraving kept until something it depends on changes.
 pub struct Cached {
-    key: (u64, Scope, u32, u32, String, bool), // r45:tab-staff: the lane's
+    pub(crate) key: CacheKey,
     pub score: Score,
     pub engraved: Engraved,
+    /// r51:conductor — the note of the project behind each one drawn.
+    pub names: Names,
+    /// r51:conductor — the track of each part, as they stand, and its staves.
+    pub parts: Vec<(TrackId, std::ops::Range<usize>)>,
+}
+
+impl Cached {
+    /// r51:conductor — whether it is of what `scope` shows now, though maybe an edit or a
+    /// width behind.
+    pub fn shows(&self, app: &CantusApp, scope: Scope) -> bool {
+        self.key.scope == scope
+            && self.key.order == app.score.order
+            && self.key.tracks == crate::score_scope::shown(app, scope)
+    }
+
+    /// r51:conductor — a track's part.
+    pub fn part_of(&self, track: TrackId) -> Option<&cantus_score::model::Part> {
+        let i = self.parts.iter().position(|p| p.0 == track)?;
+        self.score.parts.get(i)
+    }
+
+    /// r51:conductor — the staff of `track`'s part nearest to the height `y` of a page: which
+    /// of its staves, and where its top line is.
+    pub(crate) fn staff_of(&self, page: &Page, track: TrackId, y: f32) -> Option<(usize, f32)> {
+        let (sys, top) = self.staff(page, track, y, None)?;
+        let first = self.parts.iter().find(|p| p.0 == track)?.1.start;
+        let i = sys.staff_tops.iter().position(|t| *t == top)?;
+        Some((i - first, top))
+    }
+
+    /// r51:conductor — as [`Self::staff_of`], with its system; or of its staff `nth`.
+    pub(crate) fn staff<'a>(
+        &self,
+        page: &'a Page,
+        track: TrackId,
+        y: f32,
+        nth: Option<usize>,
+    ) -> Option<(&'a SystemMap, f32)> {
+        let staves = &self.parts.iter().find(|p| p.0 == track)?.1;
+        let off = |t: f32| (t + 2.0 - y).abs();
+        page.systems
+            .iter()
+            .flat_map(|s| {
+                let tops = staves.clone().filter_map(|i| s.staff_tops.get(i));
+                tops.enumerate()
+                    .filter(|(i, _)| nth.is_none_or(|n| n == *i))
+                    .map(move |(_, t)| (s, *t))
+            })
+            .min_by(|a, b| off(a.1).total_cmp(&off(b.1)))
+    }
 }
 
 /// Entering notes on the staff, MuseScore's way: a value chosen by number, a note by its
@@ -64,10 +174,42 @@ pub struct ScoreUi {
     pub drawn_pass: u64,
     /// The pointer is over a score's toolbar (a press there keeps the keys).
     pub bar_hovered: bool,
-    /// The part's name while it is being typed.
-    pub name_edit: Option<String>,
+    /// A part's name while it is being typed, and whose.
+    pub name_edit: Option<(TrackId, String)>,
     /// A print on its way: what it did comes back here (`poll_print`).
     pub printing: Option<std::sync::mpsc::Receiver<&'static str>>,
+    /// r51:conductor — what the pane follows, and the order of a conductor's parts.
+    pub source: crate::score_scope::Source,
+    pub order: Order,
+    /// r51:conductor — the notes selected on the score, over any of its tracks and clips.
+    pub selection: crate::score_select::Selection,
+    /// r51:conductor — the score has the keys this frame: it was clicked last, it is on
+    /// screen (a closed pane keeps `focused`), and the keyboard has not gone to another area.
+    pub has_keys: bool,
+    /// r51:conductor — of the staff under the piano roll and the pane, the one last clicked:
+    /// what it shows is what an edit may reach.
+    pub place: crate::views::score_view::Place,
+    /// r51:conductor — the score is what is being edited: clicked last of the areas and on
+    /// screen. Unlike the keys it stays while a menu is used, so Edit ▸ Delete takes what the
+    /// Delete key would.
+    pub edits: bool,
+    working: bool,
+    /// r51:conductor — the pane shows the project as it is now; false while an engraving is
+    /// on its way (`crate::score_job`).
+    pub pane_current: bool,
+    pub(crate) engraver: Option<crate::score_job::Engraver>,
+    /// r51:conductor — the folder last shown: what *Folder* goes back to.
+    pub(crate) folder: Option<FolderId>,
+    /// r51:conductor — a box or a move going on.
+    pub(crate) drag: Option<crate::views::score_drag::Drag>,
+    /// r51:conductor — since when the pane waits for a score it has no picture of (seconds of
+    /// the interface's clock), and the empty staves it shows meanwhile.
+    pub(crate) pane_waits: Option<f64>,
+    pub(crate) skeleton: Option<Cached>,
+    /// r51:conductor — the system the playhead was last followed into.
+    pub(crate) followed: Option<usize>,
+    /// r51:conductor — how far the pane's bar has given way to its width.
+    pub bar_step: crate::views::score_bar::Step,
 }
 
 impl Default for ScoreUi {
@@ -75,8 +217,8 @@ impl Default for ScoreUi {
         ScoreUi {
             split_open: false,
             split_h: 210.0,
-            split_space: 7.0,
-            pane_space: 7.0,
+            split_space: SPACE,
+            pane_space: SPACE,
             split_scroll: 0.0,
             pane_scroll: 0.0,
             follow: true,
@@ -89,45 +231,90 @@ impl Default for ScoreUi {
             bar_hovered: false,
             name_edit: None,
             printing: None,
+            source: Default::default(),
+            order: Order::Song,
+            selection: Default::default(),
+            has_keys: false,
+            place: crate::views::score_view::Place::Pane,
+            edits: false,
+            working: false,
+            pane_current: true,
+            engraver: None,
+            folder: None,
+            drag: None,
+            pane_waits: None,
+            skeleton: None,
+            followed: None,
+            bar_step: crate::views::score_bar::Step::Whole,
         }
+    }
+}
+
+impl ScoreUi {
+    /// r51:conductor — the score in `place` was clicked: the keys and the edits are its own.
+    pub fn take_keys(&mut self, place: crate::views::score_view::Place) {
+        self.focused = true;
+        self.working = true;
+        self.place = place;
+    }
+
+    /// r51:conductor — another area was clicked, or the keyboard went to it.
+    pub fn let_go(&mut self) {
+        self.focused = false;
+        self.working = false;
+        self.edits = false;
+        self.has_keys = false;
     }
 }
 
 /// The smallest and largest staff space, points.
 pub const SPACE_RANGE: (f32, f32) = (3.0, 20.0);
 
+/// r51:conductor — the sizes *−* and *+* go through, percent.
+const SIZES: [f32; 14] = [
+    45.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 110.0, 125.0, 150.0, 175.0, 200.0, 240.0, 285.0,
+];
+/// Points per staff space at 100 % of size.
+pub const SPACE: f32 = 7.0;
+
+/// The next size up or down from `space`.
+pub fn next_size(space: f32, up: bool) -> f32 {
+    let now = space / SPACE * 100.0;
+    let next = if up {
+        SIZES.iter().find(|s| **s > now + 0.5)
+    } else {
+        SIZES.iter().rev().find(|s| **s < now - 0.5)
+    };
+    let to = next.map_or(space, |s| s / 100.0 * SPACE);
+    to.clamp(SPACE_RANGE.0, SPACE_RANGE.1)
+}
+
 /// The text faces the score's words are measured and set in.
 pub fn measure() -> TextMeasure {
     TextMeasure::new(Some(crate::design::score_faces()))
 }
 
-/// The parts a scope writes.
-pub fn parts(app: &CantusApp, scope: Scope) -> Vec<PartSource> {
+/// The parts of a scope's `tracks`, and the note each of theirs is.
+pub(crate) fn parts_of(
+    app: &CantusApp,
+    scope: Scope,
+    tracks: &[TrackId],
+) -> (Vec<PartSource>, Names) {
     let p = app.project();
-    match scope {
-        Scope::Clip(t, c) => p
-            .track(t)
-            .and_then(|tr| {
-                tr.clip(c)
-                    .map(|cl| vec![cantus_score::source::clip_part(tr, cl)])
-            })
-            .unwrap_or_default(),
-        Scope::Track(t) => p
-            .track(t)
-            .map(|tr| vec![cantus_score::source::track_part(tr)])
-            .unwrap_or_default(),
-        Scope::Song => p
-            .tracks
-            .iter()
-            .filter(|tr| !tr.clips.iter().all(|c| c.notes.is_empty()))
-            .map(cantus_score::source::track_part)
+    let mut names = Names::default();
+    let tracks = tracks.iter().filter_map(|t| p.track(*t));
+    let parts = match scope {
+        Scope::Clip(_, c) => tracks
+            .filter_map(|t| Some(names.clip_part(t, t.clip(c)?)))
             .collect(),
-    }
+        _ => tracks.map(|t| names.track_part(t)).collect(),
+    };
+    (parts, names)
 }
 
 /// The range a clip's score covers (its window, to whole bars); a track's and the song's
 /// cover their notes.
-fn range(app: &CantusApp, scope: Scope) -> Option<(i64, i64)> {
+pub(crate) fn range(app: &CantusApp, scope: Scope) -> Option<(i64, i64)> {
     match scope {
         Scope::Clip(t, c) => {
             let clip = app.project().track(t)?.clip(c)?;
@@ -139,68 +326,21 @@ fn range(app: &CantusApp, scope: Scope) -> Option<(i64, i64)> {
 
 /// The logical score of a scope.
 pub fn score_of(app: &CantusApp, scope: Scope) -> Score {
-    let p = app.project();
-    let tempo = p.tempo_map();
-    let song = Song {
-        title: p.name.clone(),
-        composer: app.settings.export.tags.artist.clone(),
-        tempo: &tempo,
-        key: p.key,
-    };
-    build(&song, &parts(app, scope), range(app, scope))
+    let key = CacheKey::of(app, scope, Format::Pages(Paper::A4));
+    Job::new(app, key, Format::Pages(Paper::A4)).score(&mut Builder::default())
 }
 
-/// The engraving of `scope` in `format`, from `cache` when nothing changed.
+/// The engraving of `scope` in `format`, from `cache` when nothing changed. Made here and
+/// now: a view of several tracks asks `crate::score_job::bring` instead.
 pub fn engraved<'a>(
     app: &CantusApp,
     cache: &'a mut Option<Cached>,
     scope: Scope,
     format: Format,
 ) -> &'a Cached {
-    let (a, b) = match format {
-        Format::Continuous => (0, 0),
-        Format::Wrap { width } => ((width * 4.0).round() as u32, 1),
-        Format::Pages(p) => ((p.width_mm * 10.0) as u32, 2),
-    };
-    // r45:tab-staff (ADR 0172's amendment) — under the roll the tab lane is the tablature:
-    // while it is open the staff there leaves out a part's tablature staff (the tablature
-    // alone stays: it is the only staff).
-    let lane = matches!(format, Format::Continuous)
-        && match scope {
-            Scope::Clip(t, _) | Scope::Track(t) => crate::views::tab_view::is_open(app, t),
-            Scope::Song => false,
-        };
-    let key = (
-        app.bus.revision(),
-        scope,
-        a,
-        b,
-        app.settings.export.tags.artist.clone(),
-        lane,
-    );
+    let key = CacheKey::of(app, scope, format);
     if cache.as_ref().is_none_or(|c| c.key != key) {
-        let mut score = score_of(app, scope);
-        if lane {
-            use cantus_core::notation::TabStaff;
-            for p in score.parts.iter_mut() {
-                if p.tab_staff == TabStaff::StaffAndTab {
-                    p.tab_staff = TabStaff::Staff;
-                }
-            }
-        }
-        let engraved = engrave(
-            &score,
-            &LayoutOptions {
-                format,
-                text: measure(),
-                header: matches!(format, Format::Pages(_)),
-            },
-        );
-        *cache = Some(Cached {
-            key,
-            score,
-            engraved,
-        });
+        *cache = Some(Job::new(app, key, format).run(&mut Builder::default()));
     }
     cache.as_ref().expect("filled above")
 }
@@ -211,7 +351,8 @@ fn file_name(app: &CantusApp, scope: Scope, ext: &str) -> String {
     let base = match scope {
         Scope::Clip(t, c) => p.track(t).and_then(|tr| tr.clip(c)).map(|c| c.name.clone()),
         Scope::Track(t) => p.track(t).map(|tr| tr.name.clone()),
-        Scope::Song => None,
+        Scope::Folder(f) => p.folder(f).map(|f| f.name.clone()),
+        Scope::Tracks | Scope::Song => None,
     }
     .filter(|n| !n.trim().is_empty())
     .unwrap_or_else(|| p.name.clone());
@@ -222,9 +363,14 @@ fn file_name(app: &CantusApp, scope: Scope, ext: &str) -> String {
     format!("{clean}.{ext}")
 }
 
-/// MusicXML of a scope.
+/// MusicXML of a scope. The song's file holds every note track, the drum kits too (at their
+/// pads' pitches): a file another program opens must not lose a track without a word.
 pub fn musicxml(app: &CantusApp, scope: Scope) -> String {
-    let score = score_of(app, scope);
+    let mut key = CacheKey::of(app, scope, Format::Pages(Paper::A4));
+    if scope == Scope::Song {
+        key.tracks = crate::score_scope::tracks(app, scope, true);
+    }
+    let score = Job::new(app, key, Format::Pages(Paper::A4)).score(&mut Builder::default());
     cantus_score::musicxml::write(
         &score,
         &cantus_score::musicxml::XmlOptions {
@@ -554,79 +700,6 @@ impl CantusApp {
         ok
     }
 
-    /// The notes of the selected clip that are selected.
-    fn score_selection(&self) -> Option<(TrackId, ClipId, Vec<Note>)> {
-        let (t, c) = self.selected_track.zip(self.selected_clip)?;
-        let clip = self.project().track(t)?.clip(c)?;
-        let sel: Vec<Note> = clip
-            .notes
-            .iter()
-            .filter(|n| self.selected_notes.contains(&n.id))
-            .cloned()
-            .collect();
-        (!sel.is_empty()).then_some((t, c, sel))
-    }
-
-    /// Move the selected notes a step on the staff (a degree of the song's key, or a
-    /// semitone without one), or an octave.
-    pub fn score_step(&mut self, steps: i32, octave: bool) {
-        let Some((t, c, sel)) = self.score_selection() else {
-            return;
-        };
-        let key = self.project().key;
-        let moved: Option<Vec<Note>> = sel
-            .iter()
-            .map(|n| {
-                let p = if octave {
-                    let p = n.pitch as i32 + 12 * steps;
-                    (0..=127).contains(&p).then_some(p as u8)
-                } else {
-                    match key {
-                        Some(k) => k.step(k.snap(n.pitch), steps).filter(|p| *p != n.pitch),
-                        None => {
-                            let p = n.pitch as i32 + steps;
-                            (0..=127).contains(&p).then_some(p as u8)
-                        }
-                    }
-                }?;
-                Some(Note {
-                    pitch: p,
-                    ..n.clone()
-                })
-            })
-            .collect();
-        let Some(notes) = moved else { return };
-        if let Some(first) = notes.first() {
-            self.audition(t, first.pitch);
-        }
-        self.exec(Command::Batch {
-            label_key: "cmd.score.move".into(),
-            commands: vec![Command::SetNotes {
-                track: t,
-                clip: c,
-                notes,
-            }],
-        });
-    }
-
-    /// Delete the selected notes.
-    pub fn score_delete(&mut self) {
-        let Some((t, c, sel)) = self.score_selection() else {
-            return;
-        };
-        let ids: Vec<NoteId> = sel.iter().map(|n| n.id).collect();
-        if self.exec(Command::Batch {
-            label_key: "cmd.score.delete".into(),
-            commands: vec![Command::RemoveNotes {
-                track: t,
-                clip: c,
-                ids,
-            }],
-        }) {
-            self.selected_notes.clear();
-        }
-    }
-
     /// Enter a note by its letter (0 = C … 6 = B) at the entry cursor, in the selected
     /// clip: the key's alteration for that letter, the octave nearest the last note, the
     /// cursor's value; the cursor moves on past it.
@@ -840,12 +913,24 @@ pub fn keys(app: &mut CantusApp, ctx: &egui::Context) {
     use egui::{Key, Modifiers};
     poll_print(app);
     let pass = crate::windows::pass_nr(ctx);
-    if !app.score.focused || app.score.drawn_pass + 1 < pass {
+    let shown = app.score.drawn_pass + 1 >= pass;
+    app.score.has_keys = app.score.focused && shown;
+    app.score.edits = app.score.working && shown;
+    if !app.score.has_keys {
         return;
     }
     // Exactly these modifiers (review, finding 4): egui's `consume_key` matches logically
     // and would take Shift+↑ (transpose an octave) or Alt+C (count-in) as well.
     let take = |k: Key, m: Modifiers| ctx.input_mut(|i| take_exact(i, k, m));
+    // r51:conductor — Esc in a drag: as if it had not begun.
+    if app.score.drag.is_some() {
+        if take(Key::Escape, Modifiers::NONE) {
+            if let Some(d) = app.score.drag.take() {
+                d.put_back(app);
+            }
+        }
+        return;
+    }
     // Esc leaves note input; outside it, it is the keymap's (clear the selection).
     if app.score.entry.is_some() && take(Key::Escape, Modifiers::NONE) {
         app.score.entry = None;

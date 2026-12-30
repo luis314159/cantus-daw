@@ -212,6 +212,7 @@ pub fn group(g: &[Stemmed], out: &mut Vec<Item>) -> Vec<f32> {
                 k += 1;
                 continue;
             };
+            let from = k;
             let (a, b) = match mark {
                 BeamMark::Begin => {
                     let mut e = k + 1;
@@ -236,7 +237,7 @@ pub fn group(g: &[Stemmed], out: &mut Vec<Item>) -> Vec<f32> {
                 x1: b,
                 y1: top_of(b, level),
                 h,
-                owner: None,
+                notes: g[from..=k].iter().filter_map(|s| s.owner).collect(),
             });
             k += 1;
         }
@@ -285,6 +286,31 @@ mod tests {
             assert!(y_of(g[k].hi) - t >= 3.0 - 1e-4, "stem {k} too short: {t}");
         }
         assert!(out.iter().any(|i| matches!(i, Item::Beam { .. })));
+    }
+
+    /// r51:conductor — a beam names every stem it joins; a hook its own alone.
+    #[test]
+    fn a_beam_knows_its_notes() {
+        let mut g = vec![
+            s(0.0, 0, Stem::Up),
+            s(2.0, 0, Stem::Up),
+            s(4.0, 0, Stem::Up),
+        ];
+        for (k, n) in g.iter_mut().enumerate() {
+            n.owner = Some(7 + k as u64);
+        }
+        g[0].beams = vec![BeamMark::Begin];
+        g[2].beams = vec![BeamMark::End, BeamMark::HookBackward];
+        let mut out = Vec::new();
+        group(&g, &mut out);
+        let beams: Vec<&[u64]> = out
+            .iter()
+            .filter_map(|i| match i {
+                Item::Beam { notes, .. } => Some(notes.as_slice()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(beams, [&[7, 8, 9][..], &[9]]);
     }
 
     #[test]

@@ -124,6 +124,9 @@ pub mod samples;
 pub mod save_job;
 /// The score: its view state, files and edits (round 32, ADR 0075).
 pub mod score;
+pub mod score_job; // r51:conductor (ADR 0202): engraved off the interface's thread
+pub mod score_scope; // r51:conductor: the tracks a score shows
+pub mod score_select; // r51:conductor: the score's selection over several clips
 pub mod screen_scale;
 pub mod sectio_ui; // r37:piano (ADR 0099): Sectio in the app
 pub mod session_play; // r33:session (ADR 0076)
