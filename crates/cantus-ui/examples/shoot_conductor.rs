@@ -77,7 +77,7 @@ fn track(p: &mut Project, src: &PartSource, c: u32) -> TrackId {
         for n in &src.notes {
             let at = Ticks(n.start + turn * bars);
             let mut note = p.make_note(at, Ticks(n.len), n.pitch, n.velocity);
-            note.tech = src.techs.get(&n.id).copied().unwrap_or_default();
+            note.tech = src.techs.get(&n.id).copied();
             clip.notes.push(note);
         }
     }
@@ -92,7 +92,7 @@ fn song() -> Project {
     let mut p = Project::new(named("Pasaje para cuerdas y piano"));
     p.key = strings.key;
     p.tempo_bpm = strings.tempo.bpm_at(0.0);
-    let mut folder = |p: &mut Project, name: &str, c: u32| {
+    let folder = |p: &mut Project, name: &str, c: u32| {
         let id = FolderId(p.alloc_id());
         p.folders.push(TrackFolder {
             id,
