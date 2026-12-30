@@ -26,6 +26,17 @@ Play and Edit in the program, for the alto and the tenor, in Slate, Night and Pa
 
 **Part 14, rest: one line of it is not met.** The scene itself asks for no frame and makes nothing at rest (a test counts its pictures, patches and meshes over 120 frames). But the shell asks for 60 frames a second for every open instrument editor (`frame.rs`, `ticker::moving(…, Live)`), because a note from a MIDI keyboard does not wake the interface. It is so for all the instruments, *Classic* included, and it was left alone here.
 
+**What it costs.** Twelve pictures in the program, 1.37 MB; an open saxophone keeps 14 MB as decoded, gone with its editor. A settled frame makes 667 allocations in Play against the *Classic* cards' 497, and 526 against 505 in Edit, counted side by side in one test.
+
+**The tests.** `halitus_face_e2e` (15, through `CantusApp::assemble` and the real engine), `halitus_face_budget` (2), `halitus` and `halitus_edit` in `faces_words_fit` (Spanish and English, 75, 100 and 200 %), and the unit tests beside the code: the fingering table against the published chart for all 64 notes, the pictures' hashes, the inks' contrast in the three rooms, and over every unit `no_two_units_share_material_and_accent`. Two corrections to the breath's own test, where the window was right: it read the keys as if none were pressed, and it held the keywork's outline to the bit, where a screen pixel is a mean that takes in the lit tube beside it. It now reads the pressed keys, and the inside of the keywork, at the same two levels.
+
+**What the tests cannot say**, and only a person at a screen can:
+
+1. The picture on a real graphics card: every picture here was rasterised on the processor. Play with it at 100, 125 and 200 %, in Slate, and look for seams round the brass frame and for flicker when notes are quick.
+2. A keyboard and a wind controller: that the fingering keeps up with a fast run, and that the hairpin follows the breath.
+3. A saxophonist: the fingerings, above all B♭ (the side key), F♯ (the middle finger's) and the palm keys, are a band method's first choices; a player may expect others.
+4. The hand: whether the tube, the mouthpiece's cork and the bell are found without reading the help line.
+
 ## Boards
 
 | File (each at `-100` and `-200`) | What |
@@ -193,11 +204,11 @@ About **2 500 lines** with 600 of tests (Arcus's front is 2 640). Slate has no b
 
 ## Score
 
-**Arcus as it is in Cantus: 8.5. This design, as pictures: 9.4** (the first pass, 9.1). My own judgement, on one scale; no second reader has seen this pass. What rose: the fingering can be read on the instrument at 100 %, the chart explains itself, the metal and keywork stand nearer the photographs, Paper is calm.
+**As built: 9.3**, my own judgement, on the scale where Arcus as it is in Cantus is 8.5. The design as pictures was 9.4 (the first pass, 9.1). The built window matches the boards in Night and Paper, and Slate, which had no board, is as calm as Night. It loses a tenth to what is written under "What the tests cannot say": nobody has played it on a real screen yet. The coordinator gave the first built pictures 9.
 
 What keeps it below 10:
 
-1. **It is not built.** Frame cost, the look in egui's own blending and the gestures are unproven. The boards' blending was done in Python, though by the operations the app has.
+1. **It has not been seen on a real screen or by a player**, and the shell keeps every open instrument at 60 frames a second, this one too.
 2. **The breath's shape is computed, not heard.** A held note's picture does not swell with it. The cure is the three telemetry slots, left for later.
 3. **A key's travel cannot be seen**, 2 to 3 px at 100 %. The mark and the darkened cup say it instead, and the darkening is a convention, not light.
 4. **The keywork is still simpler than a real one's.** Beside the photographs the palm keys are plain leaves where real ones are open loops, the bell's guard is flatter, there are fewer posts between body and bell, and the cups are milkier than polished brass.
