@@ -195,6 +195,12 @@ Before the round's last suite:
    suite (2026-12-04) started with 30 GB free on F: and stopped after cantus-engine at 7 GB.
    Another project's session had built 52 GB on the same disk meanwhile; our own target
    held 4.6 GB. `SUITE_FROM=<package>` resumed the run where it stopped.
+7. **A hosted runner's disk is smaller than ours.** Round 51's first rehearsal (52668681014)
+   lost Linux while it was still building: cantus-ui had 548 test programs of about 100 MB
+   (476 when they last fitted), and the runner died without a log. Linux and the Mac now run
+   `tools/ci/suite.sh`: the same whole suite, each part's programs deleted before the next. A
+   job that ends with no failed step and no log is read in its annotations
+   (`check-runs/<job id>/annotations`): "No space left on device", or no machine to run on.
 
 ### L12 No test is quarantined without its cause hunted the same day
 

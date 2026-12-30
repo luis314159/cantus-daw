@@ -303,7 +303,9 @@ jobs:
       - run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
-      - run: cargo test --workspace --no-fail-fast
+      # The whole suite, a part at a time, each part's programs deleted after it: all of them at
+      # once filled this disk in round 51's first rehearsal (52668681014).
+      - run: bash tools/ci/suite.sh
       # beta.22's first rehearsal (48071690735) passed every step and failed after them: the
       # runner's disk was full when the Rust cache was saved. The suite's test programs are
       # most of target/ and nothing after this step runs them (RELEASING L11, step 4).
@@ -403,7 +405,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
-      - run: cargo test --workspace --no-fail-fast
+      # In parts, as on Linux (tools/ci/suite.sh): this runner's disk is no larger.
+      - run: bash tools/ci/suite.sh
 
   macos:
     # The Mac's files; its suite is `macos-test`, beside it, and nothing is published unless

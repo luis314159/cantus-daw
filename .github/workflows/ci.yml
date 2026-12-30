@@ -40,6 +40,7 @@ on:
       - "docs/RELEASING.md"
       - "docs/releases/PREFLIGHT.md"
       - "tools/release/**"
+      - "tools/ci/**"
       - "tools/soundlab/subjects/**"
       - "web/src/top.rs"
       - "web/build.rs"
@@ -62,6 +63,7 @@ on:
       - "docs/RELEASING.md"
       - "docs/releases/PREFLIGHT.md"
       - "tools/release/**"
+      - "tools/ci/**"
       - "tools/soundlab/subjects/**"
       - "web/src/top.rs"
       - "web/build.rs"
@@ -132,7 +134,7 @@ jobs:
       # Whole: one run shows every failing binary (docs/RELEASING.md L2).
       - name: test
         shell: bash
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}cargo test --workspace --no-fail-fast
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a bash tools/ci/suite.sh' || 'cargo test --workspace --no-fail-fast' }}
       # The engine on a three-worker pool with the schedule fuzz's stalls (ADR 0031 R13,
       # round 22; ADR 0038's forked voices): every test binary of the engine, parallel =
       # serial to the bit, with stalls inside the voice forks too.

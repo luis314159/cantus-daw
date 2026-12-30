@@ -89,6 +89,7 @@ The whole suite is about 8 100 tests now. Run it with `--no-fail-fast`, so one f
 binary does not hide the rest (`docs/RELEASING.md`). cantus-ui's ~370 test executables
 take about 25 GB. Where the disk cannot hold them, `bash tools/test/ui-batches.sh` runs
 cantus-ui in batches of 20 and deletes each batch's executables after it runs.
+On GitHub, Linux and the Mac do the same with `tools/ci/suite.sh` (docs/RELEASING.md L11).
 
 The tools that run and check it (`tools/test/`, `tools/release/`):
 

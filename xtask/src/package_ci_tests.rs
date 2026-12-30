@@ -700,12 +700,37 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
             "release.yml's {name} starts before the preflight"
         );
     }
-    let suites = wf.matches("cargo test --workspace").count();
-    assert_eq!(suites, 3, "a suite per system");
+    // Windows runs its suite with cargo itself; Linux and the Mac through tools/ci/suite.sh,
+    // which builds it in parts (round 51's first rehearsal filled Linux's disk with the test
+    // programs of the whole workspace at once).
+    let in_parts = wf.matches("run: bash tools/ci/suite.sh\n").count();
+    assert_eq!(in_parts, 2, "Linux and the Mac run the suite in parts");
+    assert_eq!(wf.matches("cargo test --workspace").count(), 1, "Windows");
+    let suite = read("tools/ci/suite.sh");
+    for part in [
+        "cargo test --workspace --no-fail-fast --exclude cantus-ui\n",
+        "cargo test -p cantus-ui --lib --bins --no-fail-fast\n",
+        "cargo test -p cantus-ui --no-fail-fast \"${args[@]}\"\n",
+        "for f in \"$tests\"/*.rs; do\n",
+        "cargo test -p cantus-ui --doc --no-fail-fast\n",
+    ] {
+        assert!(suite.contains(part), "tools/ci/suite.sh leaves out {part}");
+    }
+    for line in suite.lines().filter(|l| !l.starts_with('#')) {
+        assert!(
+            !line.contains("cargo test") || line.contains("--no-fail-fast"),
+            "every part runs whole (RELEASING.md L2): {line}"
+        );
+    }
+    // The batches take the tests' files; one in a folder of its own would be left out.
+    let folders = std::fs::read_dir(crate::workspace().join("crates/cantus-ui/tests"))
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().join("main.rs").exists())
+        .count();
     assert_eq!(
-        wf.matches("cargo test --workspace --no-fail-fast").count(),
-        suites,
-        "every release suite runs whole (RELEASING.md L2)"
+        folders, 0,
+        "a cantus-ui test in a folder: tools/ci/suite.sh would skip it"
     );
     // Windows's suite runs in two jobs at once (beta.22: one took 255 of the 360 minutes
     // GitHub allows): between them they run the whole workspace, and packaging waits for both.
@@ -729,7 +754,7 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
     // plug-ins one after another): the suite and the files are two jobs that run at once,
     // and nothing is published unless both passed.
     assert!(
-        job("macos-test").contains("run: cargo test --workspace --no-fail-fast\n"),
+        job("macos-test").contains("run: bash tools/ci/suite.sh\n"),
         "the Mac's suite runs whole, in its own job"
     );
     assert!(
@@ -739,7 +764,7 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
     // Linux's one job took 292 of the 360 at beta.24 (the suite 194, the files about 95):
     // the same two jobs, on the same system, so the suite passes where the files are built.
     assert!(
-        job("linux-test").contains("run: cargo test --workspace --no-fail-fast\n"),
+        job("linux-test").contains("run: bash tools/ci/suite.sh\n"),
         "Linux's suite runs whole, in its own job"
     );
     assert!(
