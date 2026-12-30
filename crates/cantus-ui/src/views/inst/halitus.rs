@@ -54,12 +54,14 @@ const DYN_SOURCES: [Src<'static>; 3] = [
 
 /// The factory presets: the alto and the tenor as the reference plays them, and each with
 /// the jaw's vibrato and a breathier reed. Their sound is the owner's to judge. Each sits at
-/// its role's level by `gain` (r51 integration, `preset_render`: they measured 6.3 to 7.1 LU
-/// over the lead's target), a gain stage that moves no timbre.
+/// its role's level by `gain`, a gain stage that moves no timbre: -6.5 and -7 dB while the voice
+/// stood 6.3 to 7.1 LU over the lead's target; `DSP_VERSION` 50 lowered the whole instrument by
+/// 6.5 dB (and shortened its release), and with the old trims they measured 8.8 (alto) and 9.4
+/// to 9.5 LU (tenor) under it.
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     FactoryPreset {
         label_key: "halitus.preset.alto",
-        values: &[("inst", 0.0), ("gain", -6.5)],
+        values: &[("inst", 0.0), ("gain", 2.5)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
@@ -70,7 +72,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
             ("vib.depth", 10.0),
             ("vib.rate", 4.85),
             ("aire", 6.0),
-            ("gain", -6.5),
+            ("gain", 2.5),
         ],
         text: &[],
         tags: &[
@@ -81,7 +83,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     },
     FactoryPreset {
         label_key: "halitus.preset.tenor",
-        values: &[("inst", 1.0), ("gain", -7.0)],
+        values: &[("inst", 1.0), ("gain", 2.5)],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz"],
     },
@@ -92,7 +94,7 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
             ("vib.depth", 12.0),
             ("vib.rate", 4.6),
             ("aire", 9.0),
-            ("gain", -7.0),
+            ("gain", 2.5),
         ],
         text: &[],
         tags: &["preset.role.lead", "preset.style.jazz", "preset.style.rnb"],

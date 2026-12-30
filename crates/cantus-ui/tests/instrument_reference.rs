@@ -45,15 +45,9 @@ const SPREAD: f64 = 4.5;
 /// level, as every kind but the two below.
 ///
 /// Round 51: Halitus's new instance (an alto saxophone; one reed, so the triad sounds as its
-/// last note, at velocity 100: forte) sits 4.7 LU over. Its four presets sit at the lead's
-/// target by `gain` (r51 integration); the default's own level is a change of the instance's
-/// sound (its golden and `DSP_VERSION`, or its `gain`'s default), which waits for the owner's
-/// ear on DSP 29 with the rest of its voice (docs/round51/sax.md, "What is left" 1).
+/// last note, at velocity 100: forte) sat 4.7 LU over; `DSP_VERSION` 50 lowered the whole
+/// instrument by 6.5 dB (`cantus_dsp::halitus::data::OUTPUT_DB`, a gain stage) and it is level.
 const PENDING: &[(InstrumentKind, &str)] = &[
-    (
-        InstrumentKind::Reed,
-        "the sax builder and the owner: Halitus's default level, with his ear on DSP 29 (round 51)",
-    ),
     (
         InstrumentKind::Chorda,
         "the owner: candidate 16's level against its crest (round 41)",
