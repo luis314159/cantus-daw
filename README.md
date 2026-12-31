@@ -52,7 +52,10 @@ working or not.
 ## What you get
 
 - **The whole song in one program.** Arrangement, piano roll, channel rack, a mixer you wire with
-  cables, recording, a session view and a score. Export to WAV, FLAC, MP3 and Ogg.
+  cables, recording and a session view. Export to WAV, FLAC, MP3 and Ogg.
+- **A conductor's score.** [The tracks you select, a folder or the whole song](docs/tour/README.md#the-score)
+  on one page, with slurs, bows and articulations; edit across staves, and send it out as
+  MusicXML, PDF or print.
 - **Fourteen instruments and forty-three effects**, with more than 750 presets you hear before
   they touch the song. The effects also run in other DAWs as CLAP and VST3.
 - **A saxophone, still young.** Halitus is modelled from the reed to the bell. A held note comes

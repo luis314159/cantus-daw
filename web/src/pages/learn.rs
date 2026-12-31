@@ -168,6 +168,10 @@ pub const GROUPS: &[Group] = &[
                 "arrangement.html",
             ),
             top(
+                ("A conductor's score", "Una partitura de director"),
+                "score.html",
+            ),
+            top(
                 ("The audio editor", "El editor de audio"),
                 "audio-editor.html",
             ),
@@ -295,6 +299,13 @@ pub const GROUPS: &[Group] = &[
                     "Arcus, la cuerda frotada: violonchelo y contrabajo",
                 ),
                 "arcus.html",
+            ),
+            top(
+                (
+                    "Halitus, the saxophone: alto and tenor",
+                    "Halitus, el saxofón: alto y tenor",
+                ),
+                "halitus.html",
             ),
             top(
                 (

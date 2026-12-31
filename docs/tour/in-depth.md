@@ -8,11 +8,12 @@ a **round** is one development cycle, recorded in [`docs/STATUS.md`](../STATUS.m
 **beta** (beta.14, beta.15…) is a public release on the
 [releases page](https://github.com/luis314159/cantus-daw/releases).
 
-- **A saxophone, new faces, five themes** (beta.26). **Halitus** is an alto and a tenor
+- **A saxophone, a conductor's score, new faces, five themes** (beta.26). **Halitus** is an alto and a tenor
   modelled from the reed to the bell (ADR 0193): young, close to a real one on a held note,
   not yet compared over whole phrases. 54 effects and instruments were redrawn one by one,
   and the whole window with them. Stained Glass, Obsidian & Marigold, Talavera, Aurora and
-  Neon Rain are the new themes. One track plays the notes of another; an audio interface that
+  Neon Rain are the new themes. The Score pane reads a folder or the whole song on one page
+  (ADR 0202), edited across its staves. One track plays the notes of another; an audio interface that
   stops is looked after, and the take saved first; exports read the true peak exactly.
   [All of it](../releases/v0.1.0-beta.26.md).
 - **A new look, drawn by hand: Slate** (ADRs 0108, 0111). Three whole-window directions were

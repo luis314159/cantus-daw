@@ -221,11 +221,20 @@ melodic channel shows its pattern as a small roll.
 
 ## The score
 
+![The Score pane: a string section and a piano on one page, following the playhead](../images/score-conductor.png)
+
+The **Score** pane (Alt+Shift+S) reads one track, the tracks you select, a folder or the whole
+song, one staff over another, in the song's order or an orchestra's (ADR 0202). Slurs, bows and
+articulations come from the piano roll's *Techniques* lane, notes of different lengths get
+voices of their own, and notes chosen on several staves move together in one undo step. It has
+no staff for percussion, no hairpins and no lyrics yet. The manual says more:
+[A conductor's score](../manual/en/score.md).
+
 ![The piano roll with its score under it](../images/score-roll.png)
 
 **Score** in the piano roll's toolbar (Alt+S) puts the clip's part under the roll as an
-engraved staff that follows the playhead and shares the selection; the **Score** pane
-(Alt+Shift+S) shows a whole track in systems. The notes are read for the score only — each
+engraved staff that follows the playhead and shares the selection; in the pane, the systems
+wrap to its width. The notes are read for the score only — each
 beat picks straight values or triplets — and written as Dorico or MuseScore would: ties
 that show the beat, beams by the metre, a grand staff whose split follows the hands,
 accidentals and courtesy accidentals in the song's key, tempo and metre changes, dynamics

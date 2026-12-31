@@ -82,7 +82,8 @@ stem separation by HT-Demucs and audio to MIDI by Basic Pitch, our pitch tracker
 drum detector, in the `cantus-ml` helper process on ONNX Runtime.
 
 **Score** (ADR 0075). A clip's or a track's part engraved beside the piano roll or in its own
-pane, edited on the staff; MusicXML 4.0 in and out, vector PDF and printing.
+pane, edited on the staff; MusicXML 4.0 in and out, vector PDF and printing. The pane reads
+several tracks, a folder or the whole song as a conductor's score (ADR 0202).
 
 **Sounds** (ADRs 0030, 0042, 0050). Sound packs downloaded on demand and checked by SHA-256,
 CC0 or CC BY with credit; long samples streamed from disk through a sample cache.

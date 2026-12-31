@@ -73,6 +73,8 @@ SCORE_DOC = [
     ("readme/score-roll.png", None, None, "docs/images/score-roll.png"),
     ("readme/score-pane.png", None, None, "docs/images/score-pane.png"),
     ("readme/score-page.png", None, None, "docs/images/score-page.png"),
+    ("conductor/cuerdas-night-en-200.png", (0, 0, 2688, 1300), (1800, 871),
+     "docs/images/score-conductor.png"),
 ]
 AI_DOC = [
     ("ai/ai-activity-night-en.png", None, None, "docs/images/ai-agent.png"),
@@ -182,9 +184,12 @@ FAMILIES = {
     ], 88),
     "score": png(SCORE_DOC) + from_doc([
         ("docs/images/score-roll.png", None, "web/assets/score/roll.webp"),
-        ("docs/images/score-pane.png", None, "web/assets/score/pane.webp"),
         ("docs/images/score-page.png", None, "web/assets/score/page.webp"),
-    ], 88),
+        ("docs/images/score-conductor.png", None, "web/assets/score/conductor.webp"),
+    ], 88) + [
+        ("conductor/cuerdas-night-es-200.png", (0, 0, 2688, 1300), (1800, 871),
+         "web/assets/score/conductor-es.webp", ("webp", 88)),
+    ],
     "manual": manual(),
     "ai": png(AI_DOC) + from_doc([
         ("docs/images/ai-agent.png", (1400, 875), "web/assets/ai/agent.webp"),
