@@ -111,6 +111,53 @@ fn a_calm_frame_costs_about_what_a_classic_one_did() {
     }
 }
 
+/// r51:theme — the quiet light (ADR 0201) costs a frame of the arrangement next to nothing:
+/// a kept mesh and a texture already there. Every theme's light against none, timed in turns
+/// on a song that leaves half the lanes empty.
+#[test]
+fn the_quiet_light_costs_a_frame_next_to_nothing() {
+    let _one = serial();
+    let calm = ArrangeLook::default();
+    for light in &cantus_ui::theme_light::LIGHTS {
+        let mut a = app(song(10));
+        a.arrangement.px_per_beat = 5.0;
+        let ctx = ctx();
+        a.arrangement.light.wear(Some(light));
+        let until = Instant::now() + Duration::from_secs(60);
+        while !a.arrangement.light.has_picture() && Instant::now() < until {
+            frame(&mut a, &ctx, calm);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        // It appears, and stands still.
+        for _ in 0..30 {
+            frame(&mut a, &ctx, calm);
+        }
+        assert!(a.arrangement.light.painted().is_some(), "{}", light.id);
+        let (mut on, mut off) = (Vec::new(), Vec::new());
+        let mut other = Default::default();
+        for i in 0..120 {
+            let dt = frame(&mut a, &ctx, calm);
+            if i % 2 == 0 {
+                on.push(dt)
+            } else {
+                off.push(dt)
+            }
+            // The one with the light and an empty one change places.
+            std::mem::swap(&mut a.arrangement.light, &mut other);
+        }
+        on.sort();
+        off.sort();
+        let ratio = on[30].as_secs_f64() / off[30].as_secs_f64().max(1e-9);
+        eprintln!(
+            "{}: {ratio:.3}x of {:.2} ms",
+            light.id,
+            off[30].as_secs_f64() * 1e3
+        );
+        // 30 runs of the five on a busy machine: 0.90 to 1.09, and one at 1.20.
+        assert!(ratio < 1.25, "{}: {ratio:.2}x", light.id);
+    }
+}
+
 /// The board's song drawn `playing` at `at`.
 fn drawn(at: Ticks, playing: bool) -> (raster::Canvas, f32, f32) {
     let dir = tempfile::tempdir().unwrap();

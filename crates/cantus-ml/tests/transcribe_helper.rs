@@ -9,11 +9,12 @@
 #![allow(clippy::needless_range_loop)]
 
 use cantus_dsp::onset::eval;
-use cantus_ml::client::{ClientConfig, Failure, MlClient, Outcome};
+use cantus_ml::client::{ClientConfig, Failure, MlClient, Outcome, Update};
 use cantus_ml::proto::JobError;
+use cantus_ml::transcribe::read_mono_until;
 use cantus_ml::transcribe::spec::*;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const SR: u32 = 22_050;
 
@@ -364,9 +365,13 @@ fn wrong_input_and_settings_are_refused_and_the_fixture_needs_tests() {
 
 #[test]
 fn a_long_drum_take_keeps_the_helper_alive() {
-    // Three minutes of kicks: the detector's factorisation runs for seconds on it, longer
-    // than this client waits for a silent helper. Each of its steps says it is alive, so
-    // the job is not taken for hung (an hour's take on a laptop runs for minutes).
+    // Three minutes of kicks. An hour of them left the client 85 s without a word on a fast
+    // machine — the spectrogram, made whole before the first sign — of the 120 s after which
+    // it ends a helper for hung. Now every pass says it is alive as it goes, so the longest
+    // silence is a small part of the job, whatever the machine: measured against the job
+    // itself, never a fixed time (r51:timing; before, 1.5 s). The spectrogram alone was a
+    // seventh to a fifth of it; the signs are counted against the work, one by one, in
+    // `onset_drums_tests.rs`.
     let dir = tempfile::tempdir().unwrap();
     let rate = 44_100u32;
     let seconds = 180usize;
@@ -385,14 +390,60 @@ fn a_long_drum_take_keeps_the_helper_alive() {
     write(&input, rate, &x);
     let mut a = args(Mode::Drums, input, dir.path().join("hits.json"), fixture());
     a.model = None;
-    let mut cfg = ClientConfig::new(env!("CARGO_BIN_EXE_cantus-ml"));
-    cfg.silence = Duration::from_millis(1_500);
-    let mut c = MlClient::new(cfg);
-    let t0 = std::time::Instant::now();
-    let id = c.start("transcribe", serde_json::to_value(&a).unwrap());
-    let o = c.wait(id, Duration::from_secs(300)).expect("ended");
-    let took = t0.elapsed();
+    // The application's own client: its patience, not one of the test's.
+    let mut c = client(false);
+    let job = c.start("transcribe", serde_json::to_value(&a).unwrap());
+    let (mut began, mut heard, mut longest) = (None, Instant::now(), Duration::ZERO);
+    let o = 'run: loop {
+        for u in c.poll() {
+            let now = Instant::now();
+            match u {
+                Update::Started(id) if id == job => began = Some(now),
+                Update::Progress { id, .. } if id == job => longest = longest.max(now - heard),
+                Update::Ended(id, o) if id == job => {
+                    longest = longest.max(now - heard);
+                    break 'run o;
+                }
+                _ => continue,
+            }
+            heard = now;
+        }
+        assert!(heard.elapsed() < Duration::from_secs(150), "it ended");
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let took = began.expect("begun").elapsed();
     let r = done(o);
     assert!(r.hits >= seconds * 2 * 9 / 10, "{} hits", r.hits);
-    eprintln!("three minutes of drums in {took:?}");
+    eprintln!("three minutes of drums in {took:?}, silent at most {longest:?}");
+    assert!(
+        longest < took / 12,
+        "silent for {longest:?} of a job of {took:?}: an hour's would be taken for hung"
+    );
+}
+
+/// A file is read a block at a time and each block says so — a long take on a slow disk or a
+/// share is not a hung helper — and a cancel stops the reading there.
+#[test]
+fn reading_a_long_file_says_it_is_alive_and_hears_a_cancel() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("in.wav");
+    let x: Vec<f32> = (0..200_000).map(|i| (i % 100) as f32 / 100.0).collect();
+    write(&path, SR, &x);
+    let mut heard = Vec::new();
+    let (all, rate) = read_mono_until(&path, &mut |done| {
+        heard.push(done);
+        false
+    })
+    .unwrap()
+    .expect("not cancelled");
+    assert_eq!((all, rate), (x, SR));
+    assert_eq!(heard.len(), 200_000usize.div_ceil(1 << 16), "one a block");
+    assert!(heard.windows(2).all(|w| w[1] > w[0]), "{heard:?}");
+    let mut asked = 0;
+    let stopped = read_mono_until(&path, &mut |_| {
+        asked += 1;
+        asked == 2
+    });
+    assert!(stopped.unwrap().is_none(), "cancelled");
+    assert_eq!(asked, 2, "at once");
 }

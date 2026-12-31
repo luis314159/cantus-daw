@@ -33,7 +33,7 @@ fn the_boot_assembles_the_application_within_the_main_threads_stack() {
             let files = Files::read(&dir, Some(cantus_ui::i18n::Locale::En));
             let ctx = egui::Context::default();
             // As the boot's assemble stage: the start-up song, the application boxed.
-            let app = Box::new(CantusApp::assemble(
+            let app = CantusApp::assemble_boxed(
                 &ctx,
                 files,
                 Some(cantus_ui::demos::startup_project()),
@@ -42,7 +42,7 @@ fn the_boot_assembles_the_application_within_the_main_threads_stack() {
                 None,
                 None,
                 false,
-            ));
+            );
             drop(app);
         })
         .expect("spawn")

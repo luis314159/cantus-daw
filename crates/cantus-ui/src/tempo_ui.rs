@@ -88,18 +88,15 @@ impl CantusApp {
     /// Move the tempo at the playhead by `by` BPM — the top bar's wheel and drag (review 2):
     /// the value of the point that governs the playhead moves by that much (inside a ramp,
     /// the ramp's start), never set to the value shown there, which a ramp makes another
-    /// one each frame. In tenths; returns what is left under a tenth, for the next frame.
-    pub fn nudge_tempo_now(&mut self, by: f64, key: &str) -> f64 {
+    /// one each frame. The caller steps it (round 51: a whole BPM, or a tenth, a hundredth
+    /// or a thousandth, each digit its own control); the other digits keep their values,
+    /// and the result is held to thousandths, between 20 and 999.
+    pub fn nudge_tempo_now(&mut self, by: f64, key: &str) {
         let base = self.tempo_point_now();
-        let want = base + by;
-        let bpm = ((want * 10.0).round() / 10.0).clamp(20.0, 999.0);
+        let bpm = ((base + by) * 1000.0).round() / 1000.0;
+        let bpm = bpm.clamp(20.0, 999.0);
         if (bpm - base).abs() > 1e-9 {
             self.set_tempo_now(bpm, key);
-        }
-        if (20.0..=999.0).contains(&want) {
-            want - bpm
-        } else {
-            0.0
         }
     }
 

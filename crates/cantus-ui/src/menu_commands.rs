@@ -22,6 +22,8 @@ pub enum MenuCommand {
     ExportStems,
     ImportDawProject,
     ExportDawProject,
+    /// File ▸ *Import MusicXML…* (round 51, ADR 0202): it brings tracks, it is no score's own.
+    ImportMusicXml,
     Quit,
     DevicePicker,
     SaveLayoutAs,
@@ -52,10 +54,12 @@ pub enum MenuCommand {
     SelectionMenu,
     /// The modulator popup for the parameter moved last (the menus' *Modulate…*).
     ModulateLastTweaked,
+    /// View ▸ *Recolour the tracks with the theme* (round 51, ADR 0201).
+    RecolourTracks,
 }
 
 impl MenuCommand {
-    pub const ALL: [MenuCommand; 31] = [
+    pub const ALL: [MenuCommand; 33] = [
         MenuCommand::CollectAndSave,
         MenuCommand::ImportAudio,
         MenuCommand::ImportCharacter,
@@ -64,6 +68,7 @@ impl MenuCommand {
         MenuCommand::ExportStems,
         MenuCommand::ImportDawProject,
         MenuCommand::ExportDawProject,
+        MenuCommand::ImportMusicXml,
         MenuCommand::Quit,
         MenuCommand::DevicePicker,
         MenuCommand::SaveLayoutAs,
@@ -87,6 +92,7 @@ impl MenuCommand {
         MenuCommand::DeleteLayout,
         MenuCommand::SelectionMenu,
         MenuCommand::ModulateLastTweaked,
+        MenuCommand::RecolourTracks,
     ];
 
     /// The i18n key of its words: the very key its menu row shows.
@@ -100,6 +106,7 @@ impl MenuCommand {
             MenuCommand::ExportStems => "interop.menu.export_stems",
             MenuCommand::ImportDawProject => "interop.menu.import_dawproject",
             MenuCommand::ExportDawProject => "interop.menu.export_dawproject",
+            MenuCommand::ImportMusicXml => "score.import_musicxml",
             MenuCommand::Quit => "menu.quit",
             MenuCommand::DevicePicker => "picker.menu.open_picker",
             MenuCommand::SaveLayoutAs => "layout.save_as",
@@ -123,6 +130,7 @@ impl MenuCommand {
             MenuCommand::DeleteLayout => "layout.delete",
             MenuCommand::SelectionMenu => "ux.panels.selection_menu",
             MenuCommand::ModulateLastTweaked => "ux.panels.modulate_last",
+            MenuCommand::RecolourTracks => "look.recolour_tracks",
         }
     }
 
@@ -154,6 +162,7 @@ impl MenuCommand {
             MenuCommand::ExportStems => views::interop::export_stems_dialog(app),
             MenuCommand::ImportDawProject => views::interop::import_dawproject_dialog(app),
             MenuCommand::ExportDawProject => views::interop::export_dawproject_dialog(app),
+            MenuCommand::ImportMusicXml => app.import_musicxml(),
             MenuCommand::Quit => app.request_quit = true,
             MenuCommand::DevicePicker => {
                 app.open_picker(crate::picker::PickPurpose::AddInstrument { index: None })
@@ -216,6 +225,9 @@ impl MenuCommand {
                 } else {
                     app.open_context_menu_by_key();
                 }
+            }
+            MenuCommand::RecolourTracks => {
+                app.recolour_tracks();
             }
             MenuCommand::ModulateLastTweaked => {
                 if let Some(t) = app.automation.last_tweaked.clone() {

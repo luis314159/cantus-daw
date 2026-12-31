@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una partitura de director</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="una-partitura-de-director">Una partitura de director</h1>
+<p><em>Cantus 0.1.0-beta.26 · <a href="../en/score.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>El panel Partitura (<em>Vista ▸ Partitura</em>, <strong>Alt+Shift+S</strong>) lee una pista o muchas: las que elijas, las de una carpeta o las de toda la canción, un pentagrama sobre otro, como las lee un director. Todos los pentagramas se editan ahí, varios a la vez, y oyes lo que mueves. De qué está hecha una partitura —cómo se leen las notas, las claves, MusicXML, la impresión— lo cuenta la <a href="index.html#la-partitura-notación-musicxml-pdf-e-impresión">sección del manual sobre la partitura</a>.</p>
+<p><img src="../img/score-conductor-es.png" alt="Una carpeta de cuerdas y un piano como una sola partitura, con su barra encima" loading="lazy"></p>
+<h2 id="qué-muestra">Qué muestra</h2>
+<p>Los cuatro primeros botones de la barra:</p>
+<ul>
+<li><strong>Pista</strong>: la parte de la pista elegida.</li>
+<li><strong>Selección</strong>: las pistas elegidas en el arreglo (<strong>Ctrl+clic</strong> en la cabecera de una pista la suma). Al elegir otras allí, la partitura cambia al momento.</li>
+<li><strong>Carpeta</strong>: las pistas de una carpeta, abierta o cerrada. El campo de al lado dice cuál, y su menú las tiene todas.</li>
+<li><strong>Canción</strong>: todas las pistas con notas.</li>
+</ul>
+<p>El mismo menú tiene el <strong>orden de las partes</strong>: <em>el de la canción</em> (el del arreglo, de arriba abajo) o <em>el de una orquesta</em> (maderas, metales, percusión, teclados, voces, cuerdas, según cómo se llamen las pistas; las que no se reconocen van al final). Las vecinas de una misma sección llevan un corchete, <em>Violines I</em> y <em>II</em> uno más pequeño para ellos, y desde el segundo sistema los nombres son cortos: <em>Vln. I</em>, <em>Fl.</em></p>
+<p>Las pistas sin notas no ocupan pentagrama. <strong>Las baterías se quedan fuera</strong>, y el menú dice cuántas: una batería se escribe en un pentagrama de percusión, que Cantus todavía no dibuja. Se sigue oyendo, y el MusicXML de la canción la sigue llevando.</p>
+<p>Lo que muestra el panel y el orden se guardan con la canción.</p>
+<h2 id="una-parte">Una parte</h2>
+<p>El campo <strong>Parte</strong> abre cómo se escribe una parte: su clave, uno o dos pentagramas, dónde se dividen las manos, la altura escrita de un instrumento transpositor, el ritmo en que se lee, su nombre en la página y si sus dinámicas se escriben a partir de la velocidad de las notas. Cada cambio es un paso del historial. La parte es la de la pista elegida; elige otra en la lista bajo los ajustes, o <strong>haz clic en su nombre en el margen</strong>, junto al color de su pista.</p>
+<p><img src="../img/score-part-es.png" alt="El panel Parte sobre la partitura" loading="lazy"></p>
+<h2 id="ligaduras-arcos-y-dinámicas">Ligaduras, arcos y dinámicas</h2>
+<p>Lo que pones en el carril <strong>Técnicas</strong> del piano roll está en la página: las notas en <em>Legato</em> se unen con una ligadura que acaba en la nota a la que llega la frase; las direcciones de arco y de púa, <em>pizz.</em> y <em>arco</em>, el staccato, los acentos, los armónicos y las demás tienen su signo, y las dinámicas salen de las velocidades. Cambia el carril y la página lo sigue. Las notas que suenan a la vez con duraciones distintas se escriben como voces separadas en el pentagrama, con las plicas hacia arriba y hacia abajo.</p>
+<h2 id="editar-en-varios-pentagramas">Editar en varios pentagramas</h2>
+<ul>
+<li><strong>Haz clic</strong> en una nota para elegirla; <strong>Mayús+clic</strong> suma o quita una.</li>
+<li><strong>Arrastra desde el blanco</strong> para dibujar un recuadro: elige todas las notas que toca, en los pentagramas a los que llegue. El extremo derecho de la barra las cuenta. Con Mayús se conserva lo elegido; al pasar el borde, la página se desplaza.</li>
+<li><strong>Arrastra una nota elegida</strong> hacia arriba o hacia abajo y todas van con ella, los mismos semitonos. Las oyes en cada paso, las cabezas pálidas muestran dónde estaban y una etiqueta dice cuánto se han movido. <strong>Esc</strong> las devuelve.</li>
+<li>Con la partitura como lo último pulsado, <strong>Arriba</strong> / <strong>Abajo</strong> las mueven un grado de la tonalidad, <strong>Ctrl+Arriba</strong> / <strong>Ctrl+Abajo</strong> una octava, <strong>Izquierda</strong> / <strong>Derecha</strong> por la rejilla; <strong>Supr</strong>, <strong>Ctrl+D</strong> (duplicar) y <strong>Q</strong> (cuantizar) también toman todos los pentagramas.</li>
+</ul>
+<p>Cada una de estas cosas es un solo paso del historial para todas las pistas. Si una nota no puede seguir —más allá de la más aguda o la más grave—, no se mueve ninguna. <strong>Cortar</strong> y <strong>Copiar</strong> toman las notas de un solo clip, y lo dicen cuando las elegidas están en varios.</p>
+<h2 id="leer">Leer</h2>
+<ul>
+<li><strong>Seguir</strong> mantiene a la vista el cursor de reproducción mientras suena la canción.</li>
+<li><strong>Tamaño</strong>: <strong>−</strong> y <strong>+</strong>, o <strong>Ctrl</strong> y la rueda; un clic en el porcentaje vuelve al 100 %.</li>
+<li>Cuando el principio de un sistema alto queda fuera de la vista, una franja sobre los pentagramas numera sus compases.</li>
+<li>En un panel estrecho la barra va cediendo: primero la cuenta, luego el nombre del panel y la palabra <em>Tamaño</em>; después las cuatro opciones pasan al menú de la fuente, y <strong>Seguir</strong> y <strong>Exportar</strong> al menú <strong>⋯</strong>.</li>
+</ul>
+<p>Dibujar una orquesta lleva un momento. Cantus nunca lo espera: la última página se queda hasta que la nueva está lista, y la primera vez ves los nombres de las partes y sus pentagramas vacíos.</p>
+<h2 id="fuera-de-cantus">Fuera de Cantus</h2>
+<p><strong>Exportar</strong> escribe lo que muestra el panel como MusicXML, como PDF (A4 o Carta) o en la impresora. <em>Archivo ▸ Importar MusicXML…</em> trae una partitura, cada parte en su propia pista.</p>
+<h2 id="lo-que-todavía-no-hace">Lo que todavía no hace</h2>
+<p>Reguladores y palabras de expresión escritas por ti (<em>cresc.</em>, <em>dolce</em>), elegir a mano la voz de una nota, letra de canto, cifrado de acordes, un pentagrama de percusión, ocultar los pentagramas que callan en todo un sistema y un PDF aparte para la parte de cada músico.</p>
+</main>
+</body>
+</html>

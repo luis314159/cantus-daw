@@ -49,9 +49,9 @@ pub fn def_of(spec: &NativeSpec) -> Arc<KitDef> {
 /// - `p{n}.wires` (r51, ADR 0200): the jazz kit's snare (the measured table whose wires were
 ///   measured, `pulsus_measured_wires.rs`); not the studio kit's (recorded with its wires on
 ///   only), not a struck snare's under model 7, not a recorded kit's.
-/// - `p{n}.spread` (r51, ADR 0200): a measured drum's scatter — the kick, the snare, the toms
-///   of a modelled kit (`pulsus_measured.rs` `strike`: a table that is a drum); not a cymbal's,
-///   a hat's or a percussion voice's, not a struck drum's under model 7, not a recorded kit's.
+/// - `p{n}.spread` (r51, ADR 0200, amended): a drum whose off-centre stroke was measured — the
+///   jazz kit's snare and toms (`pulsus_measured_landing.rs`, tables 21–24); not a kick's, not
+///   the studio kit's drums, not a cymbal's, not a struck drum's, not a recorded kit's.
 /// - `p{n}.pos`: a modelled kit's tilt (model 5's strike), not a recorded kit's, and not a
 ///   struck drum's under model 7 (its strike carries ratio, decay and gain only).
 pub fn idle_key(spec: &NativeSpec, key: &str) -> Option<&'static str> {
@@ -69,6 +69,9 @@ pub fn idle_key(spec: &NativeSpec, key: &str) -> Option<&'static str> {
         (_, Some((_, "spread"))) if !def.modelled => Some("tympanum.idle.pos_recorded"),
         (_, Some((n, "spread"))) if !is_drum(&def, n) => Some("tympanum.idle.spread_cymbal"),
         (_, Some((n, "spread"))) if struck(spec, &def, n) => Some("tympanum.idle.spread_struck"),
+        (_, Some((n, "spread"))) if !has_landing(&def, n) => {
+            Some("tympanum.idle.spread_unmeasured")
+        }
         (_, Some((_, "pos"))) if !def.modelled => Some("tympanum.idle.pos_recorded"),
         (_, Some((n, "pos"))) if struck(spec, &def, n) => Some("tympanum.idle.pos_struck"),
         _ => None,
@@ -89,6 +92,18 @@ pub fn what_key(key: &str) -> Option<&'static str> {
 /// 21, `pulsus_measured_wires.rs`; ADR 0200). The studio kit's snare was recorded with its
 /// wires on only, and a transfer from the jazz one failed its bar (`study.md`).
 fn has_wires(def: &KitDef, n: u16) -> bool {
+    plays_table(def, n, 21..=21)
+}
+
+/// Whether piece `n` is a drum whose off-centre stroke the engine has measured: the jazz
+/// kit's snare and toms (tables 21–24, `pulsus_measured_landing.rs`; ADR 0200, amended). The
+/// studio kit has no off-centre recording, and a transfer from the jazz one failed its bar.
+fn has_landing(def: &KitDef, n: u16) -> bool {
+    plays_table(def, n, 21..=24)
+}
+
+/// Whether one of piece `n`'s articulations plays one of the measured `tables`.
+fn plays_table(def: &KitDef, n: u16, tables: std::ops::RangeInclusive<u8>) -> bool {
     let KitRef::Modelled(id) = &def.kit else {
         return false;
     };
@@ -97,7 +112,7 @@ fn has_wires(def: &KitDef, n: u16) -> bool {
         .iter()
         .filter(|p| p.index == n)
         .flat_map(|p| p.articulations.iter().filter_map(|a| piece_measured(p, a)))
-        .any(|m| m.table + set == 21)
+        .any(|m| tables.contains(&(m.table + set)))
 }
 
 /// Whether piece `n` is a drum a stick or a beater lands on — the kick, the snare, a tom.

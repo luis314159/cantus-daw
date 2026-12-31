@@ -506,16 +506,20 @@ pub fn fader_min(mode: WidthMode) -> f32 {
     }
 }
 pub const OVERHANG: f32 = 17.0; // r43:polish — holds the 34-pt fader cap (was 10)
+/// r51:auto — the overhang the flat cap needs (13 points high), the meter's clip light over
+/// the travel included.
+pub const OVERHANG_LINE: f32 = 10.0;
 /// The longest travel a hand wants; the desk's height beyond it stays below the strips.
 pub const FADER_MAX: f32 = 520.0;
 /// Kept for the saved desks' `ratio` (the meter now stands beside the fader: no split).
 pub const DEFAULT_RATIO: f32 = 0.30;
 /// A send row: Wide 14, Large 20 (des-mixer), and how many each shows.
 pub fn send_row(mode: WidthMode) -> f32 {
-    if mode == WidthMode::Xl {
-        20.0
-    } else {
-        14.0
+    match mode {
+        WidthMode::Xl => 20.0,
+        // r51:desk — a send's name at 11 pt beside its knob (board «Calma que se lee»).
+        WidthMode::Wide => 16.0,
+        WidthMode::Compact => 14.0,
     }
 }
 pub fn send_rows(mode: WidthMode) -> usize {
@@ -542,7 +546,13 @@ pub const TARGET: f32 = 24.0;
 pub struct Wants {
     pub send_rows: usize,
     pub band: f32,
+    /// r51:desk — a strip on the desk shows Monitor's headphones: Compact gives them a line
+    /// of their own under M and S (three keys in 30 points touched).
+    pub monitor: bool,
 }
+
+/// r51:desk — Compact's M · S row and, under it, the headphones' line when a strip has them.
+pub const MONITOR_LINE: f32 = 14.0;
 
 /// What a short desk gives up inside its rows.
 #[derive(Copy, Clone, Debug, PartialEq, Default)]
@@ -554,6 +564,13 @@ struct Short {
     /// r48:desk — a Compact head under *Bright band* gives up its full name row; it
     /// shows what still fits of the name (r49, `name_room`).
     nameless: bool,
+    /// r51:desk — [`Wants::monitor`].
+    monitor: bool,
+    /// r51:auto — Compact with room (46 pt): the name across, under the band; a knob Ø24.
+    across: bool,
+    /// r51:auto — Wide with room (90 pt): the polarity keys stand at the knob's sides, not on
+    /// a row of their own; the EQ and the fader have what that row took.
+    flank: bool,
 }
 
 /// r49 — the name up a short Compact strip (the owner, 2026-12-13: where it fits): the
@@ -566,6 +583,17 @@ const NAME_SPARES: f32 = 24.0;
 /// A bright head's band (round 48, the owner's board 3): Wide and Large, Compact.
 pub const HEAD_BAND: f32 = 24.0;
 pub const HEAD_BAND_COMPACT: f32 = 18.0;
+/// r51:auto — a Compact name set across, under its band (46 pt and up), and that strip's
+/// knob and plate.
+pub(super) const NAME_ACROSS: f32 = 19.0;
+pub(super) const ACROSS_KNOB: f32 = 12.0;
+const ACROSS_PLATE: f32 = 42.0;
+/// r51:auto — what the EQ's line on a Wide strip with room (90 pt) grows by where the desk
+/// has height to spare: to 28 points, a docked Large's scale ([`EQ_PER_DB`]) with 6 dB each
+/// way, so a cut of a few dB reads as one.
+pub(crate) const EQ_GROWS: f32 = 16.0;
+/// That strip's plate: its knob keeps its size, the plate less of a rim.
+const FLANK_PLATE: f32 = 42.0;
 
 /// The height of a row in `mode` (des-mixer's table, README "Rows"), 0 for a row the mode
 /// does not have. The fader is flexible (0 here).
@@ -575,6 +603,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
     // the rounds before, the name under the number.
     let bright = super::head::bright();
     match (r, mode) {
+        (Row::Number, Compact) if short.across => HEAD_BAND_COMPACT + NAME_ACROSS,
         (Row::Number, Compact) if bright && short.nameless => HEAD_BAND_COMPACT,
         (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + NAME_FULL,
         (Row::Number, Wide) if bright => HEAD_BAND,
@@ -597,19 +626,25 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
         (Row::Pan, Compact) if short.bare => 22.0,
         (Row::Pan, Wide) if short.bare => 32.0,
         (Row::Pan, Xl) if short.bare => 40.0,
+        (Row::Pan, Compact) if short.across => ACROSS_PLATE,
+        (Row::Pan, Wide) if short.flank => FLANK_PLATE,
         (Row::Pan, Compact) => 35.0,
         (Row::Pan, Wide) => 47.0,
         (Row::Pan, Xl) => 61.0,
+        (Row::MuteSolo, Compact) if short.monitor => 16.0 + MONITOR_LINE,
         (Row::MuteSolo, Compact) => 16.0,
         (Row::MuteSolo, Wide) => 18.0,
         (Row::MuteSolo, Xl) => 20.0,
-        (Row::Readout, Wide) => 16.0,
+        // r51:desk — the level in a well (board «Calma que se lee»: 18 high, Compact 16);
+        // Compact had no level before.
+        (Row::Readout, Compact) => 18.0,
+        (Row::Readout, Wide) => 20.0,
         (Row::Readout, Xl) => 18.0,
         (Row::SendList, Compact) => 12.0,
-        (Row::SendList, Wide) => 28.0,
+        (Row::SendList, Wide) => 32.0, // r51:desk — two rows of 16
         (Row::SendList, Xl) => 60.0,
         (Row::Output, Compact) => 12.0,
-        (Row::Output, Wide) => 14.0,
+        (Row::Output, Wide) => 16.0, // r51:desk — the route at 11 pt
         (Row::Output, Xl) => 18.0,
         (Row::Sends, _) => TARGET + 2.0,
         (Row::Cables, _) => band,
@@ -660,6 +695,11 @@ pub struct Fit {
     pub band: f32,
     /// The insert list is folded to one summary line.
     pub folded: bool,
+    /// r51:auto — insert rows shown (the last a "+n" when there are more).
+    pub chain_rows: usize,
+    /// r51:auto — the cap's overhang at each end of the travel: [`OVERHANG`], and
+    /// [`OVERHANG_LINE`] on a Wide strip with room and the flat cap.
+    pub over: f32,
 }
 
 impl Fit {
@@ -672,10 +712,28 @@ impl Fit {
         self.row(r).map(|(a, b)| (a + b) * 0.5)
     }
 
+    /// r51:auto — these rows for an empty place, 32 points wide, on a desk of docked Large
+    /// strips ([`beside`]): the inserts and the sends have no column of their own there, so
+    /// they stand over and under the mix's rows, and no point is two targets.
+    pub fn of_place(&self) -> Fit {
+        const PLUS: f32 = 22.0;
+        let mut own = *self;
+        if let Some((a, _)) = self.row(Row::Chain) {
+            own.rows[Row::Chain.index()] = Some((a, a + PLUS));
+            if let Some((p, z)) = self.row(Row::Pan) {
+                own.rows[Row::Pan.index()] = Some((p.max(a + PLUS + GAP), z));
+            }
+        }
+        // (The level's row: an empty strip shows no level.)
+        own.rows[Row::SendList.index()] =
+            self.row(Row::SendList).and_then(|_| self.row(Row::Readout));
+        own
+    }
+
     /// The fader's travel: its row less the cap's overhang at each end.
     pub fn travel(&self) -> Option<(f32, f32)> {
         self.row(Row::Fader)
-            .map(|(a, z)| (a + OVERHANG, (z - OVERHANG).max(a + OVERHANG + 1.0)))
+            .map(|(a, z)| (a + self.over, (z - self.over).max(a + self.over + 1.0)))
     }
 }
 
@@ -706,7 +764,39 @@ enum Drop {
 
 /// Lay the rows out in `avail` points of height. `shown` is the Rows menu's switches and
 /// the cable view (the band's bit); `_ratio` and `_wants` are kept for the callers.
-pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants) -> Fit {
+pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, ratio: f32, wants: Wants) -> Fit {
+    stacked(avail, mode, shown, ratio, wants, Short::default())
+}
+
+/// r51:auto — [`fit`] at one of the desk's widths (`mixer_width`): a docked Large sets its
+/// sound and its sends beside the fader ([`beside`]), Compact with room its name across.
+pub fn fit_step(
+    avail: f32,
+    step: super::width::Step,
+    shown: RowSet,
+    ratio: f32,
+    wants: Wants,
+) -> Fit {
+    if step.beside() {
+        return beside(avail, shown, wants);
+    }
+    let start = Short {
+        across: step == super::width::Step::CompactRoomy,
+        flank: step == super::width::Step::WideRoomy,
+        ..Short::default()
+    };
+    stacked(avail, step.parts(), shown, ratio, wants, start)
+}
+
+fn stacked(
+    avail: f32,
+    mode: WidthMode,
+    shown: RowSet,
+    _ratio: f32,
+    wants: Wants,
+    start: Short,
+) -> Fit {
+    let Short { across, flank, .. } = start;
     let band = wants.band.clamp(BAND, BAND_DEEPEST);
     let mut on = shown;
     for r in Row::ALL {
@@ -728,14 +818,31 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     } else {
         GAP
     };
-    let mut short = Short::default();
+    let mut short = Short {
+        monitor: wants.monitor,
+        ..start
+    };
+    // The polarity's keys, at the knob's sides: no row of their own, and none to give up.
+    let beside_knob = flank && on.has(Row::PhaseSwap) && on.has(Row::Pan);
+    if beside_knob {
+        on.set(Row::PhaseSwap, false);
+    }
+    // A name across takes its line from the fader's least, so a desk that holds the narrow
+    // strips holds these.
+    let least = fader_min(mode) - if across { NAME_ACROSS } else { 0.0 };
+    let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+    let over = if flank && line {
+        OVERHANG_LINE
+    } else {
+        OVERHANG
+    };
     let need = |on: RowSet, short: Short| -> f32 {
         let (mut sum, mut n) = (0.0f32, 0usize);
         for r in ORDER.iter().filter(|r| on.has(**r)) {
             sum += fixed(*r, mode, short, band);
             n += 1;
         }
-        sum + gap * n.saturating_sub(1) as f32 + 2.0 * OVERHANG + fader_min(mode) + FOOT
+        sum + gap * n.saturating_sub(1) as f32 + 2.0 * over + least + FOOT
     };
     let mut dropped = 0;
     while need(on, short) > avail && dropped < DROPS.len() {
@@ -751,12 +858,18 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     let scrolls = minimum > avail + 0.5;
     let height = avail.max(minimum);
     let spare = avail - minimum - NAME_SPARES;
-    let name = if short.nameless && mode == WidthMode::Compact && spare >= NAME_LEAST {
+    let name = if short.nameless && !across && mode == WidthMode::Compact && spare >= NAME_LEAST {
         spare.min(NAME_FULL)
     } else {
         0.0
     };
-    let travel = (fader_min(mode) + height - minimum - name).min(FADER_MAX.max(fader_min(mode)));
+    // The EQ's line and the fader share what is spare, until the line has its height.
+    let grows = if flank && on.has(Row::Eq) {
+        ((avail - minimum) * 0.5).clamp(0.0, EQ_GROWS)
+    } else {
+        0.0
+    };
+    let travel = (least + height - minimum - name - grows).min(FADER_MAX.max(least));
     let mut rows = [None; ROWS];
     let mut y = 0.0f32;
     let mut first = true;
@@ -769,19 +882,23 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
         }
         first = false;
         let h = match r {
-            Row::Fader => travel + 2.0 * OVERHANG,
+            Row::Fader => travel + 2.0 * over,
             Row::Number => fixed(r, mode, short, band) + name,
+            Row::Eq => fixed(r, mode, short, band) + grows,
             _ => fixed(r, mode, short, band),
         };
         rows[r.index()] = Some((y, y + h));
         y += h;
+    }
+    if beside_knob {
+        rows[Row::PhaseSwap.index()] = rows[Row::Pan.index()];
     }
     Fit {
         rows,
         height: height.max(y + FOOT),
         dropped,
         scrolls,
-        rotated: mode.rotated_names(),
+        rotated: mode.rotated_names() && !across,
         send_rows: if on.has(Row::SendList) {
             send_rows(mode)
         } else {
@@ -789,6 +906,168 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
         },
         band: if on.has(Row::Cables) { band } else { 0.0 },
         folded: short.folded,
+        chain_rows: 5,
+        over,
+    }
+}
+
+/// r51:auto — a docked Large's rows beside its fader: an insert 17 pt high, a send 32 (its
+/// name and value over a bar), the EQ a well of 60; and between two of them.
+pub const WING_INSERT: f32 = 17.0;
+pub const WING_SEND: f32 = 32.0;
+pub const WING_EQ: f32 = 60.0;
+/// r51:auto — its scale: ±12 dB in the well less its rims. The EQ's line at 90 pt has the
+/// same, so a curve is the same curve at both widths.
+pub(crate) const EQ_PER_DB: f32 = (WING_EQ - 8.0) / 24.0;
+const WING_EQ_LEAST: f32 = 36.0;
+const WING_GAP: f32 = 8.0;
+/// Under the head, where the two columns start.
+const WING_TOP: f32 = 8.0;
+
+/// r51:auto — the rows of a Large strip on a docked desk (ADR 0199): a desk under the
+/// arrangement has width to spare, not height, so what a tall Large stacks over its fader
+/// stands beside it. Two columns under the head, each row's span its own column's:
+///
+/// * the mix — polarity, pan, M · S, the fader, the level, FL's row — with the Wide strip's
+///   parts at their sizes;
+/// * beside it the inserts, the EQ and the sends, the output on the level's own line.
+///
+/// Short of height, the mix gives up the polarity row, the pan's plate and the level (with
+/// the output on its line), then the desk scrolls; the column beside it gives up sends,
+/// EQ height and inserts by turns, then the EQ.
+fn beside(avail: f32, shown: RowSet, wants: Wants) -> Fit {
+    use super::super::owner_look_more::{input_well, InputWell};
+    let mode = WidthMode::Wide;
+    let band = wants.band.clamp(BAND, BAND_DEEPEST);
+    let mut on = shown;
+    on.set(Row::Number, true);
+    on.set(Row::Fader, true);
+    on.set(Row::Input, input_well() == InputWell::Shown);
+    const MIX: [Row; 9] = [
+        Row::Number,
+        Row::Input,
+        Row::PhaseSwap,
+        Row::Pan,
+        Row::MuteSolo,
+        Row::Fader,
+        Row::Readout,
+        Row::Sends,
+        Row::Cables,
+    ];
+    let mut short = Short::default();
+    let gap = |r: Row| if r == Row::Number { WING_TOP } else { GAP };
+    let need = |on: RowSet, short: Short| -> f32 {
+        let shown = MIX.iter().filter(|r| on.has(**r));
+        let mut sum = 2.0 * OVERHANG + fader_min(mode);
+        let mut last = 0.0;
+        for r in shown {
+            last = gap(*r);
+            sum += fixed(*r, mode, short, band) + last;
+        }
+        sum - last
+    };
+    let mut dropped = 0;
+    while need(on, short) > avail && dropped < 3 {
+        match dropped {
+            0 => on.set(Row::PhaseSwap, false),
+            1 => short.bare = true,
+            _ => {
+                on.set(Row::Readout, false);
+                on.set(Row::Output, false);
+            }
+        }
+        dropped += 1;
+    }
+    let minimum = need(on, short);
+    let height = avail.max(minimum);
+    let travel = (fader_min(mode) + height - minimum).min(FADER_MAX);
+    let mut rows = [None; ROWS];
+    let (mut y, mut top, mut last) = (0.0f32, 0.0f32, 0.0f32);
+    for r in MIX {
+        if !on.has(r) {
+            continue;
+        }
+        y += last;
+        let h = match r {
+            Row::Fader => travel + 2.0 * OVERHANG,
+            _ => fixed(r, mode, short, band),
+        };
+        rows[r.index()] = Some((y, y + h));
+        y += h;
+        last = gap(r);
+        if matches!(r, Row::Number | Row::Input) {
+            top = y + last;
+        }
+    }
+    // Beside the mix: down to the output, on the level's line (the fader's foot without it).
+    let foot = rows[Row::Fader.index()].map_or(y, |r| r.1);
+    let out = fixed(Row::Output, mode, short, band);
+    let mut end = foot;
+    if on.has(Row::Output) {
+        let at = match rows[Row::Readout.index()] {
+            Some((a, z)) => (a + z - out) * 0.5,
+            None => foot - out,
+        };
+        rows[Row::Output.index()] = Some((at, at + out));
+        end = end.min(at - GAP);
+    }
+    // [inserts, sends, the EQ's height]: by turns until the column holds them.
+    let mut have = [
+        if on.has(Row::Chain) { 6usize } else { 0 },
+        if on.has(Row::SendList) { 4 } else { 0 },
+    ];
+    let mut eq = if on.has(Row::Eq) { WING_EQ } else { 0.0 };
+    let chain_h = |n: usize| {
+        if n > 0 {
+            n as f32 * WING_INSERT + 4.0
+        } else {
+            0.0
+        }
+    };
+    let holds = |have: [usize; 2], eq: f32| {
+        let parts = [chain_h(have[0]), eq, have[1] as f32 * WING_SEND];
+        let n = parts.iter().filter(|h| **h > 0.0).count();
+        top + parts.iter().sum::<f32>() + WING_GAP * n.saturating_sub(1) as f32 <= end + 0.5
+    };
+    let steps: [fn(&mut [usize; 2], &mut f32); 9] = [
+        |h, _| h[1] = h[1].min(3),
+        |h, _| h[0] = h[0].min(5),
+        |h, _| h[1] = h[1].min(2),
+        |_, e| *e = e.min(WING_EQ_LEAST),
+        |h, _| h[0] = h[0].min(4),
+        |_, e| *e = 0.0,
+        |h, _| h[0] = h[0].min(3),
+        |h, _| h[1] = h[1].min(1),
+        |h, _| h[0] = h[0].min(2),
+    ];
+    for step in steps {
+        if holds(have, eq) {
+            break;
+        }
+        step(&mut have, &mut eq);
+    }
+    let mut y = top;
+    for (r, h) in [
+        (Row::Chain, chain_h(have[0])),
+        (Row::Eq, eq),
+        (Row::SendList, have[1] as f32 * WING_SEND),
+    ] {
+        if h > 0.0 {
+            rows[r.index()] = Some((y, y + h));
+            y += h + WING_GAP;
+        }
+    }
+    Fit {
+        rows,
+        height,
+        dropped,
+        scrolls: minimum > avail + 0.5,
+        rotated: false,
+        send_rows: have[1],
+        band: if on.has(Row::Cables) { band } else { 0.0 },
+        folded: false,
+        chain_rows: have[0],
+        over: OVERHANG,
     }
 }
 
@@ -818,9 +1097,9 @@ mod tests {
             (Row::PhaseSwap, 18.0),
             (Row::Pan, 47.0),
             (Row::MuteSolo, 18.0),
-            (Row::Readout, 16.0),
-            (Row::SendList, 28.0),
-            (Row::Output, 14.0),
+            (Row::Readout, 20.0), // r51:desk — the level's well
+            (Row::SendList, 32.0),
+            (Row::Output, 16.0),
             (Row::Cables, 18.0),
         ] {
             assert_eq!(span(&w, r), h, "{r:?}");
@@ -850,9 +1129,14 @@ mod tests {
             12.0,
             "a dot per send (the owner's choice 3)"
         );
-        for r in [Row::Eq, Row::PhaseSwap, Row::Readout] {
+        for r in [Row::Eq, Row::PhaseSwap] {
             assert!(c.row(r).is_none(), "Compact has no {r:?}");
         }
+        assert_eq!(
+            span(&c, Row::Readout),
+            18.0,
+            "r51:desk — the level in a well"
+        );
         assert!(c.rotated);
         let l = fit_at(616.0, WidthMode::Xl);
         assert_eq!(span(&l, Row::Chain), 94.0);
@@ -861,13 +1145,50 @@ mod tests {
         assert_eq!(l.send_rows, 3);
     }
 
+    /// r51:desk — Compact gives Monitor's headphones a line of their own under M and S when a
+    /// strip has them; Wide and Large keep the three side by side.
+    #[test]
+    fn compact_s_headphones_get_a_line_of_their_own() {
+        let with = |mode| {
+            fit(
+                616.0,
+                mode,
+                RowSet::default(),
+                DEFAULT_RATIO,
+                Wants {
+                    monitor: true,
+                    ..Wants::default()
+                },
+            )
+        };
+        assert_eq!(
+            span(&with(WidthMode::Compact), Row::MuteSolo),
+            16.0 + MONITOR_LINE
+        );
+        assert_eq!(
+            span(&fit_at(616.0, WidthMode::Compact), Row::MuteSolo),
+            16.0
+        );
+        assert_eq!(span(&with(WidthMode::Wide), Row::MuteSolo), 18.0);
+    }
+
     /// The short desk (`strips-*`: Wide at 440 keeps everything, at 288 the EQ, polarity,
     /// sends and socket leave and the inserts fold), then it scrolls.
     #[test]
     fn a_short_desk_drops_rows_in_des_mixers_order_then_scrolls() {
         // Option C's 24-pt keys: Wide held every row from 460; round 48's rows (board 3), from 445.
-        let tall = fit_at(445.0, WidthMode::Wide);
-        assert_eq!(tall.dropped, 0, "Wide at 445: nothing leaves");
+        // Round 51's board 1 (`mixer51.py`, `strip_wide51`) writes the level in a 20-pt well
+        // (16 before), two send rows of 16 (28) and the route at 11 pt in 16 (14): the
+        // board's own rows total 449 with the least fader, so Wide keeps every row from 449
+        // and drops the EQ first below it (measured: 24 + 72 + 12 + 18 + 47 + 18 + the fader's
+        // 132 + 20 + 32 + 16 + the cable band's 18, 4 apart).
+        let tall = fit_at(449.0, WidthMode::Wide);
+        assert_eq!(tall.dropped, 0, "Wide at 449: nothing leaves");
+        assert_eq!(
+            fit_at(448.5, WidthMode::Wide).dropped,
+            1,
+            "a half point less and the EQ leaves first"
+        );
         // At rest the cable band is off (the owner's option C).
         let mut rest = RowSet::default();
         rest.set(Row::Cables, false);
@@ -1044,5 +1365,154 @@ mod tests {
         assert!(CableScope::Out.takes(true, false) && !CableScope::Out.takes(false, true));
         assert!(CableScope::In.takes(false, true) && !CableScope::In.takes(true, false));
         assert!(CableScope::Both.takes(true, false) && CableScope::Both.takes(false, true));
+    }
+
+    /// r51:auto — a docked Large at every height it can have: the head over both columns,
+    /// each column's rows in order and apart, everything within the strip; the output on the
+    /// level's line; and what a short desk gives up.
+    #[test]
+    fn a_docked_large_sets_the_sound_beside_the_fader_at_every_height() {
+        use super::super::width::Step;
+        let wants = Wants {
+            band: 64.0,
+            ..Wants::default()
+        };
+        for h in (180..900).step_by(7) {
+            let f = fit_step(
+                h as f32,
+                Step::Beside,
+                RowSet::default(),
+                DEFAULT_RATIO,
+                wants,
+            );
+            for column in [
+                &[
+                    Row::Number,
+                    Row::PhaseSwap,
+                    Row::Pan,
+                    Row::MuteSolo,
+                    Row::Fader,
+                    Row::Readout,
+                    Row::Cables,
+                ][..],
+                &[Row::Number, Row::Chain, Row::Eq, Row::SendList, Row::Output][..],
+            ] {
+                let mut last = -1.0;
+                for (a, z) in column.iter().filter_map(|r| f.row(*r)) {
+                    assert!(a >= last && z > a && z <= f.height + 0.5, "{h}: {column:?}");
+                    last = z;
+                }
+            }
+            // An empty place is one column: none of its rows stands over another.
+            let place = f.of_place();
+            let mut last = -1.0;
+            for r in [
+                Row::Number,
+                Row::Chain,
+                Row::Pan,
+                Row::MuteSolo,
+                Row::Fader,
+                Row::SendList,
+                Row::Sends,
+                Row::Cables,
+            ] {
+                if let Some((a, z)) = place.row(r) {
+                    assert!(a >= last && z > a, "{h}: {r:?} of a place");
+                    last = z;
+                }
+            }
+            // The Route-here plate, over the knob's and the keys' rows, stays big enough to hit.
+            if let (Some((a, _)), Some((_, z))) = (place.row(Row::Pan), place.row(Row::MuteSolo)) {
+                assert!(z - a >= 24.0, "{h}: a plate {} high", z - a);
+            }
+            assert!(f.scrolls || (f.height - h as f32).abs() < 0.5);
+            let (a, z) = f.travel().unwrap();
+            assert!(z - a >= fader_min(WidthMode::Wide) - 0.5, "{h}");
+            if let (Some(l), Some(o)) = (f.row(Row::Readout), f.row(Row::Output)) {
+                assert!(
+                    (l.0 + l.1 - o.0 - o.1).abs() < 0.01,
+                    "{h}: on the level's line"
+                );
+            }
+            // An insert's row and a send's always show.
+            assert!(f.chain_rows >= 2 && f.send_rows >= 1, "{h}");
+        }
+        let tall = fit_step(500.0, Step::Beside, RowSet::default(), DEFAULT_RATIO, wants);
+        assert_eq!((tall.dropped, tall.chain_rows, tall.send_rows), (0, 6, 4));
+        assert_eq!(span(&tall, Row::Eq), 60.0);
+        let short = fit_step(292.0, Step::Beside, RowSet::default(), DEFAULT_RATIO, wants);
+        assert!(!short.scrolls, "a desk 300 high still holds a docked Large");
+    }
+
+    /// r51:auto — Compact with room says its name across at every height, and the narrow
+    /// and the undocked fits are the ones there were.
+    #[test]
+    fn compact_with_room_keeps_its_name_and_the_other_fits_are_as_before() {
+        use super::super::width::Step;
+        for h in (150..700).step_by(9) {
+            let at = |s: Step| {
+                fit_step(
+                    h as f32,
+                    s,
+                    RowSet::default(),
+                    DEFAULT_RATIO,
+                    Wants::default(),
+                )
+            };
+            let f = at(Step::CompactRoomy);
+            assert_eq!(
+                span(&f, Row::Number),
+                HEAD_BAND_COMPACT + NAME_ACROSS,
+                "{h}"
+            );
+            assert!(!f.rotated);
+            for m in WidthMode::ALL {
+                assert_eq!(at(Step::alone(m)), fit_at(h as f32, m));
+            }
+            // It scrolls no sooner than the narrow strips.
+            assert!(!f.scrolls || at(Step::Compact).scrolls, "{h}");
+        }
+    }
+
+    /// r51:auto — Wide with room keeps its polarity keys at every height, at the knob's
+    /// sides; the EQ and the fader have the row they took, and nothing else moves.
+    #[test]
+    fn wide_with_room_sets_the_polarity_beside_the_knob() {
+        use super::super::width::Step;
+        let wants = Wants {
+            band: 64.0,
+            ..Wants::default()
+        };
+        let at = |h: f32, s: Step| fit_step(h, s, RowSet::default(), DEFAULT_RATIO, wants);
+        for h in (180..900).step_by(7) {
+            let (roomy, wide) = (at(h as f32, Step::WideRoomy), at(h as f32, Step::Wide));
+            assert_eq!(roomy.row(Row::PhaseSwap), roomy.row(Row::Pan), "{h}");
+            assert!(roomy.row(Row::Pan).is_some(), "{h}");
+            let travel = |f: &Fit| f.travel().map_or(0.0, |(a, z)| z - a);
+            assert!(!roomy.scrolls || wide.scrolls, "{h}");
+            // It keeps every row the narrower one does.
+            for r in Row::ALL {
+                assert!(
+                    roomy.row(r).is_some() || wide.row(r).is_none(),
+                    "{h}: {r:?}"
+                );
+            }
+            // The polarity's row and its gap (22), the plate's rim (5) and what the cap leaves
+            // free go to the EQ's line, up to 28 points, and the rest to the fader.
+            if wide.dropped == 0 {
+                let line = span(&roomy, Row::Eq);
+                assert!((11.9..=28.1).contains(&line), "{h}: {line}");
+                let more = travel(&roomy) - travel(&wide);
+                let free = 27.0 + 2.0 * (OVERHANG - roomy.over) - (line - 12.0);
+                let capped = travel(&roomy) >= FADER_MAX - 0.01;
+                assert!(capped || (more - free).abs() < 0.01, "{h}: {more}, {free}");
+                assert!(capped || more > 10.0, "{h}: the fader has the most of it");
+                assert!(line > 27.9 || h < 540, "{h}: {line}");
+            }
+            assert!(
+                travel(&roomy) >= travel(&wide) - 0.01 || roomy.dropped < wide.dropped,
+                "{h}"
+            );
+        }
     }
 }

@@ -1,0 +1,5 @@
+# Ronda 51 (w-editors): key_names
+key_names.band = Nombres en el teclado
+key_names.only_c = Solo Do
+key_names.all = Todas
+key_names.what = Qué teclas del teclado del piano roll llevan su nombre, en tu notación (C D E o Do Re Mi)

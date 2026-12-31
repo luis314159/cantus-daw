@@ -10,7 +10,7 @@ use egui::{pos2, vec2, Pos2, Rect, Vec2};
 
 /// Sizes at 100 %, in points.
 pub const HEADER_H: f32 = 30.0;
-pub const HEAD_H: f32 = 44.0;
+pub const HEAD_H: f32 = 40.0; // r51:panels — board 10: name, then M S and the record dot
 pub const ROW_H: f32 = 34.0;
 pub const COL_W: f32 = 112.0;
 pub const MIN_COL_W: f32 = 72.0;

@@ -322,8 +322,13 @@ kit_tokens! {
         Well well "surface.well",
         /// Window chrome, title rows, the desk.
         Panel panel "surface.panel",
-        /// The top toolbar.
+        /// The view toolbars, the mixer's bars — and the top bar, unless the theme gives it
+        /// a face of its own.
         Toolbar toolbar "surface.toolbar",
+        /// The top bar's own face (round 51, ADR 0201): the window's crown in Vitral's ruby.
+        /// Clear, or absent from a theme's file, is the toolbar's face, whatever that is.
+        /// Read it through [`Tokens::top_bar_face`].
+        TopBar top_bar "surface.top_bar",
         /// Tiles: FX slots, list rows.
         PanelRaised panel_raised "surface.tile",
         /// Surfaces behind tiles (inspector). No body text directly on it.
@@ -411,6 +416,10 @@ kit_tokens! {
         Strip strip "mixer.strip",
         /// The selected strip's body.
         StripSelected strip_selected "mixer.strip_selected",
+        /// The selected strip's body whatever the user's *Track colour* says (round 51, ADR
+        /// 0201): Talavera's yellow. Clear, or absent from a theme's file, leaves it to the
+        /// desk's rule (ADR 0184).
+        StripChosen strip_chosen "mixer.strip_chosen",
         /// The neutral track-number cell.
         HeaderCell header_cell "mixer.number_cell",
         /// A fader cap at rest (the lightest object on a strip).
@@ -467,6 +476,10 @@ kit_tokens! {
         /// headers, clip bars): its colour, mixed in by its alpha. Clear leaves the
         /// colour as FL's band makes it; the colour cell keeps the bright hue either way.
         TrackVeil track_veil "editor.track_veil",
+        /// A selected note in the piano roll, whatever its track's colour (round 51, ADR
+        /// 0201). Clear, or absent from a theme's file, mixes the selection's tint into the
+        /// note's own colour.
+        NoteSelected note_selected "editor.note_selected",
         /// The loop region's edges, along its whole length (round 39, `lapis2`): the logo's
         /// gold in Slate Lapis. Clear draws the region without them (Slate).
         LoopEdge loop_edge "editor.loop_edge",
@@ -666,6 +679,9 @@ impl Tokens {
             readout_soft: Color32::TRANSPARENT,
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
+            top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -773,6 +789,9 @@ impl Tokens {
             readout_soft: Color32::TRANSPARENT,
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
+            top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -879,6 +898,9 @@ impl Tokens {
             readout_soft: Color32::TRANSPARENT,
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
+            top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -985,6 +1007,9 @@ impl Tokens {
             readout_soft: Color32::TRANSPARENT,
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
+            top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -1182,6 +1207,9 @@ impl Tokens {
             readout_soft: Color32::TRANSPARENT,
             selection_tint: Color32::TRANSPARENT,
             loop_edge: Color32::TRANSPARENT,
+            top_bar: Color32::TRANSPARENT,
+            strip_chosen: Color32::TRANSPARENT,
+            note_selected: Color32::TRANSPARENT,
             sheen: Color32::TRANSPARENT,
             glow: Color32::TRANSPARENT,
             glow_cool: Color32::TRANSPARENT,
@@ -1287,6 +1315,17 @@ impl Tokens {
             strip_selected: s(self.strip_selected),
             panel: s(self.panel),
             toolbar: s(self.toolbar),
+            // r51:theme — clear stays clear: it follows the toolbar's face.
+            top_bar: if self.top_bar.a() == 0 {
+                self.top_bar
+            } else {
+                s(self.top_bar)
+            },
+            strip_chosen: if self.strip_chosen.a() == 0 {
+                self.strip_chosen
+            } else {
+                s(self.strip_chosen)
+            },
             panel_raised: s(self.panel_raised),
             panel_light: s(self.panel_light),
             header_cell: s(self.header_cell),
@@ -1337,6 +1376,10 @@ impl Tokens {
     /// Push every text colour to 4.5:1 on the surfaces it is read on, and outlines to
     /// 3:1 on the deck.
     pub(crate) fn floor(&mut self) {
+        // r51:theme — a top bar with a face of its own is one more ground for what is read on
+        // it; without one the list is as it always was, so no older theme moves.
+        let bar = self.top_bar_face();
+        let own_bar = self.top_bar.a() > 0;
         let text_on = [
             self.panel,
             self.strip,
@@ -1346,10 +1389,12 @@ impl Tokens {
             self.deck_title,
             self.well,
             self.ink,
+            bar,
         ];
-        self.text = ensure_contrast_all(self.text, &text_on, 4.5);
-        self.text_dim =
-            ensure_contrast_all(self.text_dim, &[self.panel, self.strip, self.deck], 4.5);
+        let dim_on = [self.panel, self.strip, self.deck, bar];
+        let shorter = usize::from(!own_bar);
+        self.text = ensure_contrast_all(self.text, &text_on[..text_on.len() - shorter], 4.5);
+        self.text_dim = ensure_contrast_all(self.text_dim, &dim_on[..dim_on.len() - shorter], 4.5);
         self.label =
             ensure_contrast_all(self.label, &[self.strip, self.deck, self.deck_title], 4.5);
         self.menu_text = ensure_contrast_all(self.menu_text, &[self.menu, self.menu_band], 4.5);
@@ -1377,10 +1422,11 @@ impl Tokens {
         self.modulated = ensure_contrast_all(self.modulated, &driven_on, 4.5);
         self.primary_ink = ensure_contrast(self.primary_ink, self.highlight, 4.5);
         // r39:lapis2 — a readout's own colour reads on the bar, its wells and the panel.
-        let grounds = Self::readout_grounds(self).map(|(_, c)| c);
+        let [toolbar, well, panel] = Self::readout_grounds(self).map(|(_, c)| c);
+        let grounds = [toolbar, well, panel, bar];
         for c in [&mut self.readout, &mut self.readout_soft] {
             if c.a() > 0 {
-                *c = ensure_contrast_all(*c, &grounds, 4.5);
+                *c = ensure_contrast_all(*c, &grounds[..grounds.len() - shorter], 4.5);
             }
         }
         if contrast(Color32::WHITE, self.destructive) < 4.5 {
@@ -1396,6 +1442,16 @@ impl Tokens {
                 Function::Space => self.hue_space = h,
                 Function::Output => self.hue_output = h,
             }
+        }
+    }
+
+    /// The top bar's face (r51:theme, ADR 0201): the theme's own when it has one, else the
+    /// toolbar's, so every theme written before the token looks as it did.
+    pub fn top_bar_face(&self) -> Color32 {
+        if self.top_bar.a() == 0 {
+            self.toolbar
+        } else {
+            over(self.top_bar, self.toolbar)
         }
     }
 
@@ -1525,6 +1581,23 @@ impl Tokens {
             for (bn, bg) in Self::readout_grounds(self) {
                 add(&format!("{n} on {bn}"), c, bg, 4.5);
             }
+        }
+        // r51:theme — a top bar with a face of its own: its words, its readouts, the busy
+        // reading's amber and the focus ring.
+        if self.top_bar.a() > 0 {
+            let bar = self.top_bar_face();
+            add("text on the top bar", self.text, bar, 4.5);
+            add("text_dim on the top bar", self.text_dim, bar, 4.5);
+            for (n, c) in [
+                ("readout", self.readout),
+                ("readout_secondary", self.readout_soft),
+            ] {
+                if c.a() > 0 {
+                    add(&format!("{n} on the top bar"), c, bar, 4.5);
+                }
+            }
+            add("busy on the top bar", self.meter_high, bar, 3.0);
+            add("focus on the top bar", self.focus, bar, 3.0);
         }
         add("focus on panel", self.focus, self.panel, 3.0);
         add("focus on ink", self.focus, self.ink, 3.0);
@@ -1686,6 +1759,10 @@ pub fn install(mut t: Tokens) {
     t.generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
     *slot = t;
 }
+
+#[cfg(test)]
+#[path = "tokens_top_bar_tests.rs"]
+mod top_bar_tests;
 
 #[cfg(test)]
 mod tests {

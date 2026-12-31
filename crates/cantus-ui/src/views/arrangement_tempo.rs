@@ -20,6 +20,7 @@ use crate::i18n::t;
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style, Tok};
 use cantus_core::tempo::{edit, TempoPoint};
@@ -563,7 +564,7 @@ pub(super) fn input(
     }
     egui::Popup::context_menu(&resp)
         .frame(chrome::menu_frame())
-        .show(|ui| lane_menu(app, ui));
+        .show_fit(|ui| lane_menu(app, ui));
     typing(app, ui, geo, &axis, s);
 }
 
@@ -863,11 +864,11 @@ pub(super) fn metre_input(
                 .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                 .frame(crate::views::record_options::frame_for(s))
                 .gap(4.0)
-                .show(|ui| crate::views::transport::tempo::metre_editor(app, ui, tick, true));
+                .show_fit(|ui| crate::views::transport::tempo::metre_editor(app, ui, tick, true));
         }
         egui::Popup::context_menu(&resp)
             .frame(chrome::menu_frame())
-            .show(|ui| {
+            .show_fit(|ui| {
                 let items = [
                     Item::action(Src::Key("tempo.menu.edit_metre")),
                     Item::Action {

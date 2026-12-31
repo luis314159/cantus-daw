@@ -1,0 +1,8 @@
+# The tempo and the metre, each digit its own control (round 51, the owner's request, FL's way)
+# Every key here needs its twin in tempo_digits.es.txt.
+tempo_digits.whole = Tempo, whole BPM: drag or wheel, 1 a step · Shift finer · double-click to type · Alt+double-click: 120
+tempo_digits.tenths = Tempo, tenths: drag or wheel, 0.1 a step · Shift finer · double-click to type
+tempo_digits.hundredths = Tempo, hundredths: drag or wheel, 0.01 a step · Shift finer · double-click to type
+tempo_digits.thousandths = Tempo, thousandths: drag or wheel, 0.001 a step · double-click to type
+tempo_digits.metre_beats = Beats in a bar: drag or wheel · click to change the metre
+tempo_digits.metre_note = Note value of a beat: drag or wheel · click to change the metre

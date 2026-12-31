@@ -365,20 +365,7 @@ pub fn badge_text(a: &AudioRegion, ai: bool, near: bool, gain: bool, out: &mut S
     if gain && a.gain_db.abs() >= 0.05 {
         gap(out);
         let sign = if a.gain_db < 0.0 { '\u{2212}' } else { '+' };
-        let from = out.len();
         let _ = write!(out, "{sign}{:.1} dB", a.gain_db.abs());
-        decimal_sign(out, from);
-    }
-}
-
-/// The numbers written into `out` from byte `from` on, with the language's decimal sign.
-// r48:kits
-fn decimal_sign(out: &mut String, from: usize) {
-    if crate::i18n::locale() != crate::i18n::Locale::Es {
-        return;
-    }
-    while let Some(i) = out[from..].find('.') {
-        out.replace_range(from + i..=from + i, ",");
     }
 }
 
@@ -579,7 +566,7 @@ pub fn pill_ground(s: &Style) -> Color32 {
     }
 }
 
-/// The curve under the pointer says its value in the parameter's unit ("Corte 2,4 kHz"),
+/// The curve under the pointer says its value in the parameter's unit ("Corte 2.4 kHz"),
 /// its point lit.
 pub fn curve_value(
     b: &mut Brush,
@@ -610,9 +597,7 @@ pub fn curve_value(
     let d = desk_tokens::of(&s.t);
     b.dot(c, 3.0 * s.k, d.clip_auto_line);
     let mut words = format!("{what} ");
-    let from = words.len();
     crate::automation::write_value(p, &auto.target, range.value(v), &mut words);
-    decimal_sign(&mut words, from); // r48:kits — the value's, not the name's
     pill(b, c + vec2(6.0, -22.0) * s.k, &words, lanes, s);
 }
 
@@ -664,7 +649,7 @@ pub fn sample_with(
         }
         inner
     } else {
-        super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s)
+        super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s).0
     };
     let ink = super::super::paint::note_ink(&look, s);
     if inner.height() < 8.0 * k {

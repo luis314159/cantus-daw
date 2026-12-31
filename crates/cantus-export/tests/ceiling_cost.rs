@@ -71,8 +71,8 @@ fn four_minutes() {
                 limit: true,
             };
             let t = Instant::now();
-            let mut r = normalise(&mut b, &l, &mut || false).unwrap();
-            settle(&mut b, &l, Some((16, Dither::Tpdf)), &mut r, &mut || false).unwrap();
+            let mut r = normalise(&mut b, &l, &|| false).unwrap();
+            settle(&mut b, &l, Some((16, Dither::Tpdf)), &mut r, &|| false).unwrap();
             *all = t.elapsed().as_secs_f64();
             eprintln!("  to {target} LUFS: {:?} LUFS, {:.3} dBTP", r.lufs, r.dbtp);
         }

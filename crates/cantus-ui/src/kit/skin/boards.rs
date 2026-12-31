@@ -234,6 +234,11 @@ pub use aequalis::*;
 mod libra;
 pub use libra::*;
 
+// The saxophone's (docs/round51/halitus-face.md).
+#[path = "boards_halitus.rs"]
+mod halitus;
+pub use halitus::*;
+
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;

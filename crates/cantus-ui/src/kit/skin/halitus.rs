@@ -1,8 +1,7 @@
-//! Halitus's face (round 51, ADR 0193): a saxophone's lacquered brass — brushed metal in
-//! a warm gold, the keys' mother-of-pearl as the second voice, the read-out behind glass.
-//! A placeholder sheet in the house's family (`instruments.rs` lists it) until the design
-//! round's own face for the saxophone (`r51/design`) replaces it; never a copy of a
-//! product's dress.
+//! Halitus's face (round 51, ADR 0193; the design in `docs/round51/halitus-face.md`): «Club»
+//! — petrol blue, brass and mother-of-pearl, the saxophone's own metal as its accent. One
+//! sheet; the paint of its cards, its picture and its displays in the three rooms is
+//! `boards_halitus.rs`. Never a copy of a product's dress.
 
 use super::{
     Case, Display, KnobShape, Lettering, Material, Pair, Plate, Skin, SwitchShape, Tint, Weight,
@@ -16,26 +15,30 @@ const fn pair(h: f32, s: f32, dark_l: f32, light_l: f32) -> Pair {
     }
 }
 
-/// Halitus: brushed brass and pearl. The gold (48°) on brushed metal, where Calor's copper
-/// (24°) is the only warm neighbour; Chorda's and Lamina's golds are lacquer (the house
-/// rule: no two faces share a material and an accent within 20°).
+/// Halitus: petrol (200°, 26° from Lapsus's teal body), brass and pearl, nearly grey. The
+/// brass is 51° on the kit's matte ground, which has no texture either: the nearest accents
+/// there, Phasis's and Speculum's, are 21° and 27° away. (The design settled 47° on the plain
+/// ground, taking Tympanum's stage for 26°; its brass is 40°. The first sheet, 48° on brushed
+/// metal, stood 2° from Aula's. `skin::tests::no_two_units_share_material_and_accent` sees
+/// both.) The face's own paint keeps the boards' 47°. The breath's cyan is no
+/// voice of the sheet: it belongs to the picture, and shows only what sounds.
 pub const HALITUS: Skin = Skin {
     key: "inst.halitus",
     surface: Tint {
-        hue: 42.0,
-        sat: 0.14,
-        amount: 0.8,
+        hue: 200.0,
+        sat: 0.42,
+        amount: 0.85,
     },
-    accent: Some(pair(48.0, 0.72, 0.66, 0.24)),
-    accent2: Some(pair(200.0, 0.40, 0.72, 0.30)),
-    material: Material::Brushed,
+    accent: Some(pair(51.0, 0.62, 0.62, 0.24)),
+    accent2: Some(pair(190.0, 0.20, 0.80, 0.32)),
+    material: Material::Matte,
     display: Display::Glass,
     knob: KnobShape::Cap,
     switch: SwitchShape::Pill,
     lettering: Lettering {
         case: Case::AsIs,
-        tracking: 0.05,
-        weight: Weight::Medium,
+        tracking: 0.02,
+        weight: Weight::SemiBold,
         condensed: false,
         mono_values: false,
     },

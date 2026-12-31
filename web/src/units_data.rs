@@ -38,7 +38,7 @@ pub const INSTRUMENTS: [Unit; 13] = [
             ("Every filter self-oscillates on its cutoff at 100 % resonance", "Cada filtro autooscila sobre su frecuencia de corte al 100 % de resonancia"),
             ("Sixteen voice cards with visible calibration errors, re-rolled one at a time", "Dieciséis tarjetas de voz con errores de calibración visibles, regenerables una a una"),
             ("Draft 1×, Good 2× or Best 4×: the same quality live and rendered", "Draft 1×, Good 2× o Best 4×: la misma calidad en vivo y al renderizar"),
-            ("Condition from Calibrated to Unruly; drift and variances in cents and dB", "Condición de Calibrated a Unruly; deriva y variaciones en cents y dB"),
+            ("Condition from Calibrated to Unruly; drift and variances in cents and dB", "Condición de Calibrado a Indómito; deriva y variaciones en cents y dB"),
             ("Poly-mod, cross-mod, hard sync and a three-mode chorus", "Poly-mod, cross-mod, hard sync y un chorus de tres modos"),
         ]),
         presets: Some(26),

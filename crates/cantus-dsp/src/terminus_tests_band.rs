@@ -74,7 +74,7 @@ fn play(s: &LimSettings, l: &[f32], r: &[f32], block: usize) -> (Vec<f32>, Vec<f
 fn exact(l: &[f32], r: &[f32]) -> f32 {
     let both: Vec<f32> = l.iter().zip(r).flat_map(|(a, b)| [*a, *b]).collect();
     ExactPeak::new()
-        .read(&both, 2, &mut || true)
+        .read(&both, 2, &|| true)
         .expect("never told to stop")
 }
 

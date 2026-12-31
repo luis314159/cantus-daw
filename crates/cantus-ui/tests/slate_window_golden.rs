@@ -99,6 +99,20 @@
 //! - round 49: a header keeps its instrument's icon at rest (ADR 0186 §2, the owner's word).
 //!   176 pixels (0.019 %) in the arrangement's and the piano roll's windows, all inside
 //!   x 6–15 on the four headers' second line; looked at. The mixer did not move. // r49
+//! - round 51, re-blessed by `window` (ADR 0199): the docked mixer picks its width, here 62 pt
+//!   for ten strips (was Compact at 32), its empty strips one «+3» over the add key, *Auto*
+//!   first in the header with a line under *Wide*. 248 543 / 248 957 pixels (Night / Paper),
+//!   every one inside x 8–982, y 348–695: the desk and its header row; the arrangement, the
+//!   transport, the inspector and the status bar are the same to the bit. The mixer's and the
+//!   piano roll's windows did not move. // r51:auto
+//! - round 51, re-blessed by `theme`: the top bar alone, and alike in the three windows. The
+//!   clock's figures stand 3 to 4 px higher, clear of their glass's foot; the Peak well is
+//!   2 px wider at its left and its lanes 6 px further left, for a figure whole at
+//!   «−144.0». 841 / 849 pixels (Night / Paper), every one inside x 649–1115, y 10–36.
+//! - round 51, re-blessed on `integration`: the kit's 3.5-pt gap before a value's unit
+//!   (1f08b7c35). The faces' branch had blessed it (70a7db94a) and the merge kept `theme`'s
+//!   images, drawn without it. One readout in all six windows, the inspector's «−16.0 dB»:
+//!   225 / 226 pixels (Night / Paper), inside x 1212–1252, y 568–575.
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

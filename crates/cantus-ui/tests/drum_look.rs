@@ -696,3 +696,54 @@ fn frame_cost(mut r: Roll, bars: i64) {
         calm_rows / classic
     );
 }
+
+/// r51:window — board W15's «Same colour» where the roll has colours: the drum grid's rows
+/// wear their families'. A kick selected, the toolbar's menu → *Select the same colour* →
+/// both kicks and nothing else; → *Invert the selection* → every note but the kicks.
+#[test]
+fn the_drum_grids_menu_selects_a_family_and_inverts_it() {
+    let _g = turn();
+    let mut r = Roll::open();
+    let notes = r.notes();
+    let kick = notes.iter().find(|n| n.pitch == 36).unwrap().id;
+    r.a.selected_notes = vec![kick];
+    r.frame(vec![]);
+    assert!(r.a.can_select_same_color());
+    r.menu();
+    r.click_words("Select the same colour");
+    let mut got = r.a.selected_notes.clone();
+    got.sort();
+    let mut kicks: Vec<NoteId> = notes
+        .iter()
+        .filter(|n| n.pitch == 36)
+        .map(|n| n.id)
+        .collect();
+    kicks.sort();
+    assert_eq!(got, kicks, "the two kicks, no snare and no hat");
+    r.menu();
+    r.click_words("Invert the selection");
+    let mut got = r.a.selected_notes.clone();
+    got.sort();
+    let mut rest: Vec<NoteId> = notes
+        .iter()
+        .filter(|n| n.pitch != 36)
+        .map(|n| n.id)
+        .collect();
+    rest.sort();
+    assert_eq!(got, rest, "every note but the kicks");
+}
+
+/// The melodic roll paints every note in the clip's one colour: «Same colour» is off there.
+#[test]
+fn the_melodic_roll_has_no_colours_to_match() {
+    let _g = turn();
+    let mut p = kit();
+    p.tracks[0].instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Chorda));
+    let mut r = Roll::open_with(p);
+    let first = r.notes()[0].id;
+    r.a.selected_notes = vec![first];
+    r.frame(vec![]);
+    assert!(!r.a.can_select_same_color());
+    r.a.run_action(cantus_ui::keymap::Action::SelectSameColor);
+    assert_eq!(r.a.selected_notes, [first], "nothing else chosen");
+}

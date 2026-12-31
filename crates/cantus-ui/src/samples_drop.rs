@@ -161,7 +161,7 @@ impl CantusApp {
         pad.sample = Some(path.to_string_lossy().into_owned());
         let mut track = self.bus.new_track(name);
         let n = self.project().tracks.len();
-        track.color = cantus_core::Color::PALETTE[n % cantus_core::Color::PALETTE.len()];
+        track.color = self.bus.track_colour(n);
         track.strip = crate::audio_files::free_strips(self.project())
             .first()
             .copied();

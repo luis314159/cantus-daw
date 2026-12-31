@@ -1930,8 +1930,18 @@ pub fn arm(
         // arm, the frame budget's first cost.)
         let ras_rect = if rast {
             let mut r = egui::Rect::NOTHING;
+            // (Round 51: and over the sleeve's hem. The rectangle ended a finger above her
+            // left cuff, and there skin and cloth, crossing, were painted by their triangles'
+            // middles: crumbs of skin along the cuff at 200 %, `no_dark_specks_on_the_hands`.)
+            let hem = |k: usize, t: &[u16; 3]| {
+                matches!(am.stuff[k], Stuff::Velvet | Stuff::Wool)
+                    && t.iter().any(|&i| {
+                        am.sleeve[i as usize]
+                            && fig.edge.get(am.verts[i as usize] as usize).is_some_and(|&e| e < 0.1)
+                    })
+            };
             for (k, t) in am.tris.iter().enumerate() {
-                if sc.front[k] && am.fine[k] {
+                if sc.front[k] && (am.fine[k] || hem(k, t)) {
                     for &i in t {
                         r.extend_with(sc.sp[i as usize]);
                     }
@@ -1958,6 +1968,16 @@ pub fn arm(
         let in_ras = |bx: egui::Rect| rast && ras_rect.is_positive() && ras_rect.intersects(bx);
         let out_ras = |bx: egui::Rect| !rast || !ras_rect.contains_rect(bx);
         let depth_of = |q: V3| v.cam.depth(q);
+        // (r42 integration: the skin a hair farther than the cloth over it — where a sleeve
+        // lies on the forearm, their skinned surfaces cross by a sample or two, and the skin
+        // came through the sleeve as a few warm specks at its lower edge,
+        // `no_skin_shows_through_or_under_her_bow_sleeve`. Round 51: the hand's curved patches
+        // and the seams too — the wrist reaches under the cuff, and there it came through as
+        // crumbs, `no_dark_specks_on_the_hands`. The nails with their skin.)
+        let under = |st: Stuff| match st {
+            Stuff::Skin | Stuff::Nail => SKIN_UNDER_CLOTH,
+            _ => 0.0,
+        };
         for &(_, k) in &sc.order {
             if k >= marks_at {
                 let line = &am.marks[(k - marks_at) as usize];
@@ -2001,6 +2021,8 @@ pub fn arm(
                             continue;
                         }
                         let mut r = sc.ras.borrow_mut();
+                        let push = under(am.stuff[k as usize]);
+                        let deep = |x: V3| depth_of(x) + push;
                         // (r42:arcus-hands, pass 3: a split patch cut sample by sample.)
                         // (r42:arcus-hands, pass 5: the skin's grain per sample.)
                         let grain = (am.stuff[k as usize] == Stuff::Skin).then(|| {
@@ -2010,19 +2032,19 @@ pub fn arm(
                             &mut |p, q, c, rp| match (only, &grain) {
                                 (Some((want, hid)), Some(g)) => r.tri_grain(
                                     p,
-                                    q.map(depth_of),
+                                    q.map(deep),
                                     c,
                                     Some((q, &|x| hid(x) == want)),
                                     rp,
                                     &|x| g.at(x),
                                 ),
                                 (None, Some(g)) => {
-                                    r.tri_grain(p, q.map(depth_of), c, None, rp, &|x| g.at(x))
+                                    r.tri_grain(p, q.map(deep), c, None, rp, &|x| g.at(x))
                                 }
                                 (Some((want, hid)), None) => {
-                                    r.tri_kept(p, q.map(depth_of), c, q, &|x| hid(x) == want)
+                                    r.tri_kept(p, q.map(deep), c, q, &|x| hid(x) == want)
                                 }
-                                (None, None) => r.tri(p, q.map(depth_of), c, None),
+                                (None, None) => r.tri(p, q.map(deep), c, None),
                             },
                             &fc,
                             sc,
@@ -2050,15 +2072,7 @@ pub fn arm(
                 let p = t.map(|i| sc.sp[i as usize]);
                 let bx = tri_box(&p);
                 if fill && in_ras(bx) {
-                    // (r42 integration: the skin a hair farther than the cloth over it — where
-                    // a sleeve lies on the forearm, their skinned surfaces cross by a sample or
-                    // two, and the skin came through the sleeve as a few warm specks at its
-                    // lower edge, `no_skin_shows_through_or_under_her_bow_sleeve`)
-                    let push = if matches!(am.stuff[k as usize], Stuff::Skin) {
-                        SKIN_UNDER_CLOTH
-                    } else {
-                        0.0
-                    };
+                    let push = under(am.stuff[k as usize]);
                     let z = t.map(|i| depth_of(sc.pts[i as usize]) + push);
                     sc.ras.borrow_mut().tri(p, z, sc.col[k as usize], None);
                 }
@@ -2088,8 +2102,11 @@ pub fn arm(
                     let (ca, cb) = (corner(a), corner(bb));
                     let bx = tri_box(&[pa, pb, pb + out, pa + out]);
                     if fill && in_ras(bx) {
-                        let (za, zb) =
-                            (depth_of(sc.pts[a as usize]), depth_of(sc.pts[bb as usize]));
+                        let push = under(am.stuff[t0 as usize]);
+                        let (za, zb) = (
+                            depth_of(sc.pts[a as usize]) + push,
+                            depth_of(sc.pts[bb as usize]) + push,
+                        );
                         let mut r = sc.ras.borrow_mut();
                         r.tri([pa, pb, pb + out], [za, zb, zb], [ca, cb, cb], None);
                         r.tri([pa, pb + out, pa + out], [za, zb, za], [ca, cb, ca], None);
@@ -2678,9 +2695,10 @@ fn fine_tri(
     }
 }
 
-/// r42 integration — how much farther the live arm's skin is set in the depth raster than its
-/// own surface (cm): under a sleeve, the cloth wins where the two skinned surfaces cross.
-const SKIN_UNDER_CLOTH: f32 = 0.15;
+/// r42 integration — how much farther the live arm's skin (round 51: the hand's, its seams' and
+/// its nails' too) is set in the depth raster than its own surface (cm): under a sleeve, the
+/// cloth wins where the two skinned surfaces cross.
+pub(super) const SKIN_UNDER_CLOTH: f32 = 0.15;
 
 /// r42:arcus-upper — which stuff lies over which where two meet on an arm: the sleeve's
 /// cloth over the shirt's cuff over the skin and the nails.

@@ -5,13 +5,13 @@
 //! own with a 1-px gap under it where the bed shows, its front corners rounded, a lit top
 //! and a shade at its foot; the black keys, one row high and 0.60 of the depth, lift off
 //! them with a lit upper side and front end and a soft shadow onto the whites. Every C is
-//! named in its key, middle C stronger; from 16-px rows every white key is named.
+//! named in its key, middle C stronger; with the setting «All» (round 51) every key is.
 //!
 //! The key under the pointer, the key heard by a click and the keys sounding while the
 //! song plays each have their own tint (`des-views/README.md`, *Key states*).
 
 use super::{is_black, Geo};
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::{ensure_contrast, mix, with_alpha};
 use crate::kit::skin::Weight;
 use crate::kit::text::{self, Elide, Face, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
@@ -39,11 +39,15 @@ impl KeyLight {
     }
 }
 
+/// The narrowest keyboard, in points at the theme's own text size; a larger text widens it, so
+/// the lanes' names beside it stay whole.
+pub(crate) const NARROWEST: f32 = 48.0;
+
 /// The keyboard's width for a row height in points: 56 at 8-px rows, 72 at 12, 88 at 18
 /// (the design's three measures), straight lines between them, held at the ends.
 pub(crate) fn width_for(row: f32) -> f32 {
     if row <= 12.0 {
-        (72.0 - (12.0 - row) * 4.0).max(48.0)
+        (72.0 - (12.0 - row) * 4.0).max(NARROWEST)
     } else {
         (72.0 + (row - 12.0) * 16.0 / 6.0).min(104.0)
     }
@@ -78,19 +82,42 @@ fn lit(
     }
 }
 
-/// A key the song holds: its front end lit in the track's hue, 5 pt deep (round 43).
-fn front_lip(b: &mut Brush, key: Rect, pitch: u8, light: &KeyLight, rad: f32, s: &Style) {
+/// The lip's colour on a key of `body`: the track's hue, moved in lightness only as far as
+/// it needs to stand off the ivory or the ebony at 3:1 (round 51: a pale track's lip was
+/// 1.3:1 on the ivory).
+fn lip_ink(hue: Color32, body: Color32) -> Color32 {
+    ensure_contrast(hue, body, 3.0)
+}
+
+/// A key the song holds: its front end lit in the track's hue, 5 pt deep (round 43), on the
+/// key's own `body` (its ivory or its ebony).
+fn front_lip(
+    b: &mut Brush,
+    key: Rect,
+    pitch: u8,
+    light: &KeyLight,
+    body: Color32,
+    rad: f32,
+    s: &Style,
+) {
     if KeyLight::has(light.heard, pitch) || !KeyLight::has(light.sounding, pitch) {
         return;
     }
     let w = (5.0 * s.k).min(key.width() * 0.25);
     let lip = Rect::from_min_max(pos2(key.right() - w, key.top()), key.max);
-    b.rrect(b.snap_rect(lip), rad, Fill::Solid(light.hue));
+    b.rrect(b.snap_rect(lip), rad, Fill::Solid(lip_ink(light.hue, body)));
 }
 
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
 /// the C names. Drawn on the visible rows only.
-pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, s: &Style) {
+/// Returns how many keys it named.
+pub(crate) fn piano(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    light: &KeyLight,
+    s: &Style,
+) -> usize {
     let t = &s.t;
     let room = Room::of(t);
     let k = Piano::of(t);
@@ -122,7 +149,7 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
         );
         let face = lit(k.ivory, pitch, lane as usize, light, &room, false);
         b.rrect(key, rad, Fill::Solid(face));
-        front_lip(b, key, pitch, light, rad, s);
+        front_lip(b, key, pitch, light, k.ivory, rad, s);
         let hi_ink = if face == k.ivory {
             k.ivory_hi
         } else {
@@ -190,7 +217,7 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
             1.5 * s.k,
             Fill::Solid(lit(k.ebony, pitch, lane as usize, light, &room, true)),
         );
-        front_lip(b, r, pitch, light, 1.5 * s.k, s);
+        front_lip(b, r, pitch, light, k.ebony, 1.5 * s.k, s);
         let body = r.shrink(px);
         if body.height() > 0.0 {
             let (e, top, front) = (k.ebony, k.ebony_top, k.ebony_front);
@@ -212,20 +239,50 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
         px,
         room.edge,
     );
-    names(b, geo, rect, lo, hi, &k, s);
+    names(b, geo, rect, lo, hi, &k, s)
 }
 
 /// Every C in its key, right-aligned 5 from the front: middle C SemiBold 10, the others
-/// Medium 10; from 16-px rows, every white key in Regular 11, quieter.
-fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, s: &Style) {
+/// Medium 10. With «All» (round 51, the owner's request: off by default, a setting saved
+/// with the app's), every white key too, Regular 11 held at 4.5:1 on the ivory, and every
+/// black key on its own key in a light ink — in the user's notation (C D E or Do Re Mi).
+fn names(
+    b: &mut Brush,
+    geo: &Geo<'_>,
+    rect: Rect,
+    lo: i32,
+    hi: i32,
+    k: &Piano,
+    s: &Style,
+) -> usize {
     let row = geo.key_h;
     if row < 7.0 {
-        return;
+        return 0;
     }
-    let every = row >= 16.0;
+    let mut named = 0;
+    let every = geo.all_names;
+    let ensure = crate::kit::color::ensure_contrast;
+    let white_ink = ensure(k.name, k.ivory, 4.5);
+    let black_ink = ensure(mix(k.ebony_top, s.t.light, 0.82), k.ebony_top, 4.5);
+    let bw = (rect.width() * 0.60).round();
     for lane in lo..hi {
         let pitch = geo.axis.pitch(lane as usize);
         let Some((w0, w1)) = super::paint::white_rows(pitch) else {
+            // A black key's name, on the key, from rows tall enough to read it.
+            if every && row >= 9.0 {
+                let y1 = geo.y(lane as f32);
+                let r = Rect::from_min_max(
+                    pos2(rect.left() + 4.0 * s.k, y1 - row),
+                    pos2(rect.left() + bw - 3.0 * s.k, y1),
+                );
+                let tx = Text::new(super::pitch_label(pitch), Role::Label, black_ink)
+                    .caps(false)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
+                let size = if row >= 14.0 { 1.0 } else { 10.0 / 11.0 };
+                let _ = text::paint(b, r, &tx, s.tk() * size);
+                named += 1;
+            }
             continue;
         };
         let c = pitch.is_multiple_of(12);
@@ -245,7 +302,7 @@ fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, 
         } else if c {
             (Role::Label, k.c, Weight::Medium, 10.0 / 11.0)
         } else {
-            (Role::Label, k.name, Weight::Regular, 1.0)
+            (Role::Label, white_ink, Weight::Regular, 1.0)
         };
         let tx = Text::new(label, role, ink)
             .caps(false)
@@ -256,5 +313,50 @@ fn names(b: &mut Brush, geo: &Geo<'_>, rect: Rect, lo: i32, hi: i32, k: &Piano, 
             ..Face::ROLE
         };
         let _ = text::paint_face(b, r, &tx, s.tk() * size, face);
+        named += 1;
+    }
+    named
+}
+
+#[cfg(test)]
+mod lip_tests {
+    use super::*;
+    use crate::kit::color::contrast;
+
+    /// Round 51: the lit front of a held key stands off its own key at 3:1 in every shipped
+    /// theme, in every colour a new track takes and in the picker's extremes. The raw hue
+    /// did not: the test says so, so it cannot pass by measuring nothing.
+    #[test]
+    fn a_held_key_s_lip_stands_off_its_key_in_every_theme() {
+        let mut hues: Vec<Color32> = cantus_core::Color::PALETTE
+            .iter()
+            .map(|c| Color32::from_rgb(c.r, c.g, c.b))
+            .collect();
+        hues.extend([
+            Color32::from_rgb(0xFF, 0xFF, 0x99),
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            Color32::from_rgb(0x80, 0x80, 0x80),
+            Color32::from_rgb(0x10, 0x10, 0x10),
+        ]);
+        let (mut ivory, mut ebony) = (0, 0);
+        for (id, theme) in crate::theme::PRESETS {
+            let k = Piano::of(&theme().kit_tokens());
+            for &h in &hues {
+                ivory += usize::from(contrast(h, k.ivory) < 3.0);
+                ebony += usize::from(contrast(h, k.ebony) < 3.0);
+                for (body, what) in [(k.ivory, "ivory"), (k.ebony, "ebony")] {
+                    let lip = lip_ink(h, body);
+                    let c = contrast(lip, body);
+                    assert!(c >= 3.0, "{id} {h:?} on the {what}: {lip:?} at {c:.2}:1");
+                    if contrast(h, body) >= 3.0 {
+                        assert_eq!(lip, h, "{id}: a hue that stood off was moved");
+                    }
+                }
+            }
+        }
+        assert!(
+            ivory > 0 && ebony > 0,
+            "raw hues under 3:1: {ivory}, {ebony}"
+        );
     }
 }

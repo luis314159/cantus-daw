@@ -10,7 +10,7 @@ use crate::app::CantusApp;
 use crate::clips::ClipRef;
 use crate::i18n::{t, tf};
 use cantus_core::{
-    AudioSource, AudioSourceId, Clip, Color, Command, Project, SampleData, Ticks, Track, TrackId,
+    AudioSource, AudioSourceId, Clip, Command, Project, SampleData, Ticks, Track, TrackId,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -116,6 +116,7 @@ impl CantusApp {
     pub fn autosave_copy(&mut self) -> cantus_core::Project {
         let mut p = self.plugins.project_for_save(self.bus.project());
         crate::record_mode::as_saved(self, &mut p); // r36:record
+        crate::score_scope::as_saved(self, &mut p); // r51:conductor
         absolute_audio_paths(&mut p, self.audio_base());
         p
     }
@@ -259,7 +260,7 @@ impl CantusApp {
                 None => {
                     let mut track: Track = self.bus.new_track(f.name.clone());
                     let n = existing + new_tracks;
-                    track.color = Color::PALETTE[n % Color::PALETTE.len()];
+                    track.color = self.bus.track_colour(n);
                     track.strip = if strips.is_empty() {
                         None
                     } else {

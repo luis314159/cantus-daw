@@ -155,10 +155,11 @@ fn caelum_s_classic_never_cuts_or_clips_a_word() {
     assert!(bad.is_empty(), "words not read whole:\n{}", bad.join("\n"));
 }
 
-/// fxa:loquax — the owner's v2 verdict: in Spanish (four rows of cards) the display does
-/// not shrink; the window grows instead. In both languages at 75, 100 and 200 % the cards
-/// take the rows `loquax::card_rows` says (so the designed size has room for them) and the
-/// display — the microphone, the bank and the meters — is the same size, scaled.
+/// fxa:loquax — the owner's v2 verdict: in Spanish the display does not shrink; the window
+/// grows instead where the cards need a row more (they did until round 51's «Sí / No»). In
+/// both languages at 75, 100 and 200 % the cards take the rows `loquax::card_rows` says (so
+/// the designed size has room for them) and the display — the microphone, the bank and the
+/// meters — is the same size, scaled.
 #[test]
 fn loquax_s_display_keeps_its_size_in_every_language_and_scale() {
     let _theme_turn = theme_turn();

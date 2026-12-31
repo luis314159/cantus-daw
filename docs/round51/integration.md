@@ -197,7 +197,23 @@ come. None is merged: they are still moving.
 - **Two words cut at 150 % in Spanish**, found by `ux_whole_words` on Tonsor's rehearsal, are mended
   (`75e9311eb`): Calor's *Asentado* and Comprimo's feedback line.
 
-After all of them: schema **110**, `DSP_VERSION` **55**, ADRs to **0201**.
+- **r51/theme** (`9b1a88cb6`): the five themes, their light and track colours (ADR 0201). By hand:
+  `kit/brush.rs` keeps both ends (`Brush::grid`, the joints' test); the six window goldens are the
+  theme branch's for now and are **looked at and pinned again on the merged build**. Green on its
+  branch: 216 of the interface's own tests, `mixer_desk`, `mixer_names_e2e`, `roll_views`,
+  `roll_lane_names_e2e`, `drum_look`, `slate_window_golden`; its clippy was cut twice for memory and
+  is owed to the merged tree's.
+
+Then `r51/theme` (`d5ac0e5f8`: the five themes, ADR 0201; `brush.rs` keeps the grid and the joints)
+and `r51/tympanum-ear` (`7ceb80de9`, `545ffe313`: Spread by the drum's own modes on the jazz drums,
+loose wires on soft strokes; ADR 0200 amended, `DSP_VERSION` 56), 2026-12-28.
+
+After all of them: schema **110**, `DSP_VERSION` **56**, ADRs to **0201**. Clippy of the whole
+workspace, every target, `-D warnings`: clean on Windows at `77e0ff5fa`.
+
+**From GitHub, while it closed** (2026-12-28): discussion #7, "Make the window resizable". On X11 the
+main window kept the splash's 520 x 320 as its largest size (winit stores a fixed window's size as
+its largest when it is made); `da54c4aa3` clears it. To be seen on a real X11 window.
 
 ## Left
 

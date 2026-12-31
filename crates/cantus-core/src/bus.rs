@@ -91,6 +91,10 @@ pub struct CommandBus {
     /// the overlap a crossfade on this curve, in the same step. `None` (a bus's default;
     /// the application sets its user's choice) leaves overlaps as the edit made them.
     auto_xfade: Option<crate::crossfade::XfadeCurve>,
+    /// The colours new tracks take (ADR 0201): the look's, as the application sets them.
+    /// `None` (a bus's default, and a look without its own) is [`crate::Color::PALETTE`].
+    /// A setting of the application's, not of the project: it outlives [`Self::reset`].
+    track_colours: Option<crate::model::TrackColours>,
     /// The recording mode's edit lock (ADR 0092): while set, a command (or an undo or redo)
     /// the lock refuses is refused with [`CommandError::RecordingMode`]. // r36:record
     record_lock: Option<crate::record_mode::EditLock>, // r36:record
@@ -131,6 +135,7 @@ impl CommandBus {
             saved_step: Some(0),
             states: VecDeque::from([(0, 0)]),
             auto_xfade: None,
+            track_colours: None,
             record_lock: None, // r36:record
         }
     }
@@ -143,6 +148,23 @@ impl CommandBus {
     /// Whether automatic crossfades are on, and their curve.
     pub fn auto_crossfades(&self) -> Option<crate::crossfade::XfadeCurve> {
         self.auto_xfade
+    }
+
+    /// Give new tracks `colours` (a look's own), or the program's palette again (ADR 0201).
+    /// No track the project holds changes.
+    pub fn set_track_colours(&mut self, colours: Option<crate::model::TrackColours>) {
+        self.track_colours = colours;
+    }
+
+    /// The colours new tracks take now.
+    pub fn track_colours(&self) -> crate::model::TrackColours {
+        self.track_colours.unwrap_or(crate::Color::PALETTE)
+    }
+
+    /// The colour of a new track that would be the `n`-th (from 0).
+    pub fn track_colour(&self, n: usize) -> crate::Color {
+        let colours = self.track_colours();
+        colours[n % colours.len()]
     }
 
     pub fn project(&self) -> &Project {
@@ -240,7 +262,11 @@ impl CommandBus {
     }
 
     pub fn new_track(&mut self, name: impl Into<String>) -> crate::model::Track {
-        self.project.make_track(name)
+        let color = self.track_colour(self.project.tracks.len());
+        crate::model::Track {
+            color,
+            ..self.project.make_track(name)
+        }
     }
 
     pub fn new_clip(
@@ -993,6 +1019,40 @@ mod tests {
         )
         .unwrap();
         (bus, id)
+    }
+
+    /// ADR 0201: without a look's own colours a new track is exactly as it always was;
+    /// with them it takes the n-th of them, another project included, and no track of the
+    /// project moves.
+    #[test]
+    fn a_new_track_takes_the_look_s_colour_and_the_palette_s_without_one() {
+        use crate::model::{Color, TrackColours};
+        let mut bus = CommandBus::default();
+        for n in 0..10 {
+            let mut plain = bus.project().clone();
+            let made = bus.new_track("T");
+            assert_eq!(made, plain.make_track("T"), "track {n}");
+            assert_eq!(made.color, Color::PALETTE[n % 8]);
+            bus.execute(
+                Command::InsertTrack {
+                    index: n,
+                    track: Box::new(made),
+                },
+                Origin::User,
+            )
+            .unwrap();
+        }
+        let own: TrackColours = std::array::from_fn(|i| Color::rgb(i as u8, 1, 2));
+        let before = bus.project().tracks.clone();
+        bus.set_track_colours(Some(own));
+        assert_eq!(bus.project().tracks, before, "no track moves");
+        assert_eq!(bus.new_track("T").color, own[10 % 8]);
+        assert_eq!(bus.track_colour(7), own[7]);
+        // Another project: the setting is the application's.
+        bus.reset(Project::default());
+        assert_eq!(bus.new_track("T").color, own[0]);
+        bus.set_track_colours(None);
+        assert_eq!(bus.new_track("T").color, Color::PALETTE[0]);
     }
 
     #[test]

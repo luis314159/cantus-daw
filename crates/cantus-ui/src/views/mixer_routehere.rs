@@ -42,7 +42,7 @@ pub(super) fn plate(
     let plate = if compact {
         well
     } else {
-        let w = (pass.prefs.width.pitch() - 9.0).max(well.width());
+        let w = (pass.step.pitch() - 9.0).max(well.width());
         Rect::from_center_size(well.center(), vec2(w, well.height()))
     };
     let r = plate.intersect(pass.clip);

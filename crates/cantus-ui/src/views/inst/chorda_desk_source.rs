@@ -16,6 +16,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::glyph_browser::{self, Glyph};
+use crate::kit::hint::{self, Caps};
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State};
 use crate::views::inst::chorda_source::list::{
     self, licence_word, size_words, Row, Section, MANUAL,
@@ -183,6 +184,8 @@ fn bar(ui: &egui::Ui, c: &Cx<'_>, face: &mut Face, content: f32, most: f32) {
     }
     let f = (face.scroll / most).clamp(0.0, 1.0);
     let lit = if resp.hovered() || resp.dragged() {
+        // What it does, on the help line (ADR 0109).
+        hint::fallback(ui.ctx(), &t("ux.hint.scrollbar"), "", Caps::NONE);
         0.8
     } else {
         0.45
@@ -360,7 +363,9 @@ fn model(
         if tw(ui.ctx(), c, &note, &whole) <= W - 34.0 {
             whole
         } else {
-            t("face.chorda.model2_sub")
+            let short = t("face.chorda.model2_sub");
+            crate::kit::text::probe::short_form(&whole, &short);
+            short
         }
     } else {
         t("chorda_source.model1_sub")
@@ -587,7 +592,9 @@ fn manual(app: &mut CantusApp, ui: &egui::Ui, c: &Cx<'_>, hits: &mut Hits, y: f3
     let beside = |word: &str| RIGHT - LEFT - 8.0 - key_width(ctx, c, word, Mark::None);
     let mut word = t("chorda_source.open_page");
     if about > beside(&word) {
-        word = t("chorda_source.open_page.short");
+        let short = t("chorda_source.open_page.short");
+        crate::kit::text::probe::short_form(&word, &short);
+        word = short;
     }
     let salt = format!("page.{i}");
     let (_, r, y) = item(ui, c, y, &salt, name, what, beside(&word), false, &tip);

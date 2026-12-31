@@ -9,6 +9,7 @@ use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::glyph::Glyph;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{band, with_brush, Fill, State, Style};
 use crate::views::audio_parts as parts;
@@ -260,7 +261,7 @@ pub(super) fn pick<T: Copy + PartialEq>(
     let mut chosen = None;
     egui::Popup::menu(field)
         .frame(egui::Frame::NONE)
-        .show(|ui| {
+        .show_fit(|ui| {
             ui.ctx().set_sublayer(layer(), ui.layer_id());
             let items: Vec<Item<'_>> = options
                 .iter()

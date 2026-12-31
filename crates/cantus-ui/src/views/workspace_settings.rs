@@ -43,15 +43,18 @@ pub enum SettingsPage {
     Ai, // r34:mcp
     /// The machine-learning models (round 34, ADR 0085). // r34:stems
     Models,
+    /// The piano roll's keyboard names and look (round 51). // r51:w-editors
+    PianoRoll,
 }
 
 impl SettingsPage {
-    pub const ALL: [SettingsPage; 11] = [
+    pub const ALL: [SettingsPage; 12] = [
         // r34:mcp (10), r34:stems (11)
         SettingsPage::General,
         SettingsPage::Audio,
         SettingsPage::Midi,
         SettingsPage::Editing,
+        SettingsPage::PianoRoll, // r51:w-editors
         SettingsPage::Appearance,
         SettingsPage::Saving,
         SettingsPage::Cache,
@@ -75,6 +78,7 @@ impl SettingsPage {
             SettingsPage::Plugins => "ship.settings.plugins",
             SettingsPage::Ai => "ai.settings.page", // r34:mcp
             SettingsPage::Models => "stems.models.page", // r34:stems
+            SettingsPage::PianoRoll => "roll51.settings.page", // r51:w-editors
         }
     }
 }
@@ -261,6 +265,7 @@ fn page_body(app: &mut CantusApp, ui: &mut Ui) {
         }
         SettingsPage::Ai => crate::ai_mcp::settings_page::page(app, ui), // r34:mcp
         SettingsPage::Models => crate::stems_ui::models::page(app, ui),  // r34:stems
+        SettingsPage::PianoRoll => super::piano_roll_settings::page(app, ui), // r51:w-editors
     }
 }
 
@@ -553,7 +558,32 @@ pub fn wrapped(ui: &mut Ui, s: &str, role: Role, color: egui::Color32, width: f3
     let mut lines: Vec<String> = Vec::new();
     for para in s.split('\n') {
         let mut cur = String::new();
+        // r51:panels — a word longer than the line (a URL) is broken, after a «/», «-», «_»
+        // or «.» where one fits, else where the line ends: never cut with «…».
+        let mut words: Vec<String> = Vec::new();
         for word in para.split_whitespace() {
+            let mut rest = word.to_owned();
+            while !fits(&rest) && rest.chars().count() > 1 {
+                let chars: Vec<char> = rest.chars().collect();
+                let mut cut = 1;
+                let mut soft = 0;
+                for n in 1..chars.len() {
+                    let head: String = chars[..n].iter().collect();
+                    if !fits(&head) {
+                        break;
+                    }
+                    cut = n;
+                    if matches!(chars[n - 1], '/' | '-' | '_' | '.') {
+                        soft = n;
+                    }
+                }
+                let at = if soft > cut / 2 { soft } else { cut };
+                words.push(chars[..at].iter().collect());
+                rest = chars[at..].iter().collect();
+            }
+            words.push(rest);
+        }
+        for word in words.iter().map(String::as_str) {
             let cand = if cur.is_empty() {
                 word.to_owned()
             } else {
@@ -891,6 +921,7 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
                                                             // The drum grid's look and its notes' colours (ADR 0185). r48:drum
     super::drum_grid_look::settings(app, ui); // r48:drum
     super::arrangement::look::settings(app, ui); // r48:arrange
+    super::inspector::card::settings_row(app, ui); // r51:w-editors
     ui.horizontal(|ui| {
         w::row_label(ui, "settings.colours", LABEL_W, 24.0);
         if w::button(ui, Src::Key("settings.edit_colours"), 0.0, true).clicked() {
@@ -1120,6 +1151,7 @@ const fn light_only(key: &'static str, paper: Face) -> Tile {
 }
 
 use crate::theme_added as added;
+use crate::theme_five as five;
 use crate::theme_redrawn as redrawn;
 
 /// Every shipped theme on Settings ▸ Appearance (ADR 0111 §2), in groups: round 39's
@@ -1237,6 +1269,15 @@ const GROUPS: [(&str, &[Tile]); 4] = [
                 ("violet_night", added::violet_night_tokens),
                 ("violet_paper", added::violet_paper_tokens),
             ),
+            // Round 51 (ADR 0201): the five with a picture past the song's end.
+            dark_only("look.family.vitral", ("vitral", five::vitral_tokens)),
+            dark_only(
+                "look.family.obsidiana",
+                ("obsidiana", five::obsidiana_tokens),
+            ),
+            light_only("look.family.talavera", ("talavera", five::talavera_tokens)),
+            dark_only("look.family.aurora", ("aurora", five::aurora_tokens)),
+            dark_only("look.family.neon", ("neon", five::neon_tokens)),
         ],
     ),
     (
@@ -1281,7 +1322,7 @@ fn family_thumb(b: &mut crate::kit::Brush, r: Rect, faces: &[crate::kit::Tokens]
         let h = Rect::from_min_size(Pos2::new(x0, r.top()), Vec2::new(half, r.height()));
         b.rect(h, Fill::Solid(t.panel));
         let bar = Rect::from_min_size(h.min, Vec2::new(half, 9.0 * k));
-        b.rect(bar, Fill::Solid(t.toolbar));
+        b.rect(bar, Fill::Solid(t.top_bar_face()));
         b.rect(
             Rect::from_min_size(
                 bar.min + Vec2::new(4.0 * k, 3.0 * k),
@@ -1482,6 +1523,7 @@ fn look_family(app: &mut CantusApp, ui: &mut Ui) {
             app.store_appearance();
         }
     });
+    super::appearance_light::rows(app, ui); // r51:theme — the theme's light, its colours
 }
 
 /// The taskbar icon's tints on Settings ▸ Appearance (`dir-a`): as designed, amber,

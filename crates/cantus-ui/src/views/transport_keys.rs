@@ -11,6 +11,7 @@ use crate::keymap::Action;
 use crate::kit::color::{mix, opaque};
 use crate::kit::glyph::Glyph;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{Role, Src};
 use crate::kit::{with_brush, Fill, State};
 use crate::views::workspace::Pane;
@@ -375,10 +376,26 @@ pub(super) fn windows_in(app: &mut CantusApp, ui: &mut Ui, c: &[Rect; 7], box_h:
         let all = Rect::from_min_max(c[0].min, c[6].max);
         b.register(all, "toolbar_key", crate::kit::cap::WELL_KEY_TOKENS, &[]);
         p::joined(b, c, s);
+        // r51:w-editors — the board: a shown view's glyph in the primary ink with a line of
+        // the accent under it (round 45 tinted its key, hard to tell from three of seven).
+        let line = crate::kit::color::ensure_contrast(s.t.highlight, s.t.well, 3.0);
         for i in 0..7 {
-            let st = State::of(&resps[i], keys[i].1);
+            let on = keys[i].1;
+            let st = State::of(&resps[i], false);
             p::tint(b, c[i], s, st, s.t.highlight, 0.16);
-            p::icon(b, c[i], s, keys[i].0, st, s.t.highlight, box_h);
+            let ink = State {
+                hovered: st.hovered || on,
+                ..st
+            };
+            p::icon(b, c[i], s, keys[i].0, ink, s.t.highlight, box_h);
+            if on {
+                let w = 16.0 * s.k;
+                let r = Rect::from_min_size(
+                    Pos2::new(c[i].center().x - 0.5 * w, c[i].bottom() - 4.0 * s.k),
+                    egui::vec2(w, 2.0 * s.k),
+                );
+                b.rrect(b.snap_rect(r), s.k, Fill::Solid(line));
+            }
         }
     });
     for (i, resp) in resps.into_iter().enumerate() {
@@ -394,6 +411,12 @@ pub(super) fn windows_in(app: &mut CantusApp, ui: &mut Ui, c: &[Rect; 7], box_h:
 
 const LAMP_WORDS: [&str; 2] = ["topbar.midi", "topbar.armed"];
 
+thread_local! {
+    /// r51:w-editors — «1 armed», rebuilt only when the count or the language changes.
+    static ARMED_WORDS: std::cell::RefCell<(Option<(usize, crate::i18n::Locale)>, String)> =
+        const { std::cell::RefCell::new((None, String::new())) };
+}
+
 /// Where the inputs' parts sit, from the well's left: the divider, the arm ring, the word,
 /// the count's right edge; and the well's width.
 fn inputs_parts(ctx: &egui::Context, s: &Style) -> (f32, f32, f32, f32, f32) {
@@ -402,10 +425,11 @@ fn inputs_parts(ctx: &egui::Context, s: &Style) -> (f32, f32, f32, f32, f32) {
     let armed = p::measure_key(ctx, LAMP_WORDS[1], Role::Label, 11.0, s);
     let digits = p::measure(ctx, "88", Role::Control, 11.0, s);
     // The count right-aligned 104 in (the sheet), further only where the words need it.
-    let div = (18.0 * k + midi + 9.0 * k).max(50.0 * k);
-    let ring = div + 10.0 * k;
-    let word = ring + 8.0 * k;
-    let count = (word + armed + 4.0 * k + digits).max(104.0 * k);
+    // r51:w-editors — the board's lamps sit closer: 6 after MIDI's word, the armed lamp 9 in.
+    let div = (18.0 * k + midi + 6.0 * k).max(46.0 * k);
+    let ring = div + 9.0 * k;
+    let word = ring + 7.0 * k;
+    let count = (word + armed + 4.0 * k + digits).max(96.0 * k);
     (div, ring, word, count, count + 8.0 * k)
 }
 
@@ -490,7 +514,23 @@ pub fn inputs(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         let _ = write!(n, "{armed}");
         with_brush(ui.painter(), |b| {
             b.register(well, "inputs", crate::kit::cap::WELL_KEY_TOKENS, &[]);
-            p::well(b, well, s, None);
+            // r51:w-editors — in the status well CPU's group drew: a divider, no well.
+            if app
+                .topbar
+                .status_well
+                .is_some_and(|u| u.contains(well.center()))
+            {
+                let x = b.snap_mid(well.left() - 5.0 * k);
+                b.vline(
+                    x,
+                    well.top() + 6.0 * k,
+                    well.bottom() - 6.0 * k,
+                    b.px(),
+                    opaque(s.t.inner_shadow),
+                );
+            } else {
+                p::well(b, well, s, None);
+            }
             for (resp, rr) in [(&m, mr), (&a, ar)] {
                 p::tint(b, rr, s, State::of(resp, false), s.t.highlight, 0.2);
             }
@@ -532,36 +572,32 @@ pub fn inputs(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 b.px(),
                 opaque(s.t.inner_shadow),
             );
+            // r51:w-editors — the board's lamps: the armed tracks a disc like MIDI's, red
+            // while any is armed, and its count in the words («1 armed»).
             let rc = Pos2::new(well.left() + ring, well.center().y);
             let ac = if armed > 0 {
                 s.t.danger
             } else {
                 mix(s.t.well, ink3(s), 0.5)
             };
-            b.circle_stroke(rc, 3.5 * k, 1.2 * k, ac);
             if armed > 0 {
-                b.circle(rc, 1.6 * k, Fill::Solid(ac));
+                b.circle(rc, 4.5 * k, Fill::Solid(ac.gamma_multiply(0.2)));
             }
+            b.circle(rc, 2.5 * k, Fill::Solid(ac));
             let wr = Rect::from_min_max(
                 Pos2::new(well.left() + word, well.top()),
                 Pos2::new(well.left() + count, well.bottom()),
             );
-            p::words_key(
-                b,
-                wr,
-                LAMP_WORDS[1],
-                Role::Label,
-                11.0,
-                ink2(s),
-                Align2::LEFT_CENTER,
-                s,
-            );
-            let (role, ink) = if armed > 0 {
-                (Role::Control, s.t.danger)
-            } else {
-                (Role::Label, ink3(s))
-            };
-            p::words(b, wr, &n, role, 11.0, ink, Align2::RIGHT_CENTER, s);
+            ARMED_WORDS.with(|c| {
+                let mut c = c.borrow_mut();
+                let lang = crate::i18n::locale();
+                if c.0 != Some((armed, lang)) {
+                    c.0 = Some((armed, lang));
+                    c.1 = crate::i18n::tf_count("topbar51.armed_n", armed, &[]);
+                }
+                let ink = if armed > 0 { ink1(s) } else { ink2(s) };
+                p::words(b, wr, &c.1, Role::Label, 11.0, ink, Align2::LEFT_CENTER, s);
+            });
         });
     });
     let m_settings = m.secondary_clicked();
@@ -677,7 +713,7 @@ pub(super) fn zoom_well(app: &mut CantusApp, ui: &mut Ui, zr: Rect, s: &Style) {
     if is_open || resp.clicked() {
         egui::Popup::menu(&resp)
             .frame(egui::Frame::NONE)
-            .show(|ui| {
+            .show_fit(|ui| {
                 let labels: Vec<String> = crate::settings::UI_SCALES
                     .iter()
                     .map(|z| format!("{:.0} %", z * 100.0))

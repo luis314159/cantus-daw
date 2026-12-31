@@ -27,6 +27,8 @@ impl Processor {
         }
         for &slot in &self.strip_to_slot {
             nodes.strip_peak[slot].store(0, Relaxed);
+            nodes.strip_peak_l[slot].store(0, Relaxed); // r51:w-editors
+            nodes.strip_peak_r[slot].store(0, Relaxed); // r51:w-editors
             nodes.strip_gr[slot].store(0, Relaxed);
         }
         let mut master_peak = [0f32; 2];
@@ -189,6 +191,11 @@ impl Processor {
         self.meters.strip_count = self.strip_to_slot.len();
         for (si, slot) in self.strip_to_slot.iter().enumerate() {
             self.meters.strips[si] = f32::from_bits(nodes.strip_peak[*slot].load(Relaxed));
+            // r51:w-editors — left and right apart.
+            self.meters.strip_lr[si] = [
+                f32::from_bits(nodes.strip_peak_l[*slot].load(Relaxed)),
+                f32::from_bits(nodes.strip_peak_r[*slot].load(Relaxed)),
+            ];
             // The desk's reduction lane: the deepest of the strip's working compressors.
             self.meters.strip_gr[si] = f32::from_bits(nodes.strip_gr[*slot].load(Relaxed));
             // r46:input-well - the strip's delay compensation (ADR 0176): its inserts' own

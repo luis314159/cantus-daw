@@ -61,6 +61,8 @@ pub const COL_HEAD_H: f32 = 108.0;
 pub const BAND_H: f32 = 20.0;
 /// Above this many strips the matrix opens on *In use* (design §5).
 pub const IN_USE_ABOVE: usize = 32;
+/// r51:panels — the footer that spells out the route under the hand (board 9).
+pub const FOOTER_H: f32 = 28.0;
 /// A send's level travel, in points (the house knob rule); Shift is ten times finer.
 pub const TRAVEL: f32 = 200.0;
 
@@ -156,6 +158,13 @@ impl Geometry {
             pos2(self.row_head.left(), y),
             pos2(self.body.right(), y + self.band),
         )
+    }
+
+    /// r51:window — whether the tracks block is the one at the body's top: the band between
+    /// the blocks has scrolled up under the column heads, so the corner's block title — the
+    /// matrix's frozen header — names «Tracks», not the strips no longer seen.
+    pub fn tracks_on_top(&self) -> bool {
+        self.band > 0.0 && self.band_rect().bottom() <= self.body.top() + 0.5
     }
 
     /// The content's size: every column and row, and the band.
@@ -274,7 +283,12 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     grid.refresh(app.project(), rev, in_use);
     app.routing_view.grid = grid;
     toolbar(app, ui, rev, in_use, &s);
-    let full = ui.available_rect_before_wrap();
+    let whole = ui.available_rect_before_wrap();
+    let footer = Rect::from_min_max(
+        pos2(whole.left(), whole.bottom() - s.s(FOOTER_H)),
+        whole.max,
+    );
+    let full = Rect::from_min_max(whole.min, pos2(whole.right(), footer.top()));
     let bar = s.s(BAR);
     let least = vec2(
         s.s(ROW_HEAD_W + 3.0 * CELL) + bar,
@@ -331,11 +345,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         kit::with_brush(&ui.painter().with_clip_rect(geo.row_head), |b| {
             paint::row_heads(b, &v.grid, &geo, hover, focus, &s)
         });
-        kit::with_brush(&ui.painter().with_clip_rect(geo.col_head), |b| {
-            paint::col_heads(b, &v.grid, &geo, hover, focus, &s)
-        });
         kit::with_brush(ui.painter(), |b| {
-            paint::corner(b, corner, &s);
+            paint::corner(b, corner, geo.tracks_on_top(), &s);
             for c in [
                 Rect::from_min_max(
                     pos2(full.right() - bar, full.top()),
@@ -350,7 +361,13 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 chrome::corner(b, c, &s);
             }
         });
+        // The names lean right at 60°: the last ones run on over the bar's corner.
+        let heads = Rect::from_min_max(geo.col_head.min, pos2(full.right(), geo.col_head.bottom()));
+        kit::with_brush(&ui.painter().with_clip_rect(heads), |b| {
+            paint::col_heads(b, &v.grid, &geo, hover, focus, &s)
+        });
     }
+    footer_ui(app, ui, footer, hover);
     if hover.is_some() || app.routing_view.gesture.is_some() {
         write_hint(app, ui, hover);
     } else if resp.has_focus() {
@@ -406,6 +423,170 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, rev: u64, in_use: bool, s: &S
     if !v.summary.2.is_empty() {
         bar.readout_right(ui, &v.summary.2, 72.0, false);
     }
+    legend(ui, &mut bar, s);
+}
+
+/// r51:panels — what the marks mean, at the toolbar's right (board 9): the output's dot,
+/// the send's arc (its level), the sidechain's key, the faint dot of a cell that cannot
+/// take a route. As many as fit, the first ones first.
+fn legend(ui: &egui::Ui, bar: &mut Toolbar, s: &Style) {
+    use crate::kit::text::{self, Policy, Role, Text};
+    const ITEMS: [&str; 4] = [
+        "panels51.matrix.legend.output",
+        "panels51.matrix.legend.send",
+        "panels51.matrix.legend.key",
+        "panels51.matrix.legend.no",
+    ];
+    let ctx = ui.ctx();
+    let widths: Vec<f32> = ITEMS
+        .iter()
+        .map(|k| {
+            text::measure(ctx, &Text::key(k, Role::Label, s.t.text_dim), s.tk()).x / s.k + 30.0
+        })
+        .collect();
+    let mut n = ITEMS.len();
+    while n > 0 && widths[..n].iter().sum::<f32>() + 8.0 > bar.room() / s.k {
+        n -= 1;
+    }
+    if n == 0 {
+        return;
+    }
+    let total: f32 = widths[..n].iter().sum();
+    let Some(r) = bar.take_right(total, 22.0) else {
+        return;
+    };
+    kit::with_brush(ui.painter(), |b| {
+        let mut x = r.left();
+        for (i, key) in ITEMS[..n].iter().enumerate() {
+            let w = widths[i] * s.k;
+            let c = pos2(x + s.s(7.0), r.center().y);
+            let size = s.s(CELL);
+            match i {
+                0 => b.dot(c, size * 0.26, s.t.hue(kit::Function::Dynamics)),
+                1 => {
+                    let w_ = (size * 0.11).max(b.px() * 1.5);
+                    let rr = size * 0.34;
+                    b.arc(
+                        c,
+                        rr,
+                        crate::kit::knob::START,
+                        crate::kit::knob::START + crate::kit::knob::SWEEP,
+                        w_,
+                        s.t.knob_track,
+                        true,
+                    );
+                    b.arc(
+                        c,
+                        rr,
+                        crate::kit::knob::START,
+                        crate::kit::knob::START + crate::kit::knob::SWEEP * 0.6,
+                        w_,
+                        s.t.text_dim,
+                        true,
+                    );
+                }
+                2 => crate::kit::cable::key_mark(
+                    b,
+                    s,
+                    c,
+                    size * 0.62,
+                    s.t.hue(kit::Function::Dynamics),
+                ),
+                _ => b.dot(c, (size * 0.08).max(b.px()), paint::impossible(s)),
+            }
+            let tr = Rect::from_min_max(
+                pos2(x + s.s(18.0), r.top()),
+                pos2(x + w - s.s(8.0), r.bottom()),
+            );
+            let _ = text::paint(
+                b,
+                tr,
+                &Text::key(key, Role::Label, s.t.text_dim)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(crate::kit::text::Elide::End)),
+                s.tk(),
+            );
+            x += w;
+        }
+    });
+}
+
+/// r51:panels — the footer (board 9): the route under the hand spelled out — both ends with
+/// their numbers, what the cell holds with its level, and what each gesture does there; at
+/// rest, the gestures of an empty cell.
+fn footer_ui(app: &mut CantusApp, ui: &egui::Ui, rect: Rect, hover: Option<(usize, usize)>) {
+    use crate::kit::text::{self, Elide, Policy, Role, Text};
+    let s = Style::current();
+    let m = ui.input(|i| i.modifiers);
+    let words = match hover {
+        Some((r, c)) => footer_text(app, r, c, m),
+        None => t("panels51.matrix.footer.idle"),
+    };
+    kit::with_brush(ui.painter(), |b| {
+        b.register(
+            rect,
+            "routing_footer",
+            &[kit::Tok::Toolbar, kit::Tok::Text, kit::Tok::GridBar],
+            &[],
+        );
+        let r = b.snap_rect(rect);
+        b.rect(r, kit::Fill::Solid(s.t.toolbar));
+        b.hline(
+            r.left(),
+            r.right(),
+            b.snap_mid(r.top()),
+            b.px(),
+            s.t.grid_bar,
+        );
+        let ink = if hover.is_some() {
+            s.t.text
+        } else {
+            s.t.text_dim
+        };
+        let _ = text::paint(
+            b,
+            r.shrink2(vec2(s.s(12.0), 0.0)),
+            &Text::new(&words, Role::Label, ink)
+                .align(egui::Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End)),
+            s.tk(),
+        );
+    });
+}
+
+/// The footer's words for cell `(r, c)`: «6 Chords → 11 Reverb · send −6.0 dB · post-fader ·
+/// what a gesture does».
+pub fn footer_text(app: &CantusApp, r: usize, c: usize, m: Modifiers) -> String {
+    let g = &app.routing_view.grid;
+    let named = |n: usize, name: &str| {
+        if n == 0 {
+            name.to_string()
+        } else {
+            format!("{n} {name}")
+        }
+    };
+    let from = named(g.row_heads[r].number, &g.row_heads[r].name);
+    let to = match g.cols[c] {
+        Col::Master => g.col_heads[c].name.clone(),
+        Col::Strip(_) => named(g.col_heads[c].number, &g.col_heads[c].name),
+    };
+    let pair = tf("matrix.cell.pair", &[("from", &from), ("to", &to)]);
+    let (_, prose) = prose(app, r, c, m);
+    let level = g.cell(r, c).send.map(|x| {
+        tf(
+            "panels51.matrix.footer.level",
+            &[("level", &level_text(x.level))],
+        )
+    });
+    let mut out = pair;
+    for part in level
+        .into_iter()
+        .chain((!prose.is_empty()).then_some(prose))
+    {
+        out.push_str(" · ");
+        out.push_str(&part);
+    }
+    out
 }
 
 /// The wheel (Shift+wheel across), the middle button and the two bars.

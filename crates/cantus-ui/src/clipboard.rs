@@ -248,8 +248,11 @@ impl CantusApp {
 
     /// *Copy*: notes in the piano roll, clips or a time range in the arrangement.
     pub fn clipboard_copy(&mut self) {
-        self.clipboard.source_map = self.copy_source_map();
-        match self.focus {
+        let Some(focus) = self.copies_from() else {
+            return;
+        };
+        self.clipboard.source_map = self.copy_source_map(focus);
+        match focus {
             EditFocus::PianoRoll => {
                 self.copy_notes();
             }
@@ -260,9 +263,23 @@ impl CantusApp {
         }
     }
 
+    /// What a cut or a copy takes from: the editor in focus or, r51:conductor, the notes
+    /// selected on the score. Those of several clips are refused with a word: the clipboard
+    /// holds one clip's notes, and taking a part of them would lose the rest unsaid.
+    fn copies_from(&mut self) -> Option<EditFocus> {
+        if !self.score_moves() {
+            return Some(self.focus);
+        }
+        if self.score_one_clip() {
+            return Some(EditFocus::PianoRoll);
+        }
+        self.set_status(t("score.status.one_clip"));
+        None
+    }
+
     /// fix-ui (review N2) — the map of the one track a copy now would come from.
-    fn copy_source_map(&self) -> Option<cantus_core::play_profile_map::TechMap> {
-        let mut tracks: Vec<TrackId> = match self.focus {
+    fn copy_source_map(&self, from: EditFocus) -> Option<cantus_core::play_profile_map::TechMap> {
+        let mut tracks: Vec<TrackId> = match from {
             EditFocus::PianoRoll => self.selected_track.into_iter().collect(),
             EditFocus::Arrangement => self.clip_selection().iter().map(|(t, _)| *t).collect(),
             EditFocus::Mixer => Vec::new(),
@@ -287,8 +304,11 @@ impl CantusApp {
 
     /// *Cut*: a copy, then one undo step that removes what was copied.
     pub fn clipboard_cut(&mut self) {
-        self.clipboard.source_map = self.copy_source_map();
-        match self.focus {
+        let Some(focus) = self.copies_from() else {
+            return;
+        };
+        self.clipboard.source_map = self.copy_source_map(focus);
+        match focus {
             EditFocus::PianoRoll => {
                 if let Some((track, clip, ids)) = self.copy_notes() {
                     self.selected_notes.clear();

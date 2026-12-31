@@ -472,7 +472,7 @@ impl Color {
     }
 
     /// A pleasant, distinguishable palette for new tracks.
-    pub const PALETTE: [Color; 8] = [
+    pub const PALETTE: TrackColours = [
         Color::rgb(0xE0, 0x8E, 0x3A),
         Color::rgb(0x4F, 0xA3, 0xC7),
         Color::rgb(0xB3, 0x6B, 0xD6),
@@ -483,6 +483,10 @@ impl Color {
         Color::rgb(0xC9, 0x6F, 0x9E),
     ];
 }
+
+/// Eight colours for tracks, in [`Color::PALETTE`]'s order (amber, teal, violet, green, ruby,
+/// topaz, blue, pink): a theme's own, in place of the palette (round 51, ADR 0201).
+pub type TrackColours = [Color; 8];
 
 /// A picture for a track, read faster than a name at 40 pixels.
 ///
@@ -1411,6 +1415,13 @@ pub struct Project {
     /// is not written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drum_feel: Vec<crate::drumfeel::DrumFeel>, // r47:drummer
+    /// r51:conductor (schema 111, ADR 0202) — what the Score pane was left showing. A track's
+    /// own part — every older project — is not written.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::notation::ScoreView::is_default"
+    )]
+    pub score_view: crate::notation::ScoreView, // r51:conductor
     /// The project's tuning (schema 80, ADR 0155): what every pitched instrument plays in,
     /// unless its track says otherwise. 12-TET at 440 Hz — every older project — is not
     /// written. // r42:contract
@@ -1472,6 +1483,7 @@ impl Project {
             tuning: Default::default(),  // r42:contract
             drum_parts: Vec::new(),      // r46:drum-song
             drum_feel: Vec::new(),       // r47:drummer
+            score_view: Default::default(),
             next_id: 1,
         }
     }

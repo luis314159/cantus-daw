@@ -184,12 +184,15 @@ pub(super) fn calm_handles(
 }
 
 /// A missing (or unreadable) file: a dark body, a dashed outline in the danger colour,
-/// and what is missing, written once.
+/// and what is missing, written once — from `words_from` on (after the clip's name where
+/// a short row writes the name over the content: one owner for each word).
+#[allow(clippy::too_many_arguments)]
 pub(super) fn missing(
     b: &mut Brush,
     lanes: Rect,
     shown: &Shown<'_>,
     inner: Rect,
+    words_from: f32,
     look: &ClipLook,
     path: Option<&str>,
     s: &Style,
@@ -218,7 +221,7 @@ pub(super) fn missing(
         return;
     }
     // Kept on screen while the clip's start scrolls off to the left.
-    let left = inner.left().max(lanes.left()) + 6.0 * k;
+    let left = (inner.left().max(lanes.left()) + 6.0 * k).max(words_from + 2.0 * k);
     let right = inner.right().min(lanes.right()) - 6.0 * k;
     let line_h = (14.0 * k).min(inner.height());
     let row = Rect::from_min_max(

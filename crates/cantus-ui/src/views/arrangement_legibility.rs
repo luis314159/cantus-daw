@@ -7,7 +7,9 @@
 //! Non-text contrast (WCAG 2.1, 1.4.11) at 3:1 for what carries meaning: a clip's content
 //! (notes, hits, the waveform: one ink) on its own body for every track colour of the demo,
 //! at rest, selected, lit and playing; the selection outline against the selected body and
-//! the lane beside it; the playhead on the lanes; the fader cap on its strip; solo, record
+//! the lane beside it; the playhead on the lanes; the fader cap's own colour on its strip
+//! (the value a theme gives; what the default cap shows, its line, is held on every strip in
+//! `mixer_cap_tests`); solo, record
 //! and the lit key on their wells; the meters in their groove; the focus ring wherever it
 //! lands. The demo's track colours are told apart in every theme (CIELAB ΔE between their
 //! large fills, through the veil). The grid's bar and beat lines must be visible.

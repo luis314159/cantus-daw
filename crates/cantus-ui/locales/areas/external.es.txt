@@ -10,7 +10,7 @@ external.state.off = apagada
 external.state.no_device = no hay dispositivo de audio abierto
 external.state.other_interface = hay otra interfaz de audio abierta
 external.state.channels = la interfaz no tiene esos canales
-external.state.send_master = el envío sonaría en las salidas 1-2, la master: elige otro par
+external.state.send_master = el envío sonaría en las salidas 1-2, el máster: elige otro par
 external.state.port = el puerto MIDI no está
 external.state.track = su pista ya no existe
 

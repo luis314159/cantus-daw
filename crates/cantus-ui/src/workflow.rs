@@ -129,6 +129,12 @@ impl CantusApp {
     pub fn new_from_template(&mut self, template: &TemplateRef) {
         match crate::templates::open_template(template) {
             Ok(p) => {
+                // r51:theme — the program's own templates in the look's colours (ADR 0201);
+                // a template the user saved keeps the colours it was saved with.
+                let p = match template {
+                    TemplateRef::Starter(_) => self.new_in_the_look(p),
+                    TemplateRef::User(_) => p,
+                };
                 self.replace_project(p);
                 let name = match template {
                     TemplateRef::Starter(s) => t(s.name_key()),

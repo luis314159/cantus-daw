@@ -182,19 +182,27 @@ impl Default for LevelMeter {
 /// always there (nothing moves when sound starts); it is painted only while something
 /// plays into it, and asks for frames only then, through the ticker's meter reason: at rest
 /// it costs nothing.
-fn level_meter(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>, m: &mut LevelMeter) {
+/// The meter's ballistics for `strip` (the master's for none), fed this frame: the levels
+/// to show, `None` while nothing plays into it (then nothing is painted, and no frames are
+/// asked for). Shared with the inspector's card (r51:w-editors).
+pub fn meter_levels(
+    ui: &egui::Ui,
+    app: &CantusApp,
+    strip: Option<StripId>,
+    m: &mut LevelMeter,
+) -> Option<[f32; 2]> {
     use crate::kit::meter::MIN_DB;
-    let s = sh.s;
-    let w = sh.width();
-    let (row, _) = sh
-        .ui
-        .allocate_exact_size(egui::vec2(w, s.s(8.0)), egui::Sense::hover());
     let p = app.project();
+    // r51:w-editors — a strip's left and right apart (`Meters::strip_lr`): a strip panned
+    // hard left reads on the left only.
     let raw = match strip.and_then(|id| p.strip_index(id)) {
-        Some(i) => {
-            let v = app.engine.meters().strips.get(i).copied().unwrap_or(0.0);
-            [v, v]
-        }
+        Some(i) => app
+            .engine
+            .meters()
+            .strip_lr
+            .get(i)
+            .copied()
+            .unwrap_or([0.0; 2]),
         None => app.engine.meters().master,
     };
     let to_db = |lin: f32| {
@@ -204,8 +212,8 @@ fn level_meter(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>, m: &
             cantus_core::linear_to_db(lin).max(MIN_DB)
         }
     };
-    let now = sh.ui.input(|i| i.time);
-    let dt = sh.ui.input(|i| i.stable_dt).clamp(0.0, 0.1);
+    let now = ui.input(|i| i.time);
+    let dt = ui.input(|i| i.stable_dt).clamp(0.0, 0.1);
     let mut live = false;
     for (ch, lin) in raw.into_iter().enumerate() {
         let db = to_db(lin);
@@ -221,12 +229,25 @@ fn level_meter(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>, m: &
         live |= m.level[ch] > MIN_DB + 0.1 || m.hold[ch] > MIN_DB + 0.1;
     }
     if !live {
-        return;
+        return None;
     }
     crate::views::workspace_ticker::moving(
-        sh.ui.ctx(),
+        ui.ctx(),
         crate::views::workspace_ticker::Reason::Meters,
     );
+    Some(m.level)
+}
+
+fn level_meter(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>, m: &mut LevelMeter) {
+    use crate::kit::meter::MIN_DB;
+    let s = sh.s;
+    let w = sh.width();
+    let (row, _) = sh
+        .ui
+        .allocate_exact_size(egui::vec2(w, s.s(8.0)), egui::Sense::hover());
+    if meter_levels(sh.ui, app, strip, m).is_none() {
+        return;
+    }
     // Under the volume's bar: the value column's left, the bar's width.
     let mg = s.s(sheet::MARGIN);
     let value = egui::Rect::from_min_max(

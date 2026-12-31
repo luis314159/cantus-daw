@@ -26,6 +26,12 @@
 //!   rises above what was measured, and where the wires take energy away (a few dB in the
 //!   head's range) the share only scales that measured difference.
 //!
+//! - **1 … 2 on a soft stroke** (after the owner's ear, 2026-12-28: barely heard, not natural):
+//!   under velocity 90, wholly from 45 down, the looser wires lean towards a second real
+//!   snare's, wirier than this one (VSCO 2's, `wires-transfer.json`: what its wires add over
+//!   what these do, by octave: [`WIRIER`], measured), with the longer buzz above. A hard
+//!   stroke keeps the law above.
+//!
 //! The head's modes are the table's in every state: at the stroke the measured 250 Hz–1 kHz
 //! change is within ±3 dB and is the buzz's own noise, which the bands play. Only a table
 //! with a measurement has wires (the jazz kit's snare); every other ignores the control.
@@ -97,7 +103,14 @@ impl Wires {
         let level = if w > 1.0 {
             let more = w.min(2.0) - 1.0;
             let oct = math::log2(CENTRES[b] / 4_000.0).max(0.0);
-            (1.0 + 0.6 * more) * math::exp(-more * 2.0 * oct * (LN_10 / 10.0))
+            let hard = (1.0 + 0.6 * more) * math::exp(-more * 2.0 * oct * (LN_10 / 10.0));
+            let soft = softness(vel);
+            if soft > 0.0 {
+                let wirier = math::exp(more * wirier(CENTRES[b]) * (LN_10 / 10.0));
+                hard + soft * (wirier - hard)
+            } else {
+                hard
+            }
         } else {
             0.0
         };
@@ -125,6 +138,24 @@ impl Wires {
             row[k] = 10.0 * math::log10(e.max(FLOOR * on[k]).max(1e-30));
         }
     }
+}
+
+/// What a second real snare's wires add over this one's on a soft stroke, dB, at the middles of
+/// the octaves 1–2, 2–4, 4–8 and 8–16 kHz (VSCO 2's `v3`, the predicted gap of
+/// `wires-transfer.json` with its sign turned; nothing measured under 2 kHz: 0).
+const WIRIER: [f32; 4] = [0.0, 6.7, -1.0, -6.0];
+
+/// How soft a stroke is: 1 up to velocity 45, 0 from 90 on.
+fn softness(vel: f32) -> f32 {
+    let x = ((90.0 - vel) / 45.0).clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+/// [`WIRIER`] at `hz`, linear in octaves, held past the ends.
+fn wirier(hz: f32) -> f32 {
+    let o = math::log2(hz / 1_414.2).clamp(0.0, 3.0);
+    let i = (o as usize).min(2);
+    WIRIER[i] + (o - i as f32) * (WIRIER[i + 1] - WIRIER[i])
 }
 
 /// How much slower looser wires' buzz plays at 2 (fitted: 0.3 s → about 0.43 s).

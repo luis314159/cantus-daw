@@ -10,6 +10,7 @@ use super::super::paint::{self, Empty, Launcher, SlotLook};
 use super::super::{Pressed, SlotDrag};
 use crate::app::CantusApp;
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::{with_brush, Style};
 use cantus_core::session::SlotRef;
 use cantus_core::{ClipId, Ticks};
@@ -379,7 +380,7 @@ fn input(
     let subject = app.session_view.menu_on;
     egui::Popup::context_menu(resp)
         .frame(crate::views::clips_chrome::menu_frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             if let Some(h) = subject {
                 if super::super::menu::grid_menu(app, ui, h) {
                     ui.close();

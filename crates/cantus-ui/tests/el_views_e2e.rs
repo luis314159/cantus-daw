@@ -426,12 +426,11 @@ fn the_browser_lights_a_search_s_match_and_the_preview_shows_its_time() {
     assert!(seen
         .iter()
         .any(|(t, _, c)| t.starts_with("Deep") && *c != accent));
-    // The preview: chosen, it reads its length ("0:00.5").
+    // The preview: chosen, it reads its length — round 51's board «Formas de onda» writes it
+    // in the sound's own line, «0.5 s · 48 kHz…» (it was «0:00.5»).
     app.samples.selected = Some(wav);
     let timed = until(&mut app, &ctx, size, 20, |_, shapes| {
-        texts(shapes)
-            .iter()
-            .any(|(t, _, _)| t.starts_with("0:00.5"))
+        texts(shapes).iter().any(|(t, _, _)| t.contains("0.5 s"))
     });
     assert!(timed, "the preview shows the sound's time");
 }

@@ -309,12 +309,16 @@ fn texts_of(rig: &mut Rig) -> (usize, Vec<String>) {
 /// overran is blamed on the status line ("Dropout: Firmus on Track 6 took 17.1 ms of
 /// 16.7 ms", seen once in the integrated suite on a machine running three builds), so the
 /// twins' processors run with the per-node profiler off (as the offline renderer does) —
-/// nothing is blamed, and the frames hold only what the applications draw.
+/// nothing is blamed, and the frames hold only what the applications draw. The master meter
+/// is hidden for the same reason (r51): its peak is held two seconds by the clock on the
+/// wall, and when the sixty frames take longer than that one twin lets go a frame before
+/// the other ("−3.3" beside "4.8", five times in sixty runs of the binary beside other builds).
 #[test]
 fn two_identical_applications_draw_the_same_triangles() {
     let twin = || {
         let (mut r, _) = rig(Some(2.0));
         r.app.settings.topbar.hidden.push("performance".into());
+        r.app.settings.topbar.hidden.push("meter".into());
         r.processor.set_profiling(false);
         r
     };

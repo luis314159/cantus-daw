@@ -128,7 +128,9 @@ pub(super) fn fit_word(
     }
     let short = format!("{key}.short");
     if crate::i18n::has(crate::i18n::locale(), &short) {
-        t(&short)
+        let short = t(&short);
+        crate::kit::text::probe::short_form(&whole, &short);
+        short
     } else {
         whole
     }

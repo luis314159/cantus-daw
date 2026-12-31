@@ -4,7 +4,7 @@
 cmd.set_pad_track = elegir el canal de un pad
 pads.track_tip = El canal del mezclador en que suena este pad: el del kit o uno propio (la pista de mezclador de FL Studio). Clic para elegir.
 pads.track_kit = El canal del kit ({n})
-pads.track_kit_master = El del kit (Master)
+pads.track_kit_master = El del kit (Máster)
 pads.track_free = Primer canal libre ({n})
 pads.unfit = {name}: un pad no puede sonar en ese canal (un VCA, la cadena de un pad o un bucle).
 pads.already = {name}: el pad ya suena ahí.

@@ -24,11 +24,14 @@ def faces() -> str:
         }.get(family)
         if not name:
             continue
-        italic = "italic" if style == "Italic" else "normal"
+        italic = "italic" if style.endswith("Italic") else "normal"
+        style = style.removesuffix("Italic") or "Regular"
         css.append(
             f"@font-face{{font-family:'{name}';src:url('{f.as_uri()}');"
             f"font-weight:{WEIGHTS.get(style, 400)};font-style:{italic}}}"
         )
+    # the music signs, as `design::MUSIC_SIGNS` puts them after every face of the app
+    css.append(f"@font-face{{font-family:'Cantus Signs';src:url('{(FONTS / 'NotoMusic-Signs.ttf').as_uri()}')}}")
     return "".join(css)
 
 
@@ -50,7 +53,7 @@ def main() -> None:
         )
         subprocess.run(
             [
-                EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                EDGE, "--headless=new", "--disable-gpu", "--disable-lcd-text", "--hide-scrollbars",
                 "--allow-file-access-from-files", "--virtual-time-budget=3000",
                 f"--user-data-dir={tmp}\\profile", f"--force-device-scale-factor={scale}",
                 f"--window-size={w},{h}", f"--screenshot={out}", page.as_uri(),

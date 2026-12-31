@@ -29,8 +29,25 @@ halitus.legato_kind.slurred = Ligadas
 # ---- el editor ----
 halitus.dynamic = Dinámica y afinación
 halitus.output = Salida
-halitus.notes = Do, Do#, Re, Mib, Mi, Fa, Fa#, Sol, Lab, La, Sib, Si
 halitus.read.folded = Llevada por octavas a su registro
+
+# ---- el saxofón en su escenario (docs/round51/halitus-face.md) ----
+face.halitus.new = En escena
+halitus.written = escrita
+halitus.hand.left = Mano izquierda
+halitus.hand.right = Mano derecha
+halitus.fingers.hint = Digitación: en color, lo que el saxofonista pulsa. La barra junto al primer círculo es la llave de octava, del pulgar.
+halitus.reed = La caña
+halitus.reed.opening = Abertura
+halitus.reed.closed = cerrada
+halitus.reed.period = un periodo
+halitus.hint.tube = Pulsa el tubo para tocar la nota cuyo primer agujero abierto está ahí. Mayús añade la llave de octava.
+halitus.hint.mouthpiece = Arrastra la boquilla por su corcho: hacia dentro sube, hacia fuera baja. Doble clic la deja en cero.
+halitus.hint.bell = Arrastra la campana hacia arriba para más nivel, hacia abajo para menos. Doble clic: 0 dB.
+halitus.hint.turbulence = Llévala hacia dentro de la boquilla para una caña con más aire. Doble clic: el valor inicial.
+halitus.hint.crest = Arrastra la cresta: arriba, un vibrato más hondo; a los lados, su velocidad. Doble clic: los valores iniciales.
+halitus.hint.hairpin = La dinámica de la nota que suena, de pp a ff.
+halitus.hint.die = Tira el dado: las pequeñas diferencias del intérprete, de nota a nota, caen de otra manera.
 
 # ---- el crédito (Acerca de) ----
 about.credits.halitus = Halitus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). La resonancia de su caña y cómo se endurece bajo el labio siguen a Tonetti y Piana, Forum Acusticum 2025 (CC BY 3.0). No se incluye ni se reproduce ninguna de sus muestras.
@@ -46,3 +63,5 @@ halitus.vib.rate.short = Vel. vib.
 halitus.bend.short = Bend
 halitus.transpose.short = Transp.
 halitus.fine.short = Fino
+halitus.inst_kind.alto.short = Saxo alto
+halitus.inst_kind.tenor.short = Saxo tenor

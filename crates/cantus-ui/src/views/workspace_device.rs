@@ -43,6 +43,7 @@
 //! windows that are not pinned ([`keep_pinned_above`]). A device opening while others are
 //! on screen takes the place that covers them least ([`free_spot`]).
 
+use crate::kit::glyph::Glyph;
 use crate::kit::Function;
 use egui::{Context, Id, LayerId, Pos2, Rect, Ui, UiBuilder, Vec2};
 use std::collections::HashMap;
@@ -84,6 +85,8 @@ pub struct Entry {
     pub pending: Option<Pending>,
     /// The device hue: its chip's mark in the tray.
     pub hue: Function,
+    /// The unit's emblem, that mark (`kit::glyph::emblem`).
+    pub emblem: Glyph,
     /// Where it was drawn last, whole and its header (published geometry for tests and
     /// for the focus).
     pub shown: Option<(Rect, Rect)>,
@@ -189,6 +192,7 @@ impl Entry {
             restore: None,
             pending: None,
             hue: Function::Output,
+            emblem: Glyph::Device,
             shown: None,
             buttons: None,
             reveal: false,
@@ -526,6 +530,16 @@ pub fn minimised(ctx: &Context, out: &mut Vec<(DeviceKey, String, Function)>) {
                 .map(|e| (e.key, e.title.clone(), e.hue)),
         );
     });
+}
+
+/// The emblem on a device's chip in the tray.
+pub fn emblem_of(ctx: &Context, key: DeviceKey) -> Glyph {
+    with_registry(ctx, |r| {
+        r.entries
+            .iter()
+            .find(|e| e.key == key)
+            .map_or(Glyph::Device, |e| e.emblem)
+    })
 }
 
 /// What an area-hosted device (an effect's editor) is to do this frame.
@@ -911,6 +925,7 @@ pub struct DeviceWindow<'open> {
     whole_size: Vec2,
     scale: Option<(f32, f32)>,
     hue: Option<Function>,
+    emblem: Glyph,
 }
 
 impl<'open> DeviceWindow<'open> {
@@ -924,6 +939,7 @@ impl<'open> DeviceWindow<'open> {
             whole_size: Vec2::ZERO,
             scale: None,
             hue: None,
+            emblem: Glyph::Device,
         }
     }
 
@@ -944,6 +960,12 @@ impl<'open> DeviceWindow<'open> {
     /// The device hue: its chip's mark in the tray when it is minimised.
     pub fn hue(mut self, hue: Function) -> Self {
         self.hue = Some(hue);
+        self
+    }
+
+    /// The unit's emblem: that mark's drawing.
+    pub fn emblem(mut self, emblem: Glyph) -> Self {
+        self.emblem = emblem;
         self
     }
 
@@ -1004,6 +1026,7 @@ impl<'open> DeviceWindow<'open> {
             if let Some(hue) = self.hue {
                 e.hue = hue;
             }
+            e.emblem = self.emblem;
             if e.title != self.title {
                 e.title.clear();
                 e.title.push_str(&self.title);

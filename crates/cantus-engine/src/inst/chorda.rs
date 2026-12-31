@@ -103,7 +103,7 @@ pub type DesignKey = [u32; 10];
 const REGISTRY: usize = 128;
 /// How long a track's tuning must stay before it is designed (a knob being dragged asks for
 /// one tuning a frame; only the one it is let go at is designed).
-const SETTLE: std::time::Duration = std::time::Duration::from_millis(250);
+pub const SETTLE: std::time::Duration = std::time::Duration::from_millis(250);
 
 struct Entry {
     key: DesignKey,
@@ -132,6 +132,52 @@ struct Designer {
     /// Designs the registry had no room for: never designed again this session.
     refused: Vec<DesignKey>,
     running: bool,
+    /// Designs ended, kept or not ([`designer_work`]).
+    ended: usize,
+}
+
+impl Designer {
+    /// `owner` asks for `tuning` at `now`: a track's newest want takes the place of its last
+    /// and waits [`SETTLE`] anew (the same one asked again waits no longer); with no owner it
+    /// is wanted at once.
+    fn want(
+        &mut self,
+        owner: Option<(u64, u32)>,
+        key: DesignKey,
+        tuning: Tuning,
+        fs: f32,
+        now: std::time::Instant,
+    ) {
+        let want = Want {
+            owner,
+            key,
+            tuning,
+            fs,
+            since: now,
+            now: owner.is_none(),
+        };
+        let held = match owner {
+            Some(_) => self.wants.iter_mut().find(|w| w.owner == owner),
+            None => self
+                .wants
+                .iter_mut()
+                .find(|w| w.owner.is_none() && w.key == key),
+        };
+        match held {
+            Some(w) if w.key != key => *w = want,
+            Some(_) => {}
+            None => self.wants.push(want),
+        }
+    }
+
+    /// The want to design next at `now`: one wanted at once, else a track's that has settled.
+    fn next(&self, now: std::time::Instant) -> Option<usize> {
+        self.wants.iter().position(|w| w.now).or_else(|| {
+            self.wants
+                .iter()
+                .position(|w| now.saturating_duration_since(w.since) >= SETTLE)
+        })
+    }
 }
 
 static DESIGNER: Mutex<Designer> = Mutex::new(Designer {
@@ -139,6 +185,7 @@ static DESIGNER: Mutex<Designer> = Mutex::new(Designer {
     busy: None,
     refused: Vec::new(),
     running: false,
+    ended: 0,
 });
 static WAKE: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -338,44 +385,7 @@ fn ask(owner: Option<(u64, u32)>, tuning: Tuning, fs: f32) {
     if d.refused.contains(&key) {
         return;
     }
-    let now = std::time::Instant::now();
-    match owner {
-        Some(o) => {
-            if let Some(w) = d.wants.iter_mut().find(|w| w.owner == Some(o)) {
-                if w.key != key {
-                    *w = Want {
-                        owner,
-                        key,
-                        tuning,
-                        fs,
-                        since: now,
-                        now: false,
-                    };
-                }
-            } else {
-                d.wants.push(Want {
-                    owner,
-                    key,
-                    tuning,
-                    fs,
-                    since: now,
-                    now: false,
-                });
-            }
-        }
-        None => {
-            if !d.wants.iter().any(|w| w.owner.is_none() && w.key == key) {
-                d.wants.push(Want {
-                    owner,
-                    key,
-                    tuning,
-                    fs,
-                    since: now,
-                    now: true,
-                });
-            }
-        }
-    }
+    d.want(owner, key, tuning, fs, std::time::Instant::now());
     if !d.running {
         let spawned = if faults::spawn_fails() {
             Err(std::io::Error::other("no thread (a test)"))
@@ -460,12 +470,7 @@ fn design_loop() {
                     d.running = false;
                     return;
                 }
-                let ready = d
-                    .wants
-                    .iter()
-                    .position(|w| w.now)
-                    .or_else(|| d.wants.iter().position(|w| w.since.elapsed() >= SETTLE));
-                if let Some(i) = ready {
+                if let Some(i) = d.next(std::time::Instant::now()) {
                     let w = &d.wants[i];
                     let done = Arc::new(std::sync::atomic::AtomicUsize::new(0));
                     let job = (w.key, w.tuning, w.fs, done.clone());
@@ -494,6 +499,7 @@ fn design_loop() {
         let kept = made.map(|k| insert(key, Arc::new(k)));
         let mut d = DESIGNER.lock().unwrap_or_else(|p| p.into_inner());
         d.busy = None;
+        d.ended += 1;
         match kept {
             Ok(true) => {}
             Ok(false) => {
@@ -645,11 +651,32 @@ pub fn warm(fs: f32) {
 
 /// Whether the reference keyboard for `fs` is designed or asked for.
 pub fn is_warm(fs: f32) -> bool {
-    let key = key_of(reference(), fs);
-    lookup(key).is_some()
-        || DESIGNER.lock().is_ok_and(|d| {
-            d.wants.iter().any(|w| w.key == key) || d.busy.as_ref().is_some_and(|b| b.0 == key)
-        })
+    is_asked(reference(), fs)
+}
+
+/// Whether `tuning` at `fs` is designed, being designed or waiting its turn: once asked for
+/// it stays so until it is designed, refused, or its track asks for another. (The registry
+/// is looked at last, under the designer's lock: a design is kept there before it leaves the
+/// wants, so one that ends meanwhile is never taken for one nobody asked for.)
+pub fn is_asked(tuning: Tuning, fs: f32) -> bool {
+    let key = key_of(tuning, fs);
+    DESIGNER.lock().is_ok_and(|d| {
+        d.wants.iter().any(|w| w.key == key)
+            || d.busy.as_ref().is_some_and(|b| b.0 == key)
+            || lookup(key).is_some()
+    })
+}
+
+/// Keys the designer has designed since the start, 88 a design ended, those of the one under
+/// way among them (tests: whether it still works, however slowly).
+#[doc(hidden)]
+pub fn designer_work() -> usize {
+    DESIGNER.lock().map_or(0, |d| {
+        d.ended * 88
+            + d.busy
+                .as_ref()
+                .map_or(0, |(_, done)| done.load(Ordering::Relaxed))
+    })
 }
 
 // ---- parameters → settings --------------------------------------------------------------
@@ -1126,6 +1153,49 @@ mod tests {
     fn alone() -> (faults::Reset, std::sync::MutexGuard<'static, ()>) {
         let g = ONE_AT_A_TIME.lock().unwrap_or_else(|p| p.into_inner());
         (faults::Reset, g)
+    }
+
+    /// r51:timing — the designer's queue on a clock of the test's own: over a drag a frame
+    /// every 4 ms no tuning is ever ready, the one let go is ready once it has settled and not
+    /// a millisecond before, however late the designer looks; asking for it again (every
+    /// snapshot does) neither loses it nor starts its wait over; what is wanted at once goes
+    /// first and takes nobody's place; and another track's want is its own.
+    #[test]
+    fn the_tuning_let_go_is_the_one_designed_and_is_never_lost() {
+        use std::time::{Duration, Instant};
+        let fs = 48_000.0f32;
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut d = Designer::default();
+        let ask = |d: &mut Designer, owner: Option<u64>, a4: f64, now: Instant| {
+            let t = settled(tuning(a4));
+            d.want(owner.map(|o| (o, fs.to_bits())), key_of(t, fs), t, fs, now);
+        };
+        let next = |d: &Designer, now: Instant| d.next(now).map(|i| d.wants[i].key);
+        let key = |a4: f64| Some(key_of(tuning(a4), fs));
+        for i in 0..60u64 {
+            ask(&mut d, Some(1), 430.0 + i as f64 * 0.25, at(i * 4));
+            assert_eq!(next(&d, at(i * 4)), None, "frame {i}: passed over");
+        }
+        assert_eq!(d.wants.len(), 1, "one want a track");
+        let (last, let_go) = (444.75, at(59 * 4));
+        assert_eq!(next(&d, let_go + SETTLE - Duration::from_millis(1)), None);
+        assert_eq!(next(&d, let_go + SETTLE), key(last), "settled");
+        assert_eq!(next(&d, let_go + SETTLE * 1_000), key(last), "still there");
+        // The same tuning asked for by a later snapshot.
+        ask(&mut d, Some(1), last, let_go + SETTLE / 2);
+        assert_eq!(next(&d, let_go + SETTLE), key(last), "no wait anew");
+        // Wanted at once, by an export or a warm start: first, and the track's after it.
+        ask(&mut d, None, 450.5, let_go + SETTLE);
+        ask(&mut d, None, 450.5, let_go + SETTLE);
+        assert_eq!(d.wants.len(), 2, "asked twice, wanted once");
+        assert_eq!(next(&d, let_go + SETTLE), key(450.5));
+        d.wants.retain(|w| w.owner.is_some());
+        assert_eq!(next(&d, let_go + SETTLE), key(last));
+        // Another track's knob moving does not take its place.
+        ask(&mut d, Some(2), 415.0, let_go + SETTLE);
+        assert_eq!(next(&d, let_go + SETTLE), key(last));
+        assert_eq!(d.wants.len(), 2);
     }
 
     /// Wait until the designer's thread has ended (nothing left to design).

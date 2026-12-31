@@ -302,10 +302,16 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
     ] {
         assert_eq!(xml.matches(el).count(), 1, "{el} once in:\n{xml}");
     }
-    assert!(
-        !xml.contains("<slur"),
-        "legato is not a slur a note could open"
-    );
+    // r51:conductor (ADR 0202) — the slur a legato note ends opens on the note before it, not
+    // on itself (until round 51 none was written).
+    let at = |what: &str| {
+        xml.find(what)
+            .unwrap_or_else(|| panic!("{what} in:\n{xml}"))
+    };
+    assert_eq!(xml.matches("<slur").count(), 2);
+    let (start, stop) = (at("<slur type=\"start\""), at("<slur type=\"stop\""));
+    assert!(at("<tremolo") > start && at("pizzicato=") < start);
+    assert!(at("<tremolo") < stop && at("<other-technical>legato") > stop);
     // r45:roll-views — legato is written in words a reader can see and read back.
     assert!(xml.contains("<other-technical>legato</other-technical>"));
     let back = musicxml_in::read(&xml).unwrap();

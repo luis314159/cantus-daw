@@ -153,6 +153,10 @@ pub struct InstEditors {
     pub tympanum_scenes: std::collections::BTreeMap<(u64, u8), crate::scene::Scene>,
     /// r51:faces7 — Arcus's face: where it drew its parts last frame.
     pub arcus_front: arcus::front::Face,
+    /// r51:halitus — what Halitus's face keeps between frames, and by track the pictures of the
+    /// saxophone its window shows (kept while its editor is open, `keep_stands`).
+    pub halitus_front: halitus::front::Face,
+    pub halitus_stands: std::collections::BTreeMap<u64, halitus::front::Stand>,
     /// r42:arcus-look — Arcus's scenes (its cello or bass in its room) by track, and where
     /// its bow meets the string along the hair (0 the frog … 1 the tip) when last drawn.
     pub arcus_scenes: std::collections::BTreeMap<u64, (crate::scene::Scene, f32, f64)>,
@@ -204,6 +208,7 @@ impl InstEditors {
             self.scenes_epoch = epoch;
             self.tympanum_scenes.clear();
             self.arcus_scenes.clear();
+            self.halitus_stands.clear(); // r51:halitus
             self.chorda.clear_scenes();
             return;
         }
@@ -225,6 +230,16 @@ impl InstEditors {
             .retain_scenes(|id| kind(id) == Some(InstrumentKind::Chorda));
         self.arcus_scenes
             .retain(|id, _| kind(*id) == Some(InstrumentKind::BowedString));
+        self.halitus_stands
+            .retain(|id, _| kind(*id) == Some(InstrumentKind::Reed)); // r51:halitus
+    }
+
+    /// r51:halitus — a saxophone's pictures (14 MB as decoded) go with its editor: kept for the
+    /// one open and for those `parked` beside it. Every frame, nothing allocated.
+    pub fn keep_stands(&mut self, parked: impl Fn(u64) -> bool) {
+        let open = self.open.map(|t| t.0);
+        self.halitus_stands
+            .retain(|id, _| open == Some(*id) || parked(*id));
     }
 
     pub fn on_b(&self, track: TrackId) -> bool {

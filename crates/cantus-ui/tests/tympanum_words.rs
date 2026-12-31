@@ -150,6 +150,11 @@ fn tympanums_spanish_is_spanish_and_its_articulations_are_told_apart() {
         "tympanum.mic.kind.sub",
         "tympanum.size_in",
         "tympanum.size_cym",
+        // A room's size and its RT60, figures and units alone: Spanish readouts write their
+        // decimals with the point (round 51, a65856b78), so both languages say the same.
+        "tympanum.room.booth_meta",
+        "tympanum.room.studio_meta",
+        "tympanum.room.hall_meta",
     ];
     let english: Vec<String> = en
         .iter()

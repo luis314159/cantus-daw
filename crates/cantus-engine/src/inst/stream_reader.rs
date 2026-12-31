@@ -4,6 +4,13 @@
 //! refreshed only when they change, and sleeps when nothing streams (review 2, 21): a
 //! millisecond between looks while voices read, 20 ms while streams exist but nothing
 //! reads, and not at all — parked until a stream is made — when there is none.
+//!
+//! **Playing voices first, whatever a zone's start costs** (third review #7; r51:timing): a
+//! start's work comes in pieces of at most [`START_SLICE`] frames, and what the voices read
+//! is looked at again before each. A start's chain of mip levels covers up to
+//! `count << (levels − 1)` level-0 frames — the rest of a long file for a sample dropped
+//! across the keyboard — and used to be read and halved in one go: every voice waited for all
+//! of it, and one ended late whenever that took longer than the blocks it had ahead.
 
 use super::{hub, recover, Backing, Entry, Fault};
 use cantus_dsp::exemplar::resample::{halve_reach, halve_span};
@@ -11,7 +18,7 @@ use cantus_dsp::exemplar::stream::{Board, Cursor, Pool, StartPin, BLOCK};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Blocks the reader keeps ready ahead of each voice, after the one it reads.
 pub const LOOKAHEAD: usize = cantus_dsp::exemplar::stream::READ_AHEAD;
@@ -26,6 +33,10 @@ pub fn level0_frames_read() -> u64 {
 /// Start blocks (zones' starts kept ready) read in one look before the cursors are looked
 /// at again (third review #7).
 const PIN_READS_PER_LOOK: usize = 2;
+/// The most of a start's work — level-0 frames read, or frames of a mip level made — between
+/// two looks at what the voices read (r51:timing): a small part of the time the blocks kept
+/// ahead of a voice last (one block: 85 ms at unity).
+pub const START_SLICE: usize = 8 * BLOCK;
 /// Between looks while voices read.
 const BUSY: Duration = Duration::from_millis(1);
 /// Between looks while streams exist but nothing reads (a voice that starts is seen within
@@ -35,9 +46,57 @@ const QUIET: Duration = Duration::from_millis(20);
 /// A pause before every block read, µs: the stress test's slow disk (0: none).
 static READ_DELAY_US: AtomicU64 = AtomicU64::new(0);
 
-/// Make every block read take `d` longer — a slow disk, for the stress test.
+/// Make every block read take `d` longer — a slow disk, for the stress test. A read already
+/// waiting follows it: a disk held for minutes answers as soon as the delay is taken away.
 pub fn set_read_delay(d: Duration) {
     READ_DELAY_US.store(d.as_micros() as u64, Ordering::Relaxed);
+}
+
+// The reader's own clock, for tests (r51:timing, RELEASING L3): a test that waits for a look
+// proves the order of the reads and what is kept ready, whatever the machine's load does to
+// the time a look takes.
+/// Looks begun and ended, those made inside a start's chain among them.
+static LOOKS_BEGUN: AtomicU64 = AtomicU64::new(0);
+static LOOKS_ENDED: AtomicU64 = AtomicU64::new(0);
+/// The most frames of starts' work between two looks since it was last taken.
+static START_WORK_PEAK: AtomicU64 = AtomicU64::new(0);
+/// The reader rests until it is woken, never for a time (tests: a wake is what brings it).
+static ONLY_WOKEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Looks the reader has begun. A look that begins after this is read sees every cursor and
+/// start published before it: [`looks_ended`] past this number says such a look has ended.
+#[doc(hidden)]
+pub fn looks_begun() -> u64 {
+    LOOKS_BEGUN.load(Ordering::SeqCst)
+}
+
+/// Looks the reader has ended (see [`looks_begun`]).
+#[doc(hidden)]
+pub fn looks_ended() -> u64 {
+    LOOKS_ENDED.load(Ordering::SeqCst)
+}
+
+/// The most frames of starts' work the reader did between two looks at what the voices read,
+/// since the last call: never over [`START_SLICE`].
+#[doc(hidden)]
+pub fn take_start_work_peak() -> u64 {
+    START_WORK_PEAK.swap(0, Ordering::SeqCst)
+}
+
+/// Make the reader rest until it is woken instead of for a millisecond or twenty (tests:
+/// that a voice's wake reaches it). Put back, the caller wakes it once.
+#[doc(hidden)]
+pub fn set_only_woken(on: bool) {
+    ONLY_WOKEN.store(on, Ordering::SeqCst);
+}
+
+/// Rest between two looks: `d`, or less when woken.
+fn rest(d: Duration) {
+    if ONLY_WOKEN.load(Ordering::Relaxed) {
+        std::thread::park();
+    } else {
+        std::thread::park_timeout(d);
+    }
 }
 
 /// Who holds a slot and when it was last wanted.
@@ -68,6 +127,10 @@ struct Reader {
     /// Never a strong copy between looks: a board is the instrument's alone (second
     /// review #1).
     boards: Vec<Weak<Board>>,
+    /// The starts with mip levels to keep ready, as the last look found them.
+    pins: Vec<StartPin>,
+    /// Frames of starts' work since the voices' cursors were last looked at.
+    start_work: usize,
 }
 
 pub(super) fn run() {
@@ -80,14 +143,15 @@ pub(super) fn run() {
         generation: u64::MAX,
         entries: Vec::new(),
         boards: Vec::new(),
+        pins: Vec::new(),
+        start_work: 0,
     };
     loop {
-        r.refresh();
-        match r.look() {
+        match r.look(true) {
             Look::Read => {}
-            Look::Wanted => std::thread::park_timeout(BUSY),
+            Look::Wanted => rest(BUSY),
             Look::Quiet if r.entries.iter().all(Option::is_none) => std::thread::park(),
-            Look::Quiet => std::thread::park_timeout(QUIET),
+            Look::Quiet => rest(QUIET),
         }
     }
 }
@@ -123,8 +187,47 @@ impl Reader {
         self.entries.get(id as usize - 1)?.as_ref()
     }
 
-    /// One look at every board: what is wanted, nearest first, read.
-    fn look(&mut self) -> Look {
+    /// One look at every board: what is wanted, nearest first, read — the voices' blocks,
+    /// then (`starts`) a few of the zones' starts.
+    fn look(&mut self, starts: bool) -> Look {
+        LOOKS_BEGUN.fetch_add(1, Ordering::SeqCst);
+        // After it is counted as begun: what was published before is seen (`looks_begun`).
+        self.refresh();
+        self.start_work = 0;
+        let found = self.look_once(starts);
+        LOOKS_ENDED.fetch_add(1, Ordering::SeqCst);
+        found
+    }
+
+    /// `frames` of a start's work about to be done, counted since the last look.
+    fn work_on_start(&mut self, frames: usize) {
+        self.start_work += frames;
+        START_WORK_PEAK.fetch_max(self.start_work as u64, Ordering::SeqCst);
+    }
+
+    /// Whether any voice reads a stream now.
+    fn voices_read(&self) -> bool {
+        self.boards
+            .iter()
+            .filter_map(Weak::upgrade)
+            .any(|b| !b.is_pins() && (0..b.len()).any(|i| b.get(i) != 0))
+    }
+
+    /// Between two pieces of the chain of `p`: what the voices read first — those that began
+    /// meanwhile too. Whether the chain goes on: `p` is still a start some zone keeps (a start
+    /// dragged on leaves nothing to finish).
+    fn voices_first(&mut self, p: &StartPin) -> bool {
+        let before = self.generation;
+        self.refresh();
+        if self.generation != before || self.voices_read() {
+            self.look(false);
+        } else {
+            self.start_work = 0;
+        }
+        self.pins.contains(p)
+    }
+
+    fn look_once(&mut self, starts: bool) -> Look {
         let Some(pool) = hub().pool.get().cloned() else {
             return Look::Quiet;
         };
@@ -189,6 +292,7 @@ impl Reader {
                 }
             }
         }
+        self.pins.clone_from(&chains);
         if wants.is_empty() {
             return Look::Quiet;
         }
@@ -213,6 +317,11 @@ impl Reader {
             if priority > LOOKAHEAD + 1 && pin_reads >= PIN_READS_PER_LOOK {
                 return Look::Read;
             }
+            // Inside a start's chain: the voices' blocks only (what starts keep was marked
+            // wanted above, so none of it is evicted for them).
+            if priority > LOOKAHEAD + 1 && !starts {
+                break;
+            }
             // A start's mip levels come from its chain, below.
             if priority > LOOKAHEAD + 1 && level > 0 {
                 continue;
@@ -232,6 +341,9 @@ impl Reader {
             let Some(slot) = self.claim(&pool) else {
                 break;
             };
+            if priority > LOOKAHEAD + 1 {
+                self.work_on_start(BLOCK);
+            }
             match self.load(&e, level, block) {
                 Ok(samples) => {
                     if let Some(seq) = pool.write(slot as u32, &samples) {
@@ -257,8 +369,9 @@ impl Reader {
             }
         }
         // One start's levels a look, built from one read of the level-0 span its deepest
-        // level covers and halved level by level (fourth review #6), after the cursors.
-        if pin_reads < PIN_READS_PER_LOOK {
+        // level covers and halved level by level (fourth review #6), after the cursors — and
+        // a slice at a time, the cursors looked at before each (r51:timing).
+        if starts && pin_reads < PIN_READS_PER_LOOK {
             for p in &chains {
                 if self.chain(&pool, p) {
                     return Look::Read;
@@ -275,7 +388,9 @@ impl Reader {
     /// Build the blocks `p` keeps ready at levels 1 and up that are not in the pool: the
     /// level-0 frames the deepest of them reaches read once, each level halved from the one
     /// below over just the span the levels above need — the very numbers `frames` gives a
-    /// block alone. Returns whether it built anything.
+    /// block alone. In pieces of [`START_SLICE`] frames, the voices' blocks before each; left
+    /// where it is when `p` is kept no more. Returns whether the reader should look again at
+    /// once (it built something, or left).
     fn chain(&mut self, pool: &Pool, p: &StartPin) -> bool {
         let Some(e) = self.entry(p.stream).cloned() else {
             return false;
@@ -320,32 +435,49 @@ impl Reader {
             above = Some(s);
         }
         let (lo0, hi0) = need[0];
-        let mut below = match self.frames(&e, 0, lo0, hi0) {
-            Ok(b) => b,
-            Err(fault) => {
-                // A block of the span that fails is recovered as any other (last review
-                // #1): the stream recovering, its chain waits for it — never a span read
-                // again look after look.
-                recover(&e, &fault);
-                return false;
-            }
-        };
-        let mut below_lo = lo0;
         let ch = st.channels;
+        let mut below = Vec::with_capacity(hi0.saturating_sub(lo0) * ch);
+        let mut at = lo0;
+        while at < hi0 {
+            if !self.voices_first(p) {
+                return true;
+            }
+            // Whole blocks after the first piece: no block is read twice.
+            let to = (at / BLOCK * BLOCK + START_SLICE).min(hi0);
+            self.work_on_start(to - at);
+            match self.frames(&e, 0, at, to) {
+                Ok(b) => below.extend_from_slice(&b),
+                Err(fault) => {
+                    // A block of the span that fails is recovered as any other (last review
+                    // #1): the stream recovering, its chain waits for it — never a span read
+                    // again look after look.
+                    recover(&e, &fault);
+                    return false;
+                }
+            }
+            at = to;
+        }
+        let mut below_lo = lo0;
         let mut built = false;
         for (k, &(lo, hi)) in need.iter().enumerate().take(top).skip(1) {
             if hi <= lo {
                 break;
             }
             let mut out = vec![0.0f32; (hi - lo) * ch];
-            halve_span(
-                &below,
-                below_lo as i64,
-                st.frames[k - 1] as i64,
-                ch,
-                lo,
-                &mut out,
-            );
+            for (i, piece) in out.chunks_mut(START_SLICE * ch).enumerate() {
+                if !self.voices_first(p) {
+                    return true;
+                }
+                self.work_on_start(piece.len() / ch);
+                halve_span(
+                    &below,
+                    below_lo as i64,
+                    st.frames[k - 1] as i64,
+                    ch,
+                    lo + i * START_SLICE,
+                    piece,
+                );
+            }
             for b in pinned(k)
                 .filter(|b| !st.resident(k, *b))
                 .collect::<Vec<_>>()
@@ -434,9 +566,13 @@ impl Reader {
 
     /// Block `block` of level `level`, interleaved.
     fn load(&mut self, e: &Entry, level: usize, block: usize) -> Result<Vec<f32>, Fault> {
-        let delay = READ_DELAY_US.load(Ordering::Relaxed);
-        if delay > 0 {
-            std::thread::sleep(Duration::from_micros(delay));
+        let asked = Instant::now();
+        loop {
+            let delay = Duration::from_micros(READ_DELAY_US.load(Ordering::Relaxed));
+            if delay.is_zero() || asked.elapsed() >= delay {
+                break;
+            }
+            std::thread::sleep((delay - asked.elapsed().min(delay)).min(QUIET));
         }
         let lo = block * BLOCK;
         let hi = ((block + 1) * BLOCK).min(e.stream.frames[level]);

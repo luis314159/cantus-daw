@@ -8,6 +8,7 @@
 use super::piano_roll::Axis;
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, Fill, State, Style};
 use cantus_core::drumfeel::{self, DrumFeel, RowFeel, SwingGrid, STRAIGHT};
@@ -163,7 +164,7 @@ pub fn input(
         let popup = egui::Popup::menu(&resp)
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
             .frame(card_frame());
-        let shown = popup.show(|ui| card(app, ui, track, &keys, &name));
+        let shown = popup.show_fit(|ui| card(app, ui, track, &keys, &name));
         if shown.is_some() {
             ui.ctx()
                 .data_mut(|d| d.insert_temp(egui::Id::new(OPEN_ROW), *lane));

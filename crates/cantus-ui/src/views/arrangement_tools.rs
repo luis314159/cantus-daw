@@ -20,6 +20,7 @@ use crate::icons::Icon;
 use crate::keymap::Action;
 use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
 use cantus_core::{ClipId, Command, MergeKey, Ticks, TrackId, PPQ};
@@ -223,54 +224,85 @@ pub fn apply(grid: &mut Ticks, auto: &mut bool, pick: GridPick) {
     }
 }
 
-/// The grid menu (dir-a's sheet): the values in musical order with a check on the current
-/// one, then Triplets with its key and "Follow the zoom". `triplets_key` is the key bound to
-/// the triplets now.
+/// One row of the grid's list: its words' key, its mark, and what it picks (`None`: a
+/// separator); `triplets` when Triplets' key is shown beside it. r51:window — the toolbar's
+/// menu and the Edit menu's «Snap ›» page are both drawn from this one list, so a choice in
+/// either shows in both.
+#[derive(Copy, Clone, Debug)]
+pub struct GridRow {
+    pub label: &'static str,
+    pub check: Check,
+    pub pick: Option<GridPick>,
+    pub triplets: bool,
+}
+
+/// The grid's list (dir-a's sheet): the values in musical order with a check on the current
+/// one, then Triplets and "Follow the zoom".
+pub fn grid_rows(current: Ticks, auto: bool) -> Vec<GridRow> {
+    let here = place(current).map(|(i, _)| i);
+    let mut rows: Vec<GridRow> = STRAIGHT
+        .iter()
+        .enumerate()
+        .map(|(i, (label, _, _))| GridRow {
+            label,
+            check: Check::Radio(!auto && here == Some(i)),
+            pick: Some(GridPick::Value(i)),
+            triplets: false,
+        })
+        .collect();
+    let on = |b: bool| if b { Check::On } else { Check::Off };
+    rows.push(GridRow {
+        label: "",
+        check: Check::None,
+        pick: None,
+        triplets: false,
+    });
+    rows.push(GridRow {
+        label: "arrange.grid.triplets",
+        check: on(is_triplet(current)),
+        pick: Some(GridPick::Triplets),
+        triplets: true,
+    });
+    rows.push(GridRow {
+        label: "arrange.grid.follow_zoom",
+        check: on(auto),
+        pick: Some(GridPick::FollowZoom),
+        triplets: false,
+    });
+    rows
+}
+
+/// The grid menu: [`grid_rows`] as the kit's list. `triplets_key` is the key bound to the
+/// triplets now.
 pub fn grid_menu(
     ui: &mut egui::Ui,
     current: Ticks,
     auto: bool,
     triplets_key: Option<&str>,
 ) -> Option<GridPick> {
-    let here = place(current).map(|(i, _)| i);
-    let mut items: Vec<Item<'_>> = STRAIGHT
+    let rows = grid_rows(current, auto);
+    let items: Vec<Item<'_>> = rows
         .iter()
-        .enumerate()
-        .map(|(i, (label, _, _))| Item::Action {
-            label: Src::Key(label),
-            check: Check::Radio(!auto && here == Some(i)),
-            shortcut: None,
-            submenu: false,
-            enabled: true,
+        .map(|r| match r.pick {
+            None => Item::Separator,
+            Some(_) => Item::Action {
+                label: Src::Key(r.label),
+                check: r.check,
+                shortcut: if r.triplets { triplets_key } else { None },
+                submenu: false,
+                enabled: true,
+            },
         })
         .collect();
-    items.push(Item::Separator);
-    items.push(Item::Action {
-        label: Src::Key("arrange.grid.triplets"),
-        check: if is_triplet(current) {
-            Check::On
-        } else {
-            Check::Off
-        },
-        shortcut: triplets_key,
-        submenu: false,
-        enabled: true,
-    });
-    items.push(Item::Action {
-        label: Src::Key("arrange.grid.follow_zoom"),
-        check: if auto { Check::On } else { Check::Off },
-        shortcut: None,
-        submenu: false,
-        enabled: true,
-    });
     let (_, clicks) = kit::widgets::menu_list(ui, &items, 168.0);
-    let n = STRAIGHT.len();
-    clicks.clicked.and_then(|i| match i {
-        i if i < n => Some(GridPick::Value(i)),
-        i if i == n + 1 => Some(GridPick::Triplets),
-        i if i == n + 2 => Some(GridPick::FollowZoom),
-        _ => None,
-    })
+    clicks.clicked.and_then(|i| rows[i].pick)
+}
+
+/// A grid picked in the toolbar's menu or the Edit menu's «Snap ›» page: the value set and
+/// the magnet on, as picking a grid has always done.
+pub fn pick_grid(v: &mut ArrangementView, pick: GridPick) {
+    apply(&mut v.grid, &mut v.grid_auto, pick);
+    v.snap = true;
 }
 
 /// The grid field's words: the value, "Auto · 1/8" while it follows the zoom, "Off" while
@@ -297,7 +329,7 @@ pub(super) fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui) {
     if let Some(r) = menu {
         egui::Popup::menu(&r)
             .frame(chrome::menu_frame())
-            .show(|ui| super::panel_menu(app, ui));
+            .show_fit(|ui| super::panel_menu(app, ui));
     }
     let follow = bar.follow_right(
         ui,
@@ -340,14 +372,15 @@ pub(super) fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui) {
     if let Some(r) = field {
         let keys = app.keymap.display_for(Action::GridTriplets);
         let keys = (!keys.is_empty()).then_some(keys);
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let v = &mut app.arrangement;
-            if let Some(pick) = grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
-                apply(&mut v.grid, &mut v.grid_auto, pick);
-                v.snap = true;
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r)
+            .frame(egui::Frame::NONE)
+            .show_fit(|ui| {
+                let v = &mut app.arrangement;
+                if let Some(pick) = grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
+                    pick_grid(v, pick);
+                    ui.close();
+                }
+            });
     }
 }
 

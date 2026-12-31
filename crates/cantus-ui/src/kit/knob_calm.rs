@@ -93,7 +93,12 @@ pub fn plate_height(r: f32) -> f32 {
 /// Paint the plate at `rect`, `radius` its corners.
 pub fn plate(b: &mut Brush, rect: Rect, radius: f32, s: &Style) {
     let d = desk_tokens::of(&s.t);
-    super::baked::rrect(b, b.snap_rect(rect), s.r(radius) / s.k, d.plate);
+    plate_in(b, rect, radius, s, d.plate);
+}
+
+/// r51:desk — the plate in `fill`: a strip's own colour, sunk ([`desk_tokens::Sunk`]).
+pub fn plate_in(b: &mut Brush, rect: Rect, radius: f32, s: &Style, fill: egui::Color32) {
+    super::baked::rrect(b, b.snap_rect(rect), s.r(radius) / s.k, fill);
 }
 
 /// A knob's still parts, in points round its centre.

@@ -321,7 +321,7 @@ impl Boot {
         // Its file known before the first compile (round 29, review 2).
         let mut files = read.files;
         files.project_path = path.clone();
-        let mut app = Box::new(CantusApp::assemble(
+        let mut app = CantusApp::assemble_boxed(
             ctx,
             files,
             project,
@@ -330,7 +330,7 @@ impl Boot {
             Some(read.plugins),
             self.owner,
             self.options.stress,
-        ));
+        );
         if path.is_some() {
             app.path = path;
         }
@@ -497,6 +497,12 @@ fn paint(
     })
 }
 
+/// r51:panels — the splash in miniature over `ui`'s rect, wearing `logo` (Settings ›
+/// Appearance › Logo and icon shows what the next start will look like).
+pub fn paint_preview(ui: &mut egui::Ui, logo: Option<&TextureHandle>) {
+    let _ = paint(ui, logo, "kit.splash.song", 0.62, true, SplashVerse::None);
+}
+
 /// The splash as the screenshots show it: the logo rendered on the spot, the MIDI scan
 /// under way.
 pub fn paint_splash(root: &mut egui::Ui, progress: f32) {
@@ -641,8 +647,8 @@ pub const MAIN_SIZE: Vec2 = Vec2::new(1280.0, 800.0);
 pub const MIN_SIZE: Vec2 = Vec2::new(960.0, 600.0);
 
 /// What the splash is told to become the main window, titled with the project (ADR 0052):
-/// decorations back, resizable, the saved size or maximised — each sent once, in this
-/// order (the size before the maximise: winit forgets a maximise a later size asks for).
+/// decorations back, resizable, no largest size, the saved size or maximised — each sent once,
+/// in this order (the size before the maximise: winit forgets a maximise a later size asks for).
 /// With no splash (`--no-splash`, `--safe-graphics`; issue #1, ADR 0146) the window was
 /// made the main window already: only its title and its opacity.
 pub fn main_window_commands(options: &LaunchOptions, title: &str) -> Vec<egui::ViewportCommand> {
@@ -657,6 +663,10 @@ pub fn main_window_commands(options: &LaunchOptions, title: &str) -> Vec<egui::V
     // (ADR 0091 §2); the main window itself is opaque. // r35:stage
     v.push(C::Transparent(false)); // r35:stage
     v.push(C::Resizable(true));
+    // The splash was made fixed, and on X11 winit keeps a fixed window's size as its largest
+    // and never forgets it: `Resizable(true)` alone gave the main window 520 × 320 as the most
+    // it could be (discussion #7, “Make the window resizable”). No limit, said aloud.
+    v.push(C::MaxInnerSize(Vec2::INFINITY));
     v.push(C::MinInnerSize(MIN_SIZE));
     match options.window {
         Some((w, h)) => v.push(C::InnerSize(Vec2::new(w, h))),
@@ -716,9 +726,15 @@ fn read_png(path: &Path) -> Option<ColorImage> {
 /// Leave the chosen logo where the next launch's splash finds it (on a worker: the
 /// detailed logos take tens of milliseconds to render). The default, as designed, needs
 /// nothing: it is baked into the executable.
-pub fn remember_logo(choice: LogoChoice, tokens: &Tokens) {
+///
+/// r51:panels — the user's own logo (`own`), when it is worn, is what the splash shows.
+pub fn remember_logo(
+    choice: LogoChoice,
+    tokens: &Tokens,
+    own: Option<std::sync::Arc<crate::kit::logo_own::OwnImage>>,
+) {
     let dir = app::config_dir().join("cache");
-    if choice.is_default() {
+    if choice.is_default() && own.is_none() {
         for scale in [1, 2] {
             let _ = std::fs::remove_file(cache_path(scale));
         }
@@ -729,6 +745,12 @@ pub fn remember_logo(choice: LogoChoice, tokens: &Tokens) {
         let _ = std::fs::create_dir_all(&dir);
         for scale in [1u32, 2] {
             let px = (LOGO * scale as f32) as u32;
+            if let Some(o) = &own {
+                if let Some(bytes) = o.render(px).and_then(|p| p.encode_png().ok()) {
+                    let _ = std::fs::write(cache_path(scale), bytes);
+                }
+                continue;
+            }
             let svg = logo::svg_for(choice.logo(), choice.tint, &t, px);
             let Some(img) = logo::render_svg(&svg, px) else {
                 continue;

@@ -10,6 +10,7 @@ use crate::i18n::{t, tf};
 use crate::keymap::Action;
 use crate::kit;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Role, Src, Text};
 use crate::kit::Style;
 use crate::theme;
@@ -48,7 +49,7 @@ pub(super) fn toolbar(app: &mut CantusApp, ui: &mut Ui, track: TrackId, clip: Cl
         }
         egui::Popup::menu(&r)
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-            .show(|ui| more(app, ui, page, track, clip));
+            .show_fit(|ui| more(app, ui, page, track, clip));
     }
     let keys = app.keymap.display_for(Action::Quantize);
     let quant = bar.word_right(ui, id.with("quantize"), &t("menu.quantize"), || {
@@ -140,7 +141,7 @@ fn clip_field(
     if let Some(r) = r {
         egui::Popup::menu(&r)
             .frame(egui::Frame::NONE)
-            .show(|ui| super::clip_menu(app, ui, track, clip));
+            .show_fit(|ui| super::clip_menu(app, ui, track, clip));
     }
 }
 
@@ -330,6 +331,10 @@ fn more(app: &mut CantusApp, ui: &mut Ui, page_id: Id, track: TrackId, clip: Cli
 fn main_page(app: &mut CantusApp, ui: &mut Ui, page_id: Id, track: TrackId, clip: ClipId) {
     for (action, key) in [
         (Action::SelectAll, "menu.select_all"),
+        // r51:window — the rows' colours are their families': the same colour is the same
+        // family (board W15's «Same colour»).
+        (Action::SelectSameColor, "action.select-same-color"),
+        (Action::InvertSelection, "action.invert-selection"),
         (Action::Quantize, "menu.quantize"),
         (Action::TransposeOctaveUp, "action.transpose-octave-up"),
         (Action::TransposeOctaveDown, "action.transpose-octave-down"),

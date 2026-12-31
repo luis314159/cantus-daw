@@ -8,7 +8,6 @@ use crate::i18n::{t, tf};
 use crate::kit::glyph::Glyph;
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{with_brush, Style};
-use crate::views::interop::form;
 use cantus_core::drumgroove::{DrumGroove, Feel, GrooveMeta, SectionKind, TempoRange};
 use cantus_core::drumgroove_capture::{capture, Played};
 use cantus_core::drumgroove_lib::STYLES;
@@ -296,9 +295,14 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
         + GAP
         + LINE
         + GAP
-        + 30.0
+        + 54.0
         + PAD)
         * k;
+    // r51:panels — as tall as its rows were last frame (the styles' chips wrap to more rows
+    // in some languages): the footer is never under the sheet's edge.
+    let fit_id = Id::new("cantus-grooves-save-fit");
+    let stored = ctx.data(|d| d.get_temp::<f32>(fit_id));
+    let h = stored.unwrap_or(h).max(h);
     let size = vec2((W * k).min(screen.width() - 16.0), h);
     let at = pos2(
         screen.center().x - size.x * 0.5,
@@ -342,6 +346,30 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
                     let _ = text::paint(b, r, &tx, s.tk());
                 });
             };
+            // r51:panels — board 11: what is saved, in one sentence, first.
+            let (note, _) =
+                child.allocate_exact_size(vec2(child.available_width(), LINE * k), Sense::hover());
+            let words = if st.unknown.is_empty() {
+                tf(
+                    "grooves.save.hits",
+                    &[
+                        ("n", &st.groove.hits.len()),
+                        (
+                            "bars",
+                            &crate::views::grooves_rows::length_words(&st.groove),
+                        ),
+                    ],
+                )
+            } else {
+                let keys: Vec<String> = st.unknown.iter().map(|k| k.to_string()).collect();
+                tf("grooves.save.unknown", &[("keys", &keys.join(", "))])
+            };
+            with_brush(child.painter(), |b| {
+                let tx = Text::new(&words, Role::Label, s.t.text_dim)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
+                let _ = text::paint(b, note, &tx, s.tk());
+            });
             label(&mut child, "grooves.save.name");
             let (field, _) = child
                 .allocate_exact_size(vec2(child.available_width(), s.d(FIELD)), Sense::hover());
@@ -391,38 +419,23 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
                 tags,
                 false,
             );
-            let (note, _) =
-                child.allocate_exact_size(vec2(child.available_width(), LINE * k), Sense::hover());
-            let words = if st.unknown.is_empty() {
-                tf(
-                    "grooves.save.hits",
-                    &[
-                        ("n", &st.groove.hits.len()),
-                        (
-                            "bars",
-                            &crate::views::grooves_rows::length_words(&st.groove),
-                        ),
-                    ],
-                )
-            } else {
-                let keys: Vec<String> = st.unknown.iter().map(|k| k.to_string()).collect();
-                tf("grooves.save.unknown", &[("keys", &keys.join(", "))])
-            };
-            with_brush(child.painter(), |b| {
-                let tx = Text::new(&words, Role::Label, s.t.text_dim)
-                    .align(Align2::LEFT_CENTER)
-                    .policy(Policy::Elide(Elide::End));
-                let _ = text::paint(b, note, &tx, s.tk());
-            });
             let empty = st.name.trim().is_empty();
-            form::buttons(&mut child, |ui| {
-                if form::button(ui, &t("grooves.save.save"), true, !empty) {
-                    save = true;
-                }
-                if form::button(ui, &t("grooves.save.cancel"), false, true) {
-                    close = true;
-                }
-            });
+            child.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer(
+                &mut child,
+                None,
+                &t("grooves.save.cancel"),
+                &t("grooves.save.save"),
+                !empty,
+            );
+            save |= p.primary;
+            close |= p.cancel;
+            // What the rows took, for the next frame's height.
+            let need = child.min_rect().bottom() + PAD * k - rect.top();
+            if stored.is_none_or(|was| (need - was).abs() > 1.0) {
+                ctx.data_mut(|d| d.insert_temp(fit_id, need));
+                ctx.request_repaint();
+            }
             if enter && !empty {
                 save = true;
             }

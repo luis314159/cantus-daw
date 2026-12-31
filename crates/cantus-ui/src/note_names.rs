@@ -4,8 +4,10 @@
 //! keys and notes, the score, the tuners, the units, the inspector, the controllers' words.
 //!
 //! - **Octaves** as Cantus has always numbered them: middle C (MIDI 60) is `C4`, so `Do4`.
-//! - **Accidentals** as each place wrote them: sharps with `#` (`C#4`, `Do#4`); a place that
-//!   spells with flats (a key, a chord's root) asks for [`class_flat`] (`Eb`, `Mib`).
+//! - **Accidentals** in their own signs (round 51, `w-editors`: the board, and the font that
+//!   now has them, `design::MUSIC_SIGNS`): sharps `♯` (`C♯4`, `Do♯4`); a place that spells
+//!   with flats (a key, a chord's root) asks for [`class_flat`] (`E♭`, `Mi♭`). What the user
+//!   types may still say `#` and `b`; [`spelled`] reads both and writes the signs.
 //! - **Solfège** syllables as Spanish writes them: Do Re Mi Fa Sol La Si.
 //!
 //! What is written for programs (a file's notes, the MCP's structured fields, a chord's
@@ -25,21 +27,24 @@ pub enum NoteNames {
 }
 
 const LETTERS: [&str; 12] = [
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
 ];
 const LETTERS_FLAT: [&str; 12] = [
-    "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B",
+    "C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B",
 ];
 const SOLFEGE: [&str; 12] = [
-    "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si",
+    "Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si",
 ];
 const SOLFEGE_FLAT: [&str; 12] = [
-    "Do", "Reb", "Re", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si",
+    "Do", "Re♭", "Re", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si",
 ];
 /// A key's root as the song's key spells it (`cantus_core::scale::ROOT_NAMES`: sharps on
-/// C#, F#, flats on Eb, Ab, Bb), in each system.
+/// C#, F#, flats on Eb, Ab, Bb), in each system, in the signs.
+const KEY_LETTERS: [&str; 12] = [
+    "C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B",
+];
 const KEY_SOLFEGE: [&str; 12] = [
-    "Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si",
+    "Do", "Do♯", "Re", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si",
 ];
 /// The seven naturals, C to B, in each system.
 const NATURAL_LETTERS: [&str; 7] = ["C", "D", "E", "F", "G", "A", "B"];
@@ -55,7 +60,7 @@ pub fn solfege() -> bool {
     current() == NoteNames::Solfege
 }
 
-/// A pitch class's name (0 = C), sharps: `C#` / `Do#`.
+/// A pitch class's name (0 = C), sharps: `C♯` / `Do♯`.
 pub fn class(pc: i32) -> &'static str {
     let i = pc.rem_euclid(12) as usize;
     if solfege() {
@@ -65,7 +70,7 @@ pub fn class(pc: i32) -> &'static str {
     }
 }
 
-/// A pitch class's name spelled with flats: `Eb` / `Mib`.
+/// A pitch class's name spelled with flats: `E♭` / `Mi♭`.
 pub fn class_flat(pc: i32) -> &'static str {
     let i = pc.rem_euclid(12) as usize;
     if solfege() {
@@ -75,13 +80,13 @@ pub fn class_flat(pc: i32) -> &'static str {
     }
 }
 
-/// A key's root (0 = C) as the song's key spells it: `Eb` / `Mib`, `F#` / `Fa#`.
+/// A key's root (0 = C) as the song's key spells it: `E♭` / `Mi♭`, `F♯` / `Fa♯`.
 pub fn key_class(pc: i32) -> &'static str {
     let i = pc.rem_euclid(12) as usize;
     if solfege() {
         KEY_SOLFEGE[i]
     } else {
-        cantus_core::scale::ROOT_NAMES[i]
+        KEY_LETTERS[i]
     }
 }
 
@@ -99,7 +104,7 @@ pub fn octave(pitch: i32) -> i32 {
     pitch.div_euclid(12) - 1
 }
 
-/// A MIDI pitch's name with its octave: `C4` / `Do4` for 60, `A#3` / `La#3` for 58.
+/// A MIDI pitch's name with its octave: `C4` / `Do4` for 60, `A♯3` / `La♯3` for 58.
 pub fn name(pitch: u8) -> String {
     name_i(i32::from(pitch))
 }
@@ -122,12 +127,10 @@ pub fn write_i(out: &mut String, pitch: i32) {
 }
 
 /// A name spelled in letters (`Eb3`, `F#`, `Am`, `C#m7`, `Bb major`) as the user names
-/// notes: its leading note — a letter A–G and any `#`/`b`/`♯`/`♭` after it — in the system
-/// chosen, the rest as it was. Anything that does not start with a note comes back whole.
+/// notes: its leading note — a letter A–G and any `#`/`b`/`♯`/`♭` right after it — in the
+/// system chosen and in the signs (`E♭3`, `Mi♭3`, `Do♯m7`), the rest as it was. Anything
+/// that does not start with a note comes back whole.
 pub fn spelled(letters: &str) -> String {
-    if !solfege() {
-        return letters.to_string();
-    }
     let mut chars = letters.char_indices();
     let Some((_, first)) = chars.next() else {
         return String::new();
@@ -138,9 +141,26 @@ pub fn spelled(letters: &str) -> String {
     else {
         return letters.to_string();
     };
-    let mut out = String::with_capacity(letters.len() + 2);
-    out.push_str(NATURAL_SOLFEGE[i]);
-    out.push_str(&letters[first.len_utf8()..]);
+    let mut rest = &letters[first.len_utf8()..];
+    // The accidental right after the letter, in its sign.
+    let sign = match rest.chars().next() {
+        Some('#') | Some('\u{266f}') => Some('\u{266f}'),
+        Some('b') | Some('\u{266d}') => Some('\u{266d}'),
+        _ => None,
+    };
+    if let Some(c) = rest.chars().next().filter(|_| sign.is_some()) {
+        rest = &rest[c.len_utf8()..];
+    }
+    let mut out = String::with_capacity(letters.len() + 4);
+    out.push_str(if solfege() {
+        NATURAL_SOLFEGE[i]
+    } else {
+        NATURAL_LETTERS[i]
+    });
+    if let Some(c) = sign {
+        out.push(c);
+    }
+    out.push_str(rest);
     out
 }
 
@@ -158,26 +178,30 @@ mod tests {
     fn letters_by_default_and_solfege_by_choice_with_the_same_octaves() {
         assert_eq!(current(), NoteNames::Letters);
         assert_eq!(name(60), "C4");
-        assert_eq!(name(58), "A#3");
+        assert_eq!(name(58), "A\u{266f}3");
         assert_eq!(name(0), "C-1");
         assert_eq!(name(127), "G9");
-        assert_eq!(class_flat(3), "Eb");
+        assert_eq!(class_flat(3), "E\u{266d}");
         with(NoteNames::Solfege, || {
             assert_eq!(name(60), "Do4");
-            assert_eq!(name(58), "La#3");
+            assert_eq!(name(58), "La\u{266f}3");
             assert_eq!(name(67), "Sol4");
             assert_eq!(name(71), "Si4");
-            assert_eq!(class_flat(10), "Sib");
+            assert_eq!(class_flat(10), "Si\u{266d}");
             assert_eq!(natural(4), "Sol");
-            assert_eq!(key_class(3), "Mib");
-            assert_eq!(key_class(6), "Fa#");
-            assert_eq!(spelled("Eb3"), "Mib3");
-            assert_eq!(spelled("C#m7"), "Do#m7");
-            assert_eq!(spelled("Bb major"), "Sib major");
+            assert_eq!(key_class(3), "Mi\u{266d}");
+            assert_eq!(key_class(6), "Fa\u{266f}");
+            assert_eq!(spelled("Eb3"), "Mi\u{266d}3");
+            assert_eq!(spelled("C#m7"), "Do\u{266f}m7");
+            assert_eq!(spelled("Bb major"), "Si\u{266d} major");
             assert_eq!(spelled("(none)"), "(none)");
             assert_eq!(spelled("as"), "as", "a lower-case word is no note");
         });
-        assert_eq!(spelled("Eb3"), "Eb3");
+        // Typed with # and b, or with the signs: written in the signs.
+        assert_eq!(spelled("Eb3"), "E\u{266d}3");
+        assert_eq!(spelled("F#m"), "F\u{266f}m");
+        assert_eq!(spelled("F\u{266f}m"), "F\u{266f}m");
+        assert_eq!(spelled("Am"), "Am");
     }
 
     #[test]
@@ -191,9 +215,37 @@ mod tests {
     }
 
     #[test]
-    fn every_pitch_is_named_as_the_core_names_it_in_letters() {
+    fn every_pitch_is_named_as_the_core_names_it_in_letters_with_the_sign() {
         for p in 0..=127u8 {
-            assert_eq!(name(p), cantus_core::pitch_name(p), "{p}");
+            let core = cantus_core::pitch_name(p).replace('#', "\u{266f}");
+            assert_eq!(name(p), core, "{p}");
+        }
+    }
+
+    /// r51:w-editors — every name the formatter writes, in both systems, is drawn by a
+    /// bundled font: no missing-glyph box (the music signs' face has ♯ ♭ ♮).
+    #[test]
+    fn every_name_is_drawn_by_a_bundled_font() {
+        let signs =
+            crate::font_fallback::cmap_of(include_bytes!("../assets/fonts/NotoMusic-Signs.ttf"), 0);
+        for c in ['\u{266d}', '\u{266e}', '\u{266f}'] {
+            assert!(signs.contains(&(c as u32)), "the signs' face has {c}");
+        }
+        for n in [NoteNames::Letters, NoteNames::Solfege] {
+            with(n, || {
+                for p in 0..=127u8 {
+                    for w in [name(p), class_flat(i32::from(p)).to_string()] {
+                        for c in w.chars() {
+                            assert!(crate::font_fallback::bundled_has(c), "{w}: {c}");
+                        }
+                    }
+                }
+                for pc in 0..12 {
+                    for c in key_class(pc).chars() {
+                        assert!(crate::font_fallback::bundled_has(c), "{pc}: {c}");
+                    }
+                }
+            });
         }
     }
 }

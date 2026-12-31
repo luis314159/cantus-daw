@@ -20,6 +20,7 @@ use crate::kit::cap::{self, KeyFace};
 use crate::kit::color::{shade, with_alpha};
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, well, with_brush, Brush, Fill, State, Style};
 use cantus_core::audio::TakeMode;
@@ -85,7 +86,7 @@ pub fn key(app: &mut CantusApp, ui: &mut Ui, rect: Rect, record: &egui::Response
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(frame_for(s))
         .gap(4.0)
-        .show(|ui| body(app, ui));
+        .show_fit(|ui| body(app, ui));
 }
 
 /// The options opened from the record key alone (round 39, `dir-a`'s top bar has no ▾ beside
@@ -102,7 +103,7 @@ pub fn popover(app: &mut CantusApp, ui: &mut Ui, record: &egui::Response, s: &St
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(frame_for(s))
         .gap(4.0)
-        .show(|ui| body(app, ui));
+        .show_fit(|ui| body(app, ui));
 }
 
 fn kit_word(key: &'static str) -> &'static str {
@@ -150,6 +151,13 @@ fn body(app: &mut CantusApp, ui: &mut Ui) {
     let mut rs = app.project().recording.clone();
     let before = rs.clone();
     band_row(ui, "rec.options", &s);
+    // r51:w-editors — the dialog pattern (board 11): one sentence of what these decide,
+    // the pattern's own lead (`kit::dialog_parts`).
+    let w = (LABEL_W + CONTROL_W + 8.0) * s.k;
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        kit::dialog_parts::lead(ui, &crate::i18n::t("rec51.sentence"));
+    });
 
     ui.horizontal(|ui| {
         label(ui, "rec.count_in", &s);
@@ -237,24 +245,51 @@ fn body(app: &mut CantusApp, ui: &mut Ui) {
             rs.record_automation = on;
         }
     });
-    ui.horizontal(|ui| {
-        label(ui, "rec.take_mode", &s);
-        let modes = [TakeMode::Stack, TakeMode::Replace, TakeMode::Overdub];
-        let mut i = modes.iter().position(|m| *m == rs.take_mode).unwrap_or(0);
-        let labels = modes.map(|m| Src::Key(crate::record_session::take_mode_key(m)));
-        if kit::widgets::segmented(ui, &mut i, &labels, kit_word("rec.take_mode"), CONTROL_W)
-            .changed()
+    // r51:w-editors — the take mode as choice cards, each with what it does, the
+    // recommended one marked: the dialog pattern's cards (`kit::dialog_parts`), one to a row
+    // down the popover's narrow column.
+    let modes = [TakeMode::Stack, TakeMode::Replace, TakeMode::Overdub];
+    let cards: Vec<kit::dialog_parts::Card> = modes
+        .iter()
+        .map(|&m| kit::dialog_parts::Card {
+            word: crate::i18n::t(crate::record_session::take_mode_key(m)),
+            line: crate::i18n::t(take_mode_line(m)),
+            recommended: m == TakeMode::Stack,
+            enabled: true,
+        })
+        .collect();
+    let mut sel = modes.iter().position(|&m| m == rs.take_mode).unwrap_or(0);
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        let title = crate::i18n::t("rec.take_mode");
+        if kit::dialog_parts::cards_in(ui, Id::new("rec-take-mode"), &title, &mut sel, &cards, 1).0
         {
-            rs.take_mode = modes[i];
+            rs.take_mode = modes[sel];
         }
     });
     if rs != before {
         app.set_record_settings(rs);
     }
-    // Low-latency monitoring (round 29, ADR 0064 §4).
-    super::freeze_monitor::popover_rows(app, ui, CONTROL_W);
+    // r51:w-editors — the rest folded under «Details» (the dialog pattern's fold): low-latency
+    // monitoring (round 29, ADR 0064 §4).
+    ui.vertical(|ui| {
+        ui.set_width(w);
+        let what = crate::i18n::t("rec51.details_what");
+        kit::dialog_parts::details(ui, Id::new("rec-options-details"), &what, |ui| {
+            super::freeze_monitor::popover_rows(app, ui, CONTROL_W);
+        });
+    });
     if ui.input(|i| i.pointer.any_released()) {
         app.end_gesture();
+    }
+}
+
+/// What a take mode does, in a line.
+fn take_mode_line(mode: TakeMode) -> &'static str {
+    match mode {
+        TakeMode::Stack => "rec51.stack_line",
+        TakeMode::Replace => "rec51.replace_line",
+        TakeMode::Overdub => "rec51.overdub_line",
     }
 }
 

@@ -601,6 +601,37 @@ fn shoot_unit(
     if let (What::Inst(InstrumentKind::Fm), Some("grid")) = (what, tag) {
         app.inst.fm.matrix_view = true;
     }
+    // r51:halitus — the saxophone on its stage (`--tag tenor`, `rest`, `edit`, `ff`, `classic`,
+    // several in one word: `tenor-edit-rest`). With the boards' own notes.
+    if let (What::Inst(InstrumentKind::Reed), t) = (what, app.inst.open) {
+        use cantus_dsp::halitus::tel;
+        let has = |w: &str| tag.is_some_and(|t| t.split('-').any(|x| x == w));
+        app.inst.view = if has("edit") {
+            views::inst::View::Edit
+        } else {
+            views::inst::View::Play
+        };
+        if let (true, Some(t)) = (has("tenor"), t) {
+            app.set_inst_value(t, "inst", 1.0, false);
+        }
+        if let Some(told) = &mut app.inst.injected {
+            // The notes of the approved boards: the alto's A4 at f, the tenor's C3 at mf.
+            (told[tel::KEY], told[tel::DYNAMIC]) = (69.0, 3.0);
+            if has("tenor") {
+                told[tel::INSTRUMENT] = 1.0;
+                (told[tel::KEY], told[tel::DYNAMIC]) = (48.0, 2.0);
+            }
+            if has("ff") {
+                told[tel::DYNAMIC] = 4.0;
+            }
+        }
+        if has("rest") {
+            app.inst.injected = None;
+        }
+        if has("classic") {
+            views::fx::unit_view::set_view("halitus", views::fx::unit_view::face::CLASSIC);
+        }
+    }
     // r51:faces7 — Arcus's bow (`--tag bass`, `violin`, `viola`, `pizz`, `trem`, `rest`,
     // `woman`, `classic`, several in one word: `violin-woman`). The demo's note is the
     // cello's bowed A3: another instrument or another way to play is shot at rest, and
@@ -638,6 +669,16 @@ fn shoot_unit(
         if tag.contains("classic") {
             views::fx::unit_view::set_view("arcus", views::fx::unit_view::face::CLASSIC);
         }
+    }
+    // r51:halitus — an instrument that sounds has a level on its footer's meter (the dummy
+    // engine reports none): −12 dB on its track.
+    if let (What::Inst(_), Some(t), true) = (what, app.inst.open, app.inst.injected.is_some()) {
+        let i = app.project().tracks.iter().position(|x| x.id == t);
+        let mut m = app.engine.meters().clone();
+        if let Some(level) = i.and_then(|i| m.tracks.get_mut(i)) {
+            *level = 0.25;
+        }
+        app.engine.set_meters(m);
     }
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);

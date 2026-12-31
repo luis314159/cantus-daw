@@ -160,6 +160,9 @@ fn action_also(a: Action) -> &'static [&'static str] {
         Action::CollapseArea => &["ux.panels.collapse", "ux.panels.expand"],
         Action::MaximizeArea => &["ux.panels.maximise", "ux.panels.restore"],
         Action::AutomateLastTweaked => &["auto.menu.last_tweaked"],
+        // r51:window — the Edit menu's «Select» rows (board W15).
+        Action::SelectSameColor => &["menu51.select_same_color", "clip.select_same_color"],
+        Action::InvertSelection => &["menu51.select_invert"],
         // Several screens (ADR 0148): the View menu's words for them.
         Action::MoveToNewWindow => &["screens.view.new_window", "screens.menu.new_window"],
         Action::ToggleFullScreen => &["screens.window.full_screen"],

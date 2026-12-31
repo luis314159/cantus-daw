@@ -127,30 +127,15 @@ fn late_blocks_fade_their_voices_out_and_are_counted() {
 /// Without the slow disk: how long from forty voices starting at once to the first block
 /// after each one's head being in the pool — the number the head is sized from
 /// (`sampler.md`): it must stay well inside the head at the fastest a level is read.
+///
+/// Best of five starts, each of forty samples never read before (RELEASING L3): a reader too
+/// slow for the head is too slow every time; a runner busy for a tenth of a second is not
+/// the reader (GitHub's Windows: 150 ms once in round 51's second rehearsal, 52683256856,
+/// the same code inside the bound an hour before; 18-21 ms on a quiet machine).
 #[test]
 fn the_reader_answers_forty_new_voices_well_within_the_head() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let dir = tempfile::tempdir().unwrap();
-    einst::stream::hub().set_cache_dir(dir.path().join("cache"));
-    let spec = instrument(dir.path());
-    let (mut u, streams) = streamed_unit(&spec);
-    all_on(u.as_mut());
-    let (mut l, mut r) = (vec![0.0f32; 256], vec![0.0f32; 256]);
-    u.process(&mut l, &mut r); // the voices publish their cursors
-    let t0 = Instant::now();
-    let first = |s: &cantus_dsp::exemplar::stream::Stream| {
-        s.resident(0, s.head_frames(0) / cantus_dsp::exemplar::stream::BLOCK)
-    };
-    while !streams.iter().all(|s| first(s)) && t0.elapsed() < Duration::from_secs(5) {
-        std::hint::spin_loop();
-    }
-    let took = t0.elapsed();
     let head = cantus_dsp::exemplar::stream::HEAD_FRAMES as f64 / 2.0 / 48_000.0;
-    eprintln!(
-        "forty new voices: every first block after the head in {:.1} ms (the head lasts {:.0} ms at twice the rate)",
-        took.as_secs_f64() * 1e3,
-        head * 1e3
-    );
     // Half the head is the margin the head is sized with. A Mac reads through its own
     // layers in about the head (GitHub's runner, a virtual disk: 150–180 ms): there the
     // bound is the head itself, and one and a half heads inside a Mac virtual machine —
@@ -163,7 +148,42 @@ fn the_reader_answers_forty_new_voices_well_within_the_head() {
     } else {
         head / 2.0
     };
-    assert!(took.as_secs_f64() < bound, "{took:?}");
+    let mut tries = Vec::new();
+    let mut last = None;
+    for _ in 0..5 {
+        let dir = tempfile::tempdir().unwrap();
+        einst::stream::hub().set_cache_dir(dir.path().join("cache"));
+        let spec = instrument(dir.path());
+        let (mut u, streams) = streamed_unit(&spec);
+        all_on(u.as_mut());
+        let (mut l, mut r) = (vec![0.0f32; 256], vec![0.0f32; 256]);
+        let looks = einst::stream::looks_begun();
+        u.process(&mut l, &mut r); // the voices publish their cursors
+        let t0 = Instant::now();
+        let first = |s: &cantus_dsp::exemplar::stream::Stream| {
+            s.resident(0, s.head_frames(0) / cantus_dsp::exemplar::stream::BLOCK)
+        };
+        while !streams.iter().all(|s| first(s)) && t0.elapsed() < Duration::from_secs(5) {
+            std::hint::spin_loop();
+        }
+        let took = t0.elapsed().as_secs_f64();
+        eprintln!(
+            "forty new voices: every first block after the head in {:.1} ms, {} looks (the head lasts {:.0} ms at twice the rate)",
+            took * 1e3,
+            einst::stream::looks_begun() - looks,
+            head * 1e3
+        );
+        tries.push(took);
+        last = Some((u, dir));
+        if took < bound {
+            break;
+        }
+    }
+    assert!(
+        tries.last().is_some_and(|t| *t < bound),
+        "over {bound:.3} s in every start: {tries:.3?}"
+    );
+    let (mut u, _dir) = last.expect("a start");
     // Best of three seconds, as the CPU measurements are (round 23): a disk that cannot
     // feed forty voices is late every second; a shared machine's hiccup (GitHub's Windows
     // runner: 2 late reads in one second, 2026-10-23) is not.

@@ -35,3 +35,8 @@ arrange_look.input.stereo = {name} · stereo
 arrange_look.input.one = Input {n}
 arrange_look.input.two = Input {n}-{m}
 arrange_look.over.tip = The track went over full scale. Click: clear
+# r51:desk — the ruler (board «Regla que guía»)
+arrange_look.ruler_tip = Drag along the top of the bars for the loop, below it to select a stretch of time
+arrange_look.end = End
+arrange_look.clip_title = Clip · {name} ({n} bars)
+arrange_look.clip_title.one = Clip · {name} (1 bar)

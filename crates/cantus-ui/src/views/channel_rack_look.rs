@@ -30,10 +30,11 @@ impl Rows {
 /// What a lit step wears in the calm rows.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum StepColour {
-    /// The theme's accent, every channel alike.
-    #[default]
+    /// The theme's accent, every channel alike (the default of rounds 48–50).
     Accent,
-    /// Its channel's, as its notes in the arrangement's clips.
+    /// Its channel's, as its strip and its clips (r51:desk, board «Pasos en su color»: the
+    /// default — at a glance the bass's steps are not the kit's).
+    #[default]
     Channel,
 }
 
@@ -41,12 +42,41 @@ impl StepColour {
     pub const ALL: [StepColour; 2] = [StepColour::Accent, StepColour::Channel];
 }
 
+/// The round whose defaults a rack's choices were last brought to.
+const ROUND: u32 = 51;
+
 /// The rack's choices.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RackLook {
     pub rows: Rows,
     pub steps: StepColour,
+    /// The round whose defaults this file knows ([`settle`]); 0 in a file from before 51.
+    #[serde(default)]
+    pub since: u32,
+}
+
+impl Default for RackLook {
+    fn default() -> Self {
+        RackLook {
+            rows: Rows::default(),
+            steps: StepColour::default(),
+            since: ROUND,
+        }
+    }
+}
+
+/// r51:desk — bring a settings file from before round 51 to its defaults: the steps of
+/// rounds 48–50's default, the accent, wear their channel's colour now; once settled, the
+/// accent chosen again stays. (The old file wrote the default by value.)
+pub fn settle(look: &mut LookSettings) {
+    if look.rack.since >= ROUND {
+        return;
+    }
+    if look.rack.steps == StepColour::Accent {
+        look.rack.steps = StepColour::Channel;
+    }
+    look.rack.since = ROUND;
 }
 
 /// The rack's choices now.
@@ -201,8 +231,10 @@ mod tests {
     use super::*;
     use crate::settings::Settings;
 
-    /// A settings file from before round 48's rack opens on the calm rows and the accent,
-    /// and a choice survives a round trip.
+    /// A settings file from before round 48's rack opens on the calm rows and, since round
+    /// 51, the channel's colour; one of rounds 48–50 that kept the accent (written by value)
+    /// takes the channel's; once settled, the accent chosen again stays; a choice survives a
+    /// round trip.
     #[test]
     fn an_old_file_takes_the_calm_rows_and_a_choice_is_kept() {
         let load = |json: &str| {
@@ -213,19 +245,24 @@ mod tests {
                 .rack
         };
         let calm = RackLook::default();
-        assert_eq!((calm.rows, calm.steps), (Rows::Calm, StepColour::Accent));
+        assert_eq!((calm.rows, calm.steps), (Rows::Calm, StepColour::Channel));
         for old in [
             "{}",
             r#"{"look": {"mute_on": "Grey"}}"#,
             r#"{"look": {"desk": {"since": 48, "track_colour": "Strong"}}}"#,
             r#"{"look": {"rack": {}}}"#,
+            r#"{"look": {"rack": {"rows": "Calm", "steps": "Accent"}}}"#,
         ] {
             assert_eq!(load(old), calm, "{old}");
         }
+        let kept = r#"{"look": {"rack": {"rows": "Classic", "steps": "Accent", "since": 51}}}"#;
+        assert_eq!(load(kept).steps, StepColour::Accent);
+        assert_eq!(load(kept).rows, Rows::Classic);
         let mut s = Settings::default();
         s.look.rack = RackLook {
             rows: Rows::Classic,
-            steps: StepColour::Channel,
+            steps: StepColour::Accent,
+            since: ROUND,
         };
         let text = serde_json::to_string(&s).expect("written");
         assert_eq!(load(&text), s.look.rack);

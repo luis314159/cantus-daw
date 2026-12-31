@@ -282,7 +282,8 @@ mod tests {
 
 /// Only fonts whose licences are OSI-approved are built in (SignPath's condition,
 /// `docs/signing/README.md` §2): IBM Plex, Barlow and Sofia Sans (all SIL OFL-1.1) and
-/// emoji-icon-font (MIT). egui's own defaults — Ubuntu Light (Ubuntu Font Licence) and Hack
+/// emoji-icon-font (MIT), and the music signs subset from Noto Music (SIL OFL-1.1, round 51).
+/// egui's own defaults — Ubuntu Light (Ubuntu Font Licence) and Hack
 /// (Bitstream Vera licence) are not OSI-approved — are compiled out (`default_fonts` off for
 /// egui and eframe).
 ///
@@ -302,6 +303,7 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
         "LICENSE-OFL.txt",
         "LICENSE-OFL-Barlow.txt",
         "LICENSE-OFL-Sofia-Sans.txt",
+        "LICENSE-OFL-Noto-Music.txt", // r51:w-editors
         "LICENSE-emoji-icon-font.txt",
     ] {
         let text = std::fs::read_to_string(dir.join(licence)).unwrap();
@@ -322,6 +324,7 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
                     "IBMPlex",
                     "BarlowSemiCondensed-",
                     "SofiaSans",
+                    "NotoMusic-Signs", // r51:w-editors
                     "emoji-icon-font"
                 ]
                 .iter()
@@ -346,13 +349,19 @@ fn only_ofl_faces_and_the_emoji_fallback_are_built_in() {
         );
     }
     assert!(defs.font_data.contains_key("emoji-icon-font"));
-    // Every chain: the face's file, the Plex file of its role when that differs, then the
-    // emoji fallback — so a character the face lacks is drawn by Plex, never by nothing.
+    // Every chain: the face's file, the Plex file of its role when that differs, the music
+    // signs (r51:w-editors), then the emoji fallback — so a character the face lacks is drawn
+    // by Plex, a ♯ by the signs, never by nothing.
     for (family, chain) in &defs.families {
-        assert!((2..=3).contains(&chain.len()), "{family:?}: {chain:?}");
+        assert!((3..=4).contains(&chain.len()), "{family:?}: {chain:?}");
         assert_eq!(
             chain.last().map(String::as_str),
             Some("emoji-icon-font"),
+            "{family:?}: {chain:?}"
+        );
+        assert_eq!(
+            chain[chain.len() - 2],
+            design::music_signs_for(&chain[0]),
             "{family:?}: {chain:?}"
         );
         for key in chain {
@@ -442,4 +451,148 @@ fn the_semi_bold_mono_is_plex_mono_as_published() {
     for c in "AÁÉÍÑÓÚÜaáéíñóúü0123456789.,;:¿?¡!«»—–·%°−±×".chars() {
         assert!(maps(semi, c), "{c:?} has no glyph in the semi-bold mono");
     }
+}
+
+/// A character as a row of text sets it, in em of its size: its ink's left, top, right and
+/// bottom, from the row's start and up from the row's first letter's baseline; and the
+/// baseline it stands on, in points down the row.
+struct Set {
+    chr: char,
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+    base: f32,
+}
+
+fn set(
+    fonts: &mut egui::epaint::text::Fonts,
+    family: &FontFamily,
+    text: &str,
+    size: f32,
+    ppp: f32,
+) -> Vec<Set> {
+    let galley = fonts.with_pixels_per_point(ppp).layout_no_wrap(
+        text.to_owned(),
+        egui::FontId::new(size, family.clone()),
+        egui::Color32::WHITE,
+    );
+    let glyphs = &galley.rows[0].glyphs;
+    let line = glyphs[0].pos.y;
+    glyphs
+        .iter()
+        .map(|g| {
+            let min = g.pos + g.uv_rect.offset;
+            let max = min + g.uv_rect.size;
+            Set {
+                chr: g.chr,
+                left: min.x / size,
+                top: (line - min.y) / size,
+                right: max.x / size,
+                bottom: (line - max.y) / size,
+                base: g.pos.y,
+            }
+        })
+        .collect()
+}
+
+/// What is wrong with the music signs in `defs`' chains, one line for each: a sign whose ink
+/// is not centred on the figure beside it, a flat off the baseline, one much smaller or larger
+/// than the capitals, one that touches a neighbour, and — at the sizes and scales the
+/// interface uses — one set on another pixel row than the letters.
+fn badly_set_signs(defs: egui::FontDefinitions) -> Vec<String> {
+    let mut bad = Vec::new();
+    let families: Vec<FontFamily> = defs
+        .families
+        .keys()
+        .filter(|f| **f != design::family_music())
+        .cloned()
+        .collect();
+    let italic = |f: &FontFamily| format!("{f:?}").contains("italic");
+    let mut fonts = egui::epaint::text::Fonts::new(Default::default(), defs);
+    for family in &families {
+        for text in ["C\u{266f}4", "A\u{266d}5", "F\u{266e}5"] {
+            // Large, so that a pixel is a two-hundredth of an em.
+            let g = set(&mut fonts, family, text, 200.0, 1.0);
+            let [letter, sign, figure] = &g[..] else {
+                panic!("{family:?}: {text} laid out as {} glyphs", g.len());
+            };
+            let mut say = |what: String| bad.push(format!("{family:?} {text}: {what}"));
+            let middle = |s: &Set| 0.5 * (s.top + s.bottom);
+            if sign.chr == '\u{266d}' {
+                if sign.bottom.abs() > 0.015 {
+                    say(format!("the bowl's foot at {:.3} em", sign.bottom));
+                }
+            } else if (middle(sign) - middle(figure)).abs() > 0.015 {
+                say(format!(
+                    "its middle at {:.3} em, the figure's at {:.3}",
+                    middle(sign),
+                    middle(figure)
+                ));
+            }
+            let tall = (sign.top - sign.bottom) / (letter.top - letter.bottom);
+            if !(1.0..=1.15).contains(&tall) {
+                say(format!("{tall:.2} of the letter's height"));
+            }
+            // (An italic's C and F lean over what follows.)
+            let least = if italic(family) { 0.005 } else { 0.04 };
+            for (side, gap) in [
+                ("letter", sign.left - letter.right),
+                ("figure", figure.left - sign.right),
+            ] {
+                if gap < least {
+                    say(format!("{gap:.3} em from the {side}"));
+                }
+            }
+            for ppp in [1.0, 1.25, 1.5, 2.0] {
+                for size in [8.5, 10.5, 11.0, 12.0, 12.5, 13.0, 18.0, 26.0] {
+                    let g = set(&mut fonts, family, text, size, ppp);
+                    if g.iter().any(|s| s.base != g[0].base) {
+                        let at: Vec<f32> = g.iter().map(|s| s.base * ppp).collect();
+                        say(format!("{size} pt at {ppp}: baselines on pixels {at:?}"));
+                    }
+                }
+            }
+        }
+    }
+    bad
+}
+
+/// A ♯, a ♭ and a ♮ stand beside letters and figures in every family of every face, as they do
+/// in print (round 51: egui centres a fallback face's row on the main face's, and the signs'
+/// own metrics hung them under the baseline: «C♯3» with the sharp's middle at half the
+/// figure's).
+#[test]
+fn the_music_signs_stand_beside_letters_and_figures() {
+    use cantus_ui::kit::system::{face, set_face, Face};
+    let was = face();
+    let mut bad = Vec::new();
+    for f in Face::ALL {
+        // (The other tests here hold of any face's fonts.)
+        set_face(f);
+        let defs = design::font_definitions();
+        bad.extend(
+            badly_set_signs(defs)
+                .into_iter()
+                .map(|b| format!("{f:?}, {b}")),
+        );
+    }
+    set_face(was);
+    assert!(
+        bad.is_empty(),
+        "{} signs badly set:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+/// The check above sees what it is for: signs set 0.17 em low, as they were.
+#[test]
+fn a_sign_that_hangs_is_seen() {
+    let mut defs = design::font_definitions();
+    let signs = defs.font_data.get_mut(design::MUSIC_SIGNS).unwrap();
+    std::sync::Arc::make_mut(signs).tweak.y_offset_factor = 0.17;
+    let bad = badly_set_signs(defs);
+    assert!(bad.iter().any(|b| b.contains("the bowl's foot")), "{bad:?}");
+    assert!(bad.iter().any(|b| b.contains("its middle")), "{bad:?}");
 }

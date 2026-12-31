@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halitus, el saxofón</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="halitus-el-saxofón">Halitus, el saxofón</h1>
+<p><em>Cantus 0.1.0-beta.26 · <a href="../en/halitus.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>Halitus es un saxofón alto y un tenor que <strong>se tocan, no se reproducen</strong>: no lleva ninguna grabación ni hay nada que descargar. Una caña bate contra su boquilla, la columna de aire de la digitación que tocas le responde, y el sonido sale por los agujeros abiertos y la campana. Un intérprete modelado sopla, ataca con la lengua y mueve el labio.</p>
+<p>Su nombre es el latín de aliento (HA-li-tus).</p>
+<p><strong>Añádelo</strong> desde el selector de dispositivos (el <strong>+</strong> sobre las cabeceras de pista, <em>Otros instrumentos</em>). Un Halitus nuevo es un alto sencillo que liga las notas que solapas.</p>
+<h2 id="tocarlo">Tocarlo</h2>
+<ul>
+<li><strong>Una nota a la vez</strong>, como en un saxofón real. De un acorde suena solo la última nota.</li>
+<li><strong>Solapa dos notas</strong> y la segunda se <strong>liga</strong>: se mueven los dedos y el aire sigue. <strong>Deja un hueco</strong> y la lengua la ataca de nuevo. <em>Notas solapadas: Picadas</em> ataca cada nota con la lengua, solapada o no.</li>
+<li><strong>La velocidad</strong> fija la fuerza del soplo, de pianísimo a fortísimo. Cambia el color además del nivel: un saxofón fuerte es más brillante.</li>
+<li><strong>Con un controlador de soplo</strong>, elige <em>Dinámica desde: Soplo</em> (CC2) y una nota sostenida crece y baja según soplas. <em>Expresión</em> hace lo mismo desde CC11. Mientras una de las dos está elegida, la velocidad ya no fija la dinámica: <strong>si el instrumento parece clavado en un nivel, mira ahí primero</strong>.</li>
+<li><strong>El pedal de sostenido no sostiene notas.</strong> Un saxofón no lo tiene.</li>
+<li><strong>La rueda de tono</strong> mueve la afinación según el <em>Rango de inflexión</em> (2 semitonos si no lo cambias).</li>
+<li><strong>El registro</strong> es el del propio instrumento: <strong>de Re♭3 a La♭5</strong> en el alto y <strong>de La♭2 a Mi♭5</strong> en el tenor, tal como suenan (Do4 es el do central). Una nota fuera de él se mueve por octavas hasta que cabe, y el editor lo dice.</li>
+</ul>
+<p>Escribes y tocas las notas <strong>como suenan</strong>. Un saxofonista las lee con otro nombre: la parte del alto se escribe una sexta mayor más arriba, y la del tenor una novena mayor más arriba. Para imprimirle su parte a un músico, elige la altura escrita en la partitura.</p>
+<h2 id="los-controles">Los controles</h2>
+<table>
+<tr><th>Control</th><th>Qué hace</th></tr>
+<tr><td><strong>Instrumento</strong></td><td>Alto o tenor</td></tr>
+<tr><td><strong>Aire</strong></td><td>Más ruido del soplo en el tono, de 0 a 12 dB. En 0 queda solo el que hace la caña</td></tr>
+<tr><td><strong>Vibrato</strong></td><td>Cuánto mueve el labio la afinación, de 0 a 40 cents. En 0 no hay</td></tr>
+<tr><td><strong>Velocidad del vibrato</strong></td><td>De 3 a 7 veces por segundo</td></tr>
+<tr><td><strong>Dinámica desde</strong></td><td>Velocidad, Soplo (CC2) o Expresión (CC11)</td></tr>
+<tr><td><strong>Notas solapadas</strong></td><td>Ligadas o Picadas</td></tr>
+<tr><td><strong>Transponer</strong>, <strong>Afinación fina</strong></td><td>Semitonos y cents</td></tr>
+<tr><td><strong>Rango de inflexión</strong></td><td>Hasta dónde llega la rueda de tono</td></tr>
+<tr><td><strong>Semilla</strong></td><td>Otro juego de las pequeñas variaciones que un músico nunca repite</td></tr>
+<tr><td><strong>Ganancia</strong></td><td>El nivel con que sale</td></tr>
+</table>
+<p>Todos, salvo el modelo con que se hizo la canción, se pueden automatizar y modular. La <strong>afinación</strong> del proyecto (Proyecto ▸ Afinación) llega a Halitus como a todo instrumento afinado.</p>
+<h2 id="la-ventana">La ventana</h2>
+<p><strong>Tocar</strong> muestra el propio saxofón. Mientras suena una nota:</p>
+<ul>
+<li>las llaves que pulsa el saxofonista se marcan sobre el instrumento, y otra vez en la tabla de al lado, con un recuadro para cada mano. La barra junto al primer círculo es la llave de octava, la del pulgar;</li>
+<li>el soplo ilumina el tubo hasta el primer agujero abierto, y sale por ahí;</li>
+<li>al lado lees la nota como suena, la que lee el músico (<em>escrita</em>) y la dinámica, de <em>pp</em> a <em>ff</em>. Una nota llevada por octavas a su registro lo dice.</li>
+</ul>
+<p>La forma del soplo se calcula con la nota, la dinámica y el <em>Aire</em>. No sigue la crecida de una nota sostenida. Si no suena nada, el instrumento está en reposo.</p>
+<p>A la derecha están los controles. <em>La caña</em> es la boquilla abierta por la mitad: cuánto se mueve la caña en esta dinámica y hasta dónde se rompe el aire. <em>Vibrato</em> dibuja la afinación al comienzo de una nota. La línea de latón sobre el teclado es el registro del instrumento.</p>
+<p><strong>También puedes agarrar los dibujos:</strong></p>
+<table>
+<tr><th>Arrastra</th><th>Qué hace</th></tr>
+<tr><td><strong>El tubo</strong>: púlsalo, o recórrelo</td><td>Toca la nota cuyo primer agujero abierto está ahí. Mayús añade la llave de octava</td></tr>
+<tr><td><strong>La boquilla</strong>, a lo largo del corcho</td><td>Afinación fina: hacia dentro sube, hacia fuera baja</td></tr>
+<tr><td><strong>La campana</strong>, arriba y abajo</td><td>Ganancia</td></tr>
+<tr><td><strong>El punto de la caña</strong></td><td>Aire</td></tr>
+<tr><td><strong>El punto del vibrato</strong>, arriba o a los lados</td><td>Vibrato, y su velocidad</td></tr>
+</table>
+<p>Cada arrastre es un solo paso de deshacer. Un doble clic en cualquiera de ellos, menos en el tubo, lo devuelve a su valor inicial. Todo tiene además su perilla.</p>
+<p><strong>Editar</strong> tiene los mismos controles con la caña y el vibrato en grande, y la abertura de la caña a lo largo de un periodo de la nota. <strong>⋯ ▸ Clásica</strong> vuelve a la vista sencilla de tarjetas.</p>
+<h2 id="presets">Presets</h2>
+<p>Cuatro: <em>Alto, sencillo</em>, <em>Alto de balada</em>, <em>Tenor, sencillo</em> y <em>Tenor ahumado</em>. El de balada y el ahumado llevan vibrato y más aire.</p>
+<h2 id="lo-que-todavía-no-hace">Lo que todavía no hace</h2>
+<ul>
+<li>El growl, el slap, el sobreagudo y los multifónicos no están en el modelo. Tampoco el soprano ni el barítono.</li>
+<li>Sus notas sostenidas se compararon una por una con grabaciones de saxofones reales. Las frases completas, todavía no. Si alguna te suena mal, dinos qué notas y con qué fuerza.</li>
+</ul>
+<h2 id="de-qué-está-hecho">De qué está hecho</h2>
+<p>Las resonancias del tubo y la forma en que radian los agujeros y la campana se calculan para cada digitación. El color y la sonoridad en cada dinámica se ajustaron con mediciones de saxofones grabados: TinySOL, Good-sounds, Karoryfer Weresax, VCSL y SaxTimbre, acreditados en <em>Acerca de</em>. Halitus contiene las mediciones y ninguna de las grabaciones.</p>
+</main>
+</body>
+</html>

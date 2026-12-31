@@ -269,6 +269,8 @@ pub fn model(keymap: &Keymap) -> Vec<Menu> {
             act("menu.duplicate", Duplicate),
             Separator,
             act("menu.select_all", SelectAll),
+            act("action.select-same-color", SelectSameColor),
+            act("action.invert-selection", InvertSelection),
             act("menu.delete", Delete),
             act("menu.quantize", Quantize),
         ],

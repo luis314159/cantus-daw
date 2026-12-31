@@ -136,6 +136,9 @@ pub struct DanceLive {
     wall: f64,
     /// The breath's clock, which stops while nothing happens (round 38).
     pub doze: Doze,
+    /// The seconds the breath and its rest are counted in, for a test that drives the app
+    /// frame by frame: its frames' own time, not the machine's. None: the wall clock.
+    pub own_time: Option<f64>,
     /// The last update read a note on a dancer's feed (a key held, a new move-map note):
     /// played live from a MIDI keyboard it is something happening, as the pointer is.
     stirred: bool,
@@ -234,7 +237,7 @@ impl Doze {
 /// [`DOZE_AFTER`] seconds ([`Doze`]). Not while the companion window is open: what it
 /// streams keeps breathing.
 pub fn frame_main(app: &mut CantusApp, ctx: &egui::Context) {
-    let wall = wall_seconds();
+    let wall = app.dance_live.own_time.unwrap_or_else(wall_seconds);
     let now = ctx.input(|i| i.time);
     let happening = app.engine.is_playing()
         || app.settings.stage.companion_open
@@ -257,7 +260,7 @@ pub fn frame_main(app: &mut CantusApp, ctx: &egui::Context) {
 /// Once a frame of the companion's own (the main window minimised): the breath's clock as
 /// the main window left it.
 pub fn frame(app: &mut CantusApp) {
-    let wall = wall_seconds();
+    let wall = app.dance_live.own_time.unwrap_or_else(wall_seconds);
     app.dance_live.doze.wake(wall);
     let clock = app.dance_live.doze.clock(wall);
     DanceLive::update(app, clock);

@@ -1,0 +1,22 @@
+# Round 51 (w-editors): topbar51
+# Every key here needs its twin in topbar51.es.txt.
+topbar51.armed_n_one = 1 armed
+topbar51.armed_n = {n} armed
+menu51.select = Select
+menu51.select_all = All
+menu51.select_linked = Linked copies
+menu51.select_none = Nothing
+menu51.snap = Snap
+menu51.follow = Follow the playhead
+rec51.sentence = How a take starts, where it stops and what it keeps.
+rec51.stack_line = Each take kept, the newest on top
+rec51.replace_line = The new take replaces what was there
+rec51.overdub_line = New notes join the clip's own
+rec51.details_what = low-latency monitoring
+menu51.select_same_color = Same colour
+menu51.select_invert = Invert selection
+action.select-same-color = Select the same colour
+action.invert-selection = Invert the selection
+clip.select_same_color = Select the same colour
+select51.same_color_none = Select a clip, or a note in the drum grid: its colour is the one matched
+select51.same_color_one = The piano roll paints every note in the clip's colour; the drum grid colours its rows by family

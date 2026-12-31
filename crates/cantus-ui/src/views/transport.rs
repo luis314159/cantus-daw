@@ -26,6 +26,8 @@ pub mod layout;
 #[path = "transport_menus.rs"]
 pub(crate) mod menus;
 pub use menus::view_menu_ticks;
+/// r51:w-editors — the Edit menu's rows in order (the tests read them).
+pub use menus::{edit_menu_keys, edit_menu_walked};
 #[path = "transport_meter.rs"]
 mod meter;
 #[path = "transport_metro.rs"]
@@ -51,6 +53,8 @@ pub mod sync_service;
 pub mod tap;
 #[path = "transport_tempo.rs"]
 pub(crate) mod tempo;
+/// r51:w-editors — the tempo's typed words and the metre's steps (the tests read them).
+pub use tempo::{metre_stepped as step_metre, parse_typed as parse_typed_tempo};
 #[path = "transport_title.rs"]
 pub mod title;
 
@@ -69,7 +73,7 @@ pub use more::open_customise;
 pub const HEIGHT: f32 = paint::BAR;
 /// The space between two groups, the margin at each end, the least space between the two
 /// clusters (`dir-a`: 10, 12, 24).
-const GAP: f32 = 10.0;
+const GAP: f32 = 8.0; // r51:w-editors — the board's 8 between boxes (round 39: 10)
 const EDGE: f32 = 12.0;
 const SPLIT: f32 = 24.0;
 /// The space between two cells of a group that are not joined (the sync group's).
@@ -90,6 +94,23 @@ pub fn group_style_at(_g: Group, width: f32) -> Style {
     bar_style_at(width)
 }
 
+/// r51:w-editors — where the parts of a control take the pointer (none before a frame).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Spots<const N: usize>(pub [egui::Rect; N]);
+
+impl<const N: usize> Default for Spots<N> {
+    fn default() -> Self {
+        Spots([egui::Rect::NOTHING; N])
+    }
+}
+
+impl<const N: usize> std::ops::Deref for Spots<N> {
+    type Target = [egui::Rect; N];
+    fn deref(&self) -> &[egui::Rect; N] {
+        &self.0
+    }
+}
+
 /// The top bar's own state, kept on the application (`CantusApp::topbar`).
 #[derive(Debug, Default)]
 pub struct TopBar {
@@ -97,8 +118,19 @@ pub struct TopBar {
     pub tap: tap::TapTempo,
     /// Where the tempo well was drawn last frame (published geometry: tests aim with it).
     pub tempo_well: Option<egui::Rect>,
-    /// What a drag on the tempo moved under a tenth of a BPM so far.
+    /// Where each part of the tempo's number takes the pointer last frame — the whole BPM,
+    /// its tenths, hundredths and thousandths (round 51, FL's way; published: tests aim
+    /// with it).
+    pub tempo_parts: Spots<4>,
+    /// Where the metre's numerator and denominator take the pointer last frame.
+    pub metre_parts: Spots<2>,
+    /// What a drag on the tempo moved under one step of its part so far.
     pub(crate) tempo_rest: f64,
+    /// The drag under way on the tempo: the part it took and the tempo it started from (the
+    /// pill says the change from there).
+    pub(crate) tempo_drag: Option<(tempo::Part, f64)>,
+    /// What a drag on the metre moved under one step so far, and the part it took.
+    pub(crate) metre_drag: Option<(usize, f32)>,
     /// What the wheel turned under a whole notch so far (a touchpad's fractions).
     pub(crate) tempo_notches: f32,
     pub(crate) tap_origin: Option<std::time::Instant>,
@@ -113,6 +145,9 @@ pub struct TopBar {
     pub(crate) customise: more::Customise,
     /// The master meter's peak hold.
     pub(crate) hold: meter::Hold,
+    /// r51:w-editors — the one well CPU, RAM, MIDI and the armed tracks share this frame,
+    /// when their groups sit side by side.
+    pub(crate) status_well: Option<egui::Rect>,
     /// The MIDI lamp: the events counted last, and when the count last moved.
     pub(crate) midi: (u64, Option<std::time::Instant>),
 }
@@ -372,11 +407,12 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
     let painter = ui.painter_at(rect);
     with_brush(&painter, |b| {
         let r = b.snap_rect(rect);
-        b.rect(r, Fill::Solid(s.t.toolbar));
+        let face = s.t.top_bar_face();
+        b.rect(r, Fill::Solid(face));
         let lit = if s.t.dark {
-            mix(s.t.toolbar, s.t.text, 0.07)
+            mix(face, s.t.text, 0.07)
         } else {
-            mix(s.t.toolbar, s.t.light, 0.6)
+            mix(face, s.t.light, 0.6)
         };
         b.hline(r.left(), r.right(), r.top() + b.px() * 0.5, b.px(), lit);
         b.hline(
@@ -389,6 +425,22 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
     });
 
     let name_line = menus::left_block(app, ui, at(l.left), l.brand, &s);
+    // r51:w-editors — the board's one status well: CPU and RAM, then MIDI and the armed
+    // tracks, when the two groups sit side by side (as the default order has them); split
+    // as soon as the user moves one away or hides one.
+    app.topbar.status_well = None;
+    let placed = l.placed();
+    for w in placed.windows(2) {
+        let joined = w[0].group == Group::Performance
+            && w[1].group == Group::Inputs
+            && !w[0].compact
+            && !app.settings.look.topbar_typing;
+        if joined {
+            let a = paint::row(at(w[0].span), &s);
+            let z = paint::row(at(w[1].span), &s);
+            app.topbar.status_well = Some(a.union(z));
+        }
+    }
     for p in l.placed() {
         draw(p.group, app, ui, at(p.span), &s, p.compact);
     }

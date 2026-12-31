@@ -5,6 +5,7 @@ picker.dev.comparatio.name = Comparatio
 picker.dev.comparatio.what = Comparador con pista de referencia
 picker.dev.comparatio.about = Tu mezcla junto a una pista de referencia a la misma sonoridad: cambia entre ellas sin un clic, mira en qué difieren su tono, su sonoridad, su dinámica y su estéreo, y pon a prueba tu oído a ciegas.
 mixer.chain.comparatio = Referencia
+mixer.chain.comparatio.short = Ref
 # Los parámetros, como los nombra un anfitrión, una pista de automatización o un menú.
 fx.comparatio.listen = Escuchar
 fx.comparatio.listen.0 = Tu mezcla

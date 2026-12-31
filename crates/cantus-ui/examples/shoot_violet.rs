@@ -7,11 +7,19 @@
 //! themes side by side (the default pair: Slate Lapis Paper at the left, Violet Paper at the
 //! right).
 //!
-//! Cases: `arrangement`, `mixer` (Wide, two strips muted, one soloed), `pianoroll`, `rack`
+//! Round 51's five themes: `--themes vitral,obsidiana,talavera,aurora,neon`.
+//!
+//! Cases: `song` (the whole song at rest, its end in sight: a theme's quiet light past it),
+//! `arrangement`, `mixer` (Wide, two strips muted, one soloed), `pianoroll`, `rollfar` (it
+//! zoomed far out on a blue track, half its notes selected), `rack`
 //! (the channel rack), `browser` (the sample browser at the left), `chorda` and `arcus`
 //! (the instrument's window and its scene), `unda` (a unit skin), `look` (Settings ▸
 //! Appearance), `dialog` (the unsaved-changes question over the window), `menu` (the bar's
 //! Edit menu open).
+//!
+//! `--track-colour band|soft|strong` sets the desk's *Track colour* and is part of the names.
+//!
+//! `--zoom 2` draws the same window at 200 %, to look at a part of it.
 //!
 //! A theme named `<file>.json` is a theme file worn as the user's (a variant being judged,
 //! `tools/themes/variant.py`); `--map` writes `tokens-map.json`, the kit's tokens by field
@@ -19,7 +27,8 @@
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
-use cantus_ui::kit::appearance::Mode;
+use cantus_ui::kit::appearance::{Mode, PRESETS};
+use cantus_ui::kit::desk_tokens::TrackColour;
 use cantus_ui::raster;
 use cantus_ui::views::mixer::layout::WidthMode;
 use cantus_ui::views::workspace::Pane;
@@ -27,10 +36,12 @@ use cantus_ui::views::workspace_settings::{open, SettingsPage};
 use egui::vec2;
 use std::path::{Path, PathBuf};
 
-const CASES: [&str; 11] = [
+const CASES: [&str; 13] = [
+    "song",
     "arrangement",
     "mixer",
     "pianoroll",
+    "rollfar",
     "rack",
     "browser",
     "chorda",
@@ -70,6 +81,16 @@ fn main() {
         .and_then(|i| rest.get(i + 1))
         .map(|s| s.split(',').map(str::to_string).collect())
         .unwrap_or_else(|| THEMES.iter().map(|s| s.to_string()).collect());
+    let level = rest
+        .iter()
+        .position(|a| a == "--track-colour")
+        .and_then(|i| rest.get(i + 1))
+        .cloned();
+    let zoom = rest
+        .iter()
+        .position(|a| a == "--zoom")
+        .and_then(|i| rest.get(i + 1)?.parse().ok())
+        .unwrap_or(ZOOM);
     let sbs = rest.iter().any(|a| a == "--sbs");
     let only: Vec<&String> = rest
         .iter()
@@ -81,8 +102,9 @@ fn main() {
         }
         for theme in &themes {
             let label = theme_label(theme);
-            let path = dir.join(format!("{case}-{label}.png"));
-            window(&path, case, theme);
+            let of = level.as_ref().map_or(String::new(), |l| format!("-{l}"));
+            let path = dir.join(format!("{case}-{label}{of}.png"));
+            window(&path, case, theme, level.as_deref(), zoom);
             println!("{}", path.display());
         }
         if sbs && themes.len() >= 2 {
@@ -104,7 +126,7 @@ fn theme_label(theme: &str) -> String {
         .map_or(theme.to_string(), |s| s.to_string_lossy().into_owned())
 }
 
-fn window(path: &Path, case: &str, theme: &str) {
+fn window(path: &Path, case: &str, theme: &str, level: Option<&str>, zoom: f32) {
     cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -128,7 +150,10 @@ fn window(path: &Path, case: &str, theme: &str) {
         .then(|| cantus_ui::theme::load_file(Path::new(theme)).expect("a theme file"));
     let dark = match &file {
         Some(t) => t.dark,
-        None => !(theme.contains("paper") || theme == "print" || theme == "daylight"),
+        None => PRESETS
+            .iter()
+            .find(|(k, _)| *k == theme)
+            .is_none_or(|(_, make)| make().dark),
     };
     let mode = if dark { Mode::Dark } else { Mode::Light };
     app.appearance.mode = mode;
@@ -140,6 +165,15 @@ fn window(path: &Path, case: &str, theme: &str) {
         None => app.appearance.assign(mode, format!("preset:{theme}")),
     }
     app.attach(&ctx);
+    if let Some(level) = level {
+        let mut look = app.settings.look.clone();
+        look.desk.track_colour = match level {
+            "band" => TrackColour::Band,
+            "strong" => TrackColour::Strong,
+            _ => TrackColour::Soft,
+        };
+        cantus_ui::views::owner_look::set(&mut app, look);
+    }
     if inst {
         app.demo_editor(case);
         if let Some(k) = cantus_ui::views::inst::kind_from_name(case) {
@@ -148,6 +182,10 @@ fn window(path: &Path, case: &str, theme: &str) {
     } else {
         stage(&mut app, case);
     }
+    let own_colours = !inst
+        && PRESETS
+            .iter()
+            .any(|(k, make)| *k == theme && make().track_colours().is_some());
     let menu = case == "menu";
     let mut audio = vec![0f32; 800 * 2];
     let points = vec2(SIZE.0 / ZOOM, SIZE.1 / ZOOM);
@@ -155,8 +193,8 @@ fn window(path: &Path, case: &str, theme: &str) {
     raster::shoot_events(
         &ctx,
         points,
-        ZOOM,
-        30,
+        zoom,
+        if case == "song" { 90 } else { 30 },
         Some(path),
         |f, _| {
             let mut ev = Vec::new();
@@ -181,6 +219,10 @@ fn window(path: &Path, case: &str, theme: &str) {
         },
         |root| {
             frames += 1;
+            // A song made in the theme: its own colours on the tracks, where it has any.
+            if frames == 2 && own_colours {
+                app.recolour_tracks();
+            }
             if frames == 2 && case == "mixer" {
                 app.workspace.toggle_fold(Pane::Arrangement);
             }
@@ -189,9 +231,46 @@ fn window(path: &Path, case: &str, theme: &str) {
                     processor.process(&mut audio, 2);
                 }
             }
+            if case == "rollfar" && frames == 4 {
+                own_blue(&mut app);
+                app.piano_roll.key_height = 6.0;
+                app.piano_roll.px_per_beat = 9.0;
+            }
             app.frame(root);
+            if case == "song" {
+                whole_song(&mut app, frames);
+            }
         },
     );
+}
+
+/// The chosen track in the seventh of the colours new tracks take: the blue.
+fn own_blue(app: &mut CantusApp) {
+    if let Some(id) = app.selected_track {
+        let color = app.bus.track_colour(6);
+        app.exec(cantus_core::Command::SetTrackColor { id, color });
+    }
+}
+
+/// The whole song in the lanes' first two thirds; then time for the theme's picture, which
+/// is made on a thread of its own.
+fn whole_song(app: &mut CantusApp, frame: usize) {
+    if frame == 3 {
+        let ends = app.project().tracks.iter().flat_map(|t| &t.clips);
+        let end = ends
+            .map(|c| (c.start.0 + c.length.0) as f32)
+            .fold(0.0, f32::max);
+        if let Some(geo) = app.arrangement.geometry() {
+            let beats = (end / cantus_core::PPQ as f32).max(1.0);
+            app.arrangement.follow = false;
+            app.arrangement.scroll_beats = 0.0;
+            app.arrangement.px_per_beat = geo.width * 0.64 / beats;
+        }
+    }
+    let waits = app.arrangement.light.worn().is_some() && !app.arrangement.light.has_picture();
+    if (4..60).contains(&frame) && waits {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
 }
 
 /// The song as a case shows it: the Chords track chosen, a few of its notes selected, a
@@ -209,6 +288,10 @@ fn stage(app: &mut CantusApp, case: &str) {
     if let Some((t, c, notes)) = chords {
         app.select_clip(t, c);
         app.selected_notes = notes;
+    }
+    if case == "song" {
+        app.sync_engine();
+        return;
     }
     let bar = cantus_core::PPQ * 4;
     app.loop_span(cantus_core::Ticks(bar * 4), cantus_core::Ticks(bar * 8));
@@ -237,6 +320,19 @@ fn stage(app: &mut CantusApp, case: &str) {
             if let (Some(t), Some(c)) = (app.selected_track, app.selected_clip) {
                 app.piano_roll.key_height = 12.0;
                 cantus_ui::views::piano_roll::fit_clip(app, t, c);
+            }
+            app.show_central(CentralView::PianoRoll);
+        }
+        "rollfar" => {
+            // The Pluck's short notes on a blue track (`own_blue`), every other one chosen.
+            let pluck = app.project().tracks.iter().find_map(|t| {
+                let c = t.clips.iter().find(|c| !c.notes.is_empty())?;
+                let notes: Vec<_> = c.notes.iter().step_by(2).map(|n| n.id).collect();
+                (t.name == "Pluck").then_some((t.id, c.id, notes))
+            });
+            if let Some((t, c, notes)) = pluck {
+                app.select_clip(t, c);
+                app.selected_notes = notes;
             }
             app.show_central(CentralView::PianoRoll);
         }

@@ -529,28 +529,83 @@ fn a_linked_piece_stays_in_its_take_through_two_edits() {
     }
 }
 
-/// Review 5 (finding 12): a top-bar drag over a take sliced into 2 000 windows (one
-/// track, one origin) — sixty merged frames, every window re-anchored each frame — stays
-/// within a frame's budget a frame, best of three.
+/// Review 5 (finding 12): a top-bar drag over a take sliced into 4 000 windows (one
+/// track, one origin) — sixty merged frames, every window re-anchored each frame — costs
+/// what its windows cost, never their square, and no more late in the drag than early.
+///
+/// r51:timing (RELEASING L3): it was 3 ms a frame, a time only a quiet machine keeps (3.47
+/// beside other work). Each frame is timed alone, three drags taking turns with their
+/// references, and each cost is the least of its frames (a frame fits between two of the
+/// scheduler's interruptions):
+/// - against the same drag over 250 windows, a sixteenth: 16 times the cost is what the
+///   windows ask for, and 20 to 30 is measured as they outgrow the processor's caches. The
+///   lookup a window that finding 12 found (5.46 ms a frame against 0.81 mended, over 2 000)
+///   makes it 67 to 74 when it is brought back;
+/// - its last frames against its first ones: a step that grew with the drag shows here;
+/// - against a copy of the song, every window of it: a frame slower all over shows here.
 #[test]
 fn a_drag_over_two_thousand_windows_keeps_to_its_budget() {
-    let w: Vec<W> = (0..2000)
-        .map(|i| (64 * B + i * 240, 240, 64 * B + i * 240, 0, false))
-        .collect();
-    let mut best = f64::MAX;
-    for _ in 0..3 {
-        let (mut bus, _, _) = song(vec![], &w);
+    const FRAMES: usize = 60;
+    let sliced = |n: i64| -> Vec<W> {
+        (0..n)
+            .map(|i| (64 * B + i * 240, 240, 64 * B + i * 240, 0, false))
+            .collect()
+    };
+    let (many, few) = (sliced(4000), sliced(250));
+    // One drag: the least of its early frames (the first makes the step, the rest merge into
+    // it) and of its last ones, in seconds.
+    let drag = |w: &[W]| -> (f64, f64) {
+        let (mut bus, _, _) = song(vec![], w);
         let key = MergeKey::of(&"tempo");
-        let t0 = std::time::Instant::now();
-        for i in 1..=60 {
-            let bpm = 120.0 + 0.37 * f64::from(i);
+        let mut frames = Vec::with_capacity(FRAMES);
+        for i in 1..=FRAMES {
+            let bpm = 120.0 + 0.37 * i as f64;
+            let t0 = std::time::Instant::now();
             bus.execute_merging(Command::SetTempo { bpm }, Origin::User, key)
                 .unwrap();
+            frames.push(t0.elapsed().as_secs_f64());
         }
-        best = best.min(t0.elapsed().as_secs_f64() / 60.0);
+        let least = |f: &[f64]| f.iter().copied().fold(f64::MAX, f64::min);
+        (least(&frames[1..16]), least(&frames[FRAMES - 15..]))
+    };
+    let (whole, _, _) = song(vec![], &many);
+    let (mut early, mut late, mut small, mut copy) = (f64::MAX, f64::MAX, f64::MAX, f64::MAX);
+    for _ in 0..3 {
+        let (a, b) = drag(&many);
+        early = early.min(a);
+        late = late.min(b);
+        // As many tries for the references as for the drag's own frames.
+        for _ in 0..15 {
+            let t0 = std::time::Instant::now();
+            let song = std::hint::black_box(whole.project().clone());
+            copy = copy.min(t0.elapsed().as_secs_f64());
+            drop(song);
+        }
+        small = small.min(drag(&few).1);
     }
-    println!("a drag frame over 2 000 windows: {:.2} ms", best * 1e3);
-    assert!(best < 0.003, "{:.2} ms a frame", best * 1e3);
+    println!(
+        "a drag frame over 4 000 windows: {:.3} ms late in the drag, {:.3} early; over 250: \
+         {:.3}; a copy of the song: {:.3}",
+        late * 1e3,
+        early * 1e3,
+        small * 1e3,
+        copy * 1e3
+    );
+    assert!(
+        late < 45.0 * small,
+        "sixteen times the windows cost {:.1} times as much",
+        late / small
+    );
+    assert!(
+        late < 3.0 * early,
+        "a frame late in the drag costs {:.1} early ones",
+        late / early
+    );
+    assert!(
+        late < 16.0 * copy,
+        "a frame costs {:.1} copies of the song",
+        late / copy
+    );
 }
 
 /// Review 6 (findings 0, 4, 10): a linked piece's rounding is half a tick where its offset
@@ -646,9 +701,10 @@ fn a_linked_first_piece_never_drags_its_take() {
 }
 
 /// Final review (finding A1): laying a large selection — 4 000 windows of one take, every
-/// other one linked, as a drag preview lays it across a tempo change — stays within its
-/// budget (best of three): the linked pieces join their take by line in one sorted pass,
-/// not each against every window. The take still moves as one.
+/// other one linked, as a drag preview lays it across a tempo change — costs its windows and
+/// no more: the linked pieces join their take by line in one sorted pass, not each against
+/// every window. Eight times the windows cost 8 times, a pass against every window 64: laid in
+/// turns, the least of each, under 18 (r51:timing; before, 50 ms). The take still moves as one.
 #[test]
 fn laying_a_large_selection_keeps_to_its_budget() {
     use cantus_core::audio_time::{lay_chains, Member};
@@ -677,19 +733,28 @@ fn laying_a_large_selection_keeps_to_its_budget() {
         })
         .collect();
     let map = p.tempo_map();
-    let mut best = f64::MAX;
+    let (mut few, mut best) = (f64::MAX, f64::MAX);
     let mut laid = Vec::new();
-    for _ in 0..3 {
+    for _ in 0..20 {
+        let t0 = std::time::Instant::now();
+        let some = lay_chains(&map, &map, Ticks::beats(16), &members[..500]);
+        few = few.min(t0.elapsed().as_secs_f64());
+        assert_eq!(some.len(), 500);
         let t0 = std::time::Instant::now();
         laid = lay_chains(&map, &map, Ticks::beats(16), &members);
         best = best.min(t0.elapsed().as_secs_f64());
     }
-    println!("laying 4 000 windows: {:.2} ms", best * 1e3);
+    println!(
+        "laying 4 000 windows: {:.3} ms, {:.1} times 500's {:.3} ms",
+        best * 1e3,
+        best / few,
+        few * 1e3
+    );
     assert!(
         laid.iter().all(Option::is_some),
         "one take, every window laid with it"
     );
-    assert!(best < 0.05, "{:.1} ms", best * 1e3);
+    assert!(best < 18.0 * few, "{best} s against {few} s for 500");
 }
 
 /// One track, a 48 kHz source, the tempo `points` (none: the song's 120), the windows:

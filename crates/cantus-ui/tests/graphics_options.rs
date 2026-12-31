@@ -54,6 +54,7 @@ fn by_default_the_window_opens_as_the_splash_with_vsync_and_no_multisampling() {
             C::Decorations(true),
             C::Transparent(false),
             C::Resizable(true),
+            C::MaxInnerSize(egui::Vec2::INFINITY), // no largest size (discussion #7)
             C::MinInnerSize(MIN_SIZE),
             C::InnerSize(MAIN_SIZE),
             C::Maximized(true),
@@ -126,6 +127,21 @@ fn safe_graphics_is_every_safer_choice_at_once() {
         ..Default::default()
     };
     assert_eq!(native_options(&o, false).viewport.decorations, Some(true));
+}
+
+/// Discussion #7 (Linux): the splash is a fixed window, and on X11 winit keeps a fixed
+/// window's size as its largest until a `MaxInnerSize` clears it, so the main window could
+/// not grow past 520 × 320. The transition must clear it, before any size is asked for.
+#[test]
+fn the_main_window_has_no_largest_size_after_the_splash() {
+    for args in [&[][..], &["--window", "1600", "900"][..]] {
+        let v = main_window_commands(&launch(args), "t");
+        let at = |f: fn(&C) -> bool| v.iter().position(f).expect("sent");
+        let free = at(|c| matches!(c, C::MaxInnerSize(s) if *s == egui::Vec2::INFINITY));
+        assert!(at(|c| matches!(c, C::Resizable(true))) < free, "{v:?}");
+        assert!(free < at(|c| matches!(c, C::MinInnerSize(_))), "{v:?}");
+        assert!(free < at(|c| matches!(c, C::InnerSize(_))), "{v:?}");
+    }
 }
 
 /// The boot sends `main_window_commands` and nothing else to become the main window (the

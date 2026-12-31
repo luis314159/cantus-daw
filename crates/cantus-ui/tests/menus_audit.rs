@@ -133,8 +133,13 @@ fn targets() -> Vec<(&'static str, Find)> {
     v.push(("desk-strip", |r| {
         r.app.workspace.reveal(Pane::Mixer);
         r.settle();
-        let strip = r.app.project().strips.get(1)?.id;
-        let head = mixer::control_rect(&r.ctx, Some(strip), Control::Head)?;
+        // Docked under the arrangement the desk folds the strips nothing uses into «+N»
+        // (round 51, ADR 0198), the project's second among them: the head right-clicked is
+        // the first strip the desk draws (the track's, at the desk's left as before).
+        let ids: Vec<_> = r.app.project().strips.iter().map(|s| s.id).collect();
+        let head = ids
+            .iter()
+            .find_map(|&s| mixer::control_rect(&r.ctx, Some(s), Control::Head))?;
         Some(right(head.center()))
     }));
     v.push(("inspector-parameter", |r| {
@@ -388,6 +393,7 @@ fn audit(
 
 #[test]
 fn every_menu_opens_opaque_where_it_was_asked_its_submenus_beside_their_rows() {
+    let _theme_turn = theme_turn();
     let sounds = sound_folder();
     let mut r = Rig::new(cantus_ui::starter_project());
     r.app.add_sample_folder(sounds.path().to_path_buf());
@@ -417,4 +423,52 @@ fn every_menu_opens_opaque_where_it_was_asked_its_submenus_beside_their_rows() {
         out.len(),
         out.iter().map(Finding::line).collect::<Vec<_>>().join("\n")
     );
+}
+
+/// GitHub issue #6 — the same audit on a 1080p screen at 125 % (a maximised window of
+/// 1 536 × 816 points), Slate Paper and Slate Night: every menu opens inside the window, opaque,
+/// its submenus beside their rows.
+#[test]
+fn every_menu_fits_a_1080p_screen_at_125_percent() {
+    let _theme_turn = theme_turn();
+    let sounds = sound_folder();
+    let mut r = Rig::new(cantus_ui::starter_project());
+    r.screen = Some(Physical::maximised(egui::vec2(1920.0, 1080.0), 1.25));
+    r.app.add_sample_folder(sounds.path().to_path_buf());
+    r.idle(4);
+    assert!(
+        (r.size - egui::vec2(1536.0, 816.0)).length() < 1.0,
+        "{:?}",
+        r.size
+    );
+    let mut out = Vec::new();
+    let mut log = Vec::new();
+    for (look, light) in LOOKS.into_iter().take(2) {
+        wear(&mut r, look, light);
+        for (name, find) in targets() {
+            audit(&mut r, look, name, find, &mut out, &mut log);
+        }
+    }
+    println!("{}", log.join("\n"));
+    assert!(
+        out.is_empty(),
+        "{} problems at 125 %:\n{}",
+        out.len(),
+        out.iter().map(Finding::line).collect::<Vec<_>>().join("\n")
+    );
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

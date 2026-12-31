@@ -22,6 +22,7 @@ use super::host::{DawHost, FxHost};
 use super::pedal_draw::{self as pd, Enclosure, Knob};
 use super::FactoryPreset;
 use crate::app::CantusApp;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::shell::Grid;
 use crate::kit::skin::fragor_head as headpal;
 use crate::kit::skin::pedals;
@@ -911,7 +912,7 @@ fn pedal_menu(
     let mut sized = None;
     egui::Popup::context_menu(resp)
         .frame(crate::kit::automate::frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let others: Vec<usize> = (0..MODELS.len())
                 .filter(|m| *m != model && !chain.contains(&Some(*m)))
                 .collect();
@@ -965,7 +966,7 @@ fn add_menu(host: &mut dyn FxHost, resp: &egui::Response, slot: usize, chain: &[
     let mut chosen = None;
     egui::Popup::menu(resp)
         .frame(crate::kit::automate::frame())
-        .show(|ui| {
+        .show_fit(|ui| {
             let free: Vec<usize> = (0..MODELS.len())
                 .filter(|m| !chain.contains(&Some(*m)))
                 .collect();

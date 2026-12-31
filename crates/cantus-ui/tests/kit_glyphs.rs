@@ -129,6 +129,20 @@ fn no_glyph_reads_heavier_or_fainter_than_the_family() {
     }
 }
 
+/// A unit's window wears its own emblem where it has one (round 51), by its sheet's key.
+#[test]
+fn a_saxophone_marks_halitus_and_the_device_mark_every_other_instrument() {
+    use cantus_core::InstrumentKind;
+    for kind in InstrumentKind::ALL {
+        let key = cantus_ui::kit::skin::of_instrument(kind).key;
+        let own = match kind {
+            InstrumentKind::Reed => Glyph::Saxophone,
+            _ => Glyph::Device,
+        };
+        assert_eq!(glyph::emblem(key), own, "{kind:?} ({key})");
+    }
+}
+
 #[test]
 fn the_stroke_is_whole_pixels_at_every_scale() {
     for ppp in [1.0, 1.25, 1.5, 2.0] {

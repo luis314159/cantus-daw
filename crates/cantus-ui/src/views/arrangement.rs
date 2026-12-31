@@ -10,6 +10,7 @@
 use super::clips_chrome::{self as chrome, Digits, Tints};
 use super::{beats_to_ticks, ticks_to_beats, GRIDS};
 use crate::app::CantusApp;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 
 use crate::i18n::{t, tf};
 use crate::kit::hint::{self, Caps};
@@ -56,6 +57,8 @@ mod headers;
 #[path = "arrangement_legibility.rs"]
 mod legibility;
 /// r48:arrange — the arrangement's look choices and their Settings rows (ADR 0186).
+#[path = "arrangement_light.rs"] // r51:theme
+pub mod light;
 #[path = "arrangement_look.rs"]
 pub mod look;
 /// The markers on the ruler (round 29, ADR 0060).
@@ -212,6 +215,8 @@ pub struct ArrangementView {
     copies: Option<cantus_core::LinkId>,
     /// r48:arrange — where the comps' names were drawn: each opens its comps' menu.
     comp_chips: Vec<calm::clip::CompChip>,
+    /// r51:theme — the theme's still picture past the song's end (ADR 0201).
+    pub light: light::State,
 }
 
 /// What the painters reuse from frame to frame.
@@ -361,6 +366,7 @@ impl Default for ArrangementView {
             follow_last: None,
             grid_auto: false,
             gesture: None,
+            light: Default::default(), // r51:theme
         }
     }
 }
@@ -644,25 +650,43 @@ pub(crate) fn grid_menu(ui: &mut egui::Ui, current: Ticks) -> Option<Ticks> {
 /// (final review: they lay on the window under the menu's last band).
 fn color_menu(app: &mut CantusApp, ui: &mut egui::Ui, panel: bool) {
     let s = Style::current();
+    // r51:theme — the theme's own eight in a row of their own, over the palette's.
+    let rows = app.colour_swatches();
     if panel {
-        let (rect, _) =
-            ui.allocate_exact_size(vec2(MENU_W, s.d(kit::menu::ROW + 8.0)), Sense::hover());
+        let more = (rows.len() - 1) as f32 * s.d(kit::menu::ROW);
+        let size = vec2(MENU_W, s.d(kit::menu::ROW + 8.0) + more);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         kit::with_brush(ui.painter(), |b| kit::menu::paint(b, rect, &s, &[], None));
         let inner = rect.shrink2(vec2(s.s(8.0), s.s(4.0)));
-        let mut row = ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(inner)
-                .layout(egui::Layout::left_to_right(egui::Align::Center)),
-        );
-        row.spacing_mut().item_spacing.x = s.s(4.0);
-        swatches(app, &mut row, &s);
+        for (n, colours) in rows.iter().enumerate() {
+            let share = inner.height() / rows.len() as f32;
+            let top = inner.top() + n as f32 * share;
+            let line = Rect::from_min_size(pos2(inner.left(), top), vec2(inner.width(), share));
+            let mut row = ui.new_child(
+                egui::UiBuilder::new()
+                    .id_salt(("clip-colours", n))
+                    .max_rect(line)
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            );
+            row.spacing_mut().item_spacing.x = s.s(4.0);
+            swatches(app, &mut row, &s, colours, n == 0);
+        }
     } else {
-        ui.horizontal(|ui| swatches(app, ui, &s));
+        for (n, colours) in rows.iter().enumerate() {
+            ui.horizontal(|ui| swatches(app, ui, &s, colours, n == 0));
+        }
     }
 }
 
-fn swatches(app: &mut CantusApp, ui: &mut egui::Ui, s: &Style) {
-    {
+/// One row of clip colours; the `first` begins with *follow the track*, the others under it.
+fn swatches(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    s: &Style,
+    colours: &[cantus_core::Color],
+    first: bool,
+) {
+    if first {
         // First, "follow the track": the swatch with the diagonal, as on the toolbar key.
         let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
         kit::with_brush(ui.painter(), |b| {
@@ -684,21 +708,23 @@ fn swatches(app: &mut CantusApp, ui: &mut egui::Ui, s: &Style) {
             app.set_clip_color(None);
             ui.close();
         }
-        for c in cantus_core::Color::PALETTE {
-            let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
-            let fill = theme::track_color(c);
-            kit::with_brush(ui.painter(), |b| {
-                b.register(r, "swatch", &[kit::Tok::Edge, kit::Tok::MenuText], &[]);
-                b.rrect(r, s.r(2.0), kit::Fill::Solid(s.t.edge));
-                b.rrect(r.shrink(b.px()), s.r(2.0), kit::Fill::Solid(fill));
-                if resp.hovered() {
-                    b.rrect_stroke(r.expand(1.0), s.r(3.0), 1.5, s.t.menu_text);
-                }
-            });
-            if resp.clicked() {
-                app.set_clip_color(Some(c));
-                ui.close();
+    } else {
+        ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::hover());
+    }
+    for &c in colours {
+        let (r, resp) = ui.allocate_exact_size(vec2(s.s(18.0), s.s(18.0)), Sense::click());
+        let fill = theme::track_color(c);
+        kit::with_brush(ui.painter(), |b| {
+            b.register(r, "swatch", &[kit::Tok::Edge, kit::Tok::MenuText], &[]);
+            b.rrect(r, s.r(2.0), kit::Fill::Solid(s.t.edge));
+            b.rrect(r.shrink(b.px()), s.r(2.0), kit::Fill::Solid(fill));
+            if resp.hovered() {
+                b.rrect_stroke(r.expand(1.0), s.r(3.0), 1.5, s.t.menu_text);
             }
+        });
+        if resp.clicked() {
+            app.set_clip_color(Some(c));
+            ui.close();
         }
     }
 }
@@ -902,14 +928,16 @@ fn layout(app: &mut CantusApp, f: &Frame) -> TimelineGeometry {
     geo.left = f.lanes.left();
     geo.width = f.lanes.width();
     geo.ruler_top = f.ruler.top();
-    geo.loop_lane_bottom = f.ruler.top() + LOOP_LANE_H;
+    // r51:desk — board «Regla que guía»: the sections on top, then the bars' row with the
+    // loop lane at its top (were the loop lane on top, the sections at the ruler's foot).
+    geo.loop_lane_bottom = f.ruler.top() + f.markers_h + LOOP_LANE_H;
     geo.body_top = f.lanes.top();
     geo.lanes_bottom = f.lanes.bottom();
     // The punch lane under the loop lane; the sections and markers lane at the ruler's foot
     // (r39:el-arrange; ADR 0060, 0113).
     geo.punch =
         (f.punch_h > 0.0).then_some((geo.loop_lane_bottom, geo.loop_lane_bottom + f.punch_h));
-    geo.markers = (f.markers_h > 0.0).then_some((f.ruler.bottom() - f.markers_h, f.ruler.bottom()));
+    geo.markers = (f.markers_h > 0.0).then_some((f.ruler.top(), f.ruler.top() + f.markers_h));
     geo.tempo = (f.tempo.height() > 0.0).then_some((f.tempo.top(), f.tempo.bottom()));
     geo.px_per_beat = v.px_per_beat;
     geo.scroll_beats = v.scroll_beats;
@@ -925,8 +953,13 @@ fn layout(app: &mut CantusApp, f: &Frame) -> TimelineGeometry {
 /// The band under the loop (and punch) lane where the bar numbers are.
 fn numbers_rect(geo: &TimelineGeometry, ruler: Rect) -> Rect {
     let top = geo.punch.map_or(geo.loop_lane_bottom, |p| p.1);
-    let bottom = geo.markers.map_or(ruler.bottom(), |m| m.0);
-    Rect::from_min_max(pos2(ruler.left(), top), pos2(ruler.right(), bottom))
+    Rect::from_min_max(pos2(ruler.left(), top), pos2(ruler.right(), ruler.bottom()))
+}
+
+/// r51:desk — whether `y` is in the loop lane, the top of the bars' row.
+fn in_loop_lane(geo: &TimelineGeometry, y: f32) -> bool {
+    let top = geo.markers.map_or(geo.ruler_top, |m| m.1);
+    y >= top && y < geo.loop_lane_bottom
 }
 
 /// The corner over the headers (r39:el-arrange): a plus in a well (the add-track menu),
@@ -935,9 +968,11 @@ fn numbers_rect(geo: &TimelineGeometry, ruler: Rect) -> Rect {
 fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     let ink = slate::Ink::of(s);
     let k = s.k;
+    // r51:desk — the sections' header on top, beside their lane (board «Regla que guía»);
+    // the add key and the count beside the bars.
     let row = Rect::from_min_max(
-        f.corner.min,
-        pos2(f.corner.right(), f.corner.top() + s.s(RULER_H)),
+        pos2(f.corner.left(), f.corner.top() + f.markers_h),
+        f.corner.max,
     );
     let plus = Rect::from_center_size(
         pos2(row.left() + 18.0 * k, row.center().y),
@@ -951,8 +986,8 @@ fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     let lanes_r = ui.interact(lanes_key, ui.id().with("arr-lanes-key"), Sense::click());
     super::device_chrome::publish(ui.ctx(), super::device_chrome::Spot::AddTrack, plus);
     let sections = Rect::from_min_max(
-        pos2(f.corner.left(), f.corner.bottom() - f.markers_h),
-        f.corner.max,
+        f.corner.min,
+        pos2(f.corner.right(), f.corner.top() + f.markers_h),
     );
     {
         let words = &app.arrangement.words;
@@ -1021,13 +1056,13 @@ fn corner(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     }
     egui::Popup::context_menu(&plus_r)
         .frame(chrome::menu_frame())
-        .show(|ui| menus::add_track(app, ui, None));
+        .show_fit(|ui| menus::add_track(app, ui, None));
     if lanes_r.hovered() {
         hint::set_text(ui.ctx(), chrome::word("arrange.lanes.tip"), "", Caps::NONE);
     }
     egui::Popup::menu(&lanes_r)
         .frame(chrome::menu_frame())
-        .show(|ui| lanes_menu(app, ui));
+        .show_fit(|ui| lanes_menu(app, ui));
 }
 
 /// The top lanes' menu: what shows above the tracks.
@@ -1549,12 +1584,22 @@ fn clips(
             let name = paint::clip_label(scratch, &clip.name, clip.muted && !calm);
             // r48:arrange — the calm dress, or round 47's.
             let worn = calm.then(|| calm::clip::inks(&look, s));
+            // Where the content's own words may start (a missing file's name): after the
+            // clip's name when a row too short for a strip writes the name over the content.
+            let mut words_from = f32::NEG_INFINITY;
             let drawn = if let Some(c) = worn.as_ref() {
                 let named = !(comped && clip.comp && clip.lane == 0) || rides(clip);
-                calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s)
+                let d =
+                    calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s);
+                if calm::clip::strip_h(body, s.k) <= 0.0 {
+                    words_from = d.words.0;
+                }
+                d
             } else {
+                let (inner, from) = paint::clip_chrome(b, body, lanes, name, linked, look, s);
+                words_from = from;
                 calm::clip::Drawn {
-                    inner: paint::clip_chrome(b, body, lanes, name, linked, look, s),
+                    inner,
                     link: None,
                     cut: false,
                     speaker: false,
@@ -1600,6 +1645,7 @@ fn clips(
                     &shown,
                     body,
                     inner,
+                    words_from,
                     &look,
                     pointer,
                     dragging,
@@ -1955,6 +2001,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     auto_st.drawn.clear();
     let lanes_p = ui.painter().with_clip_rect(f.lanes);
     let mut ruler_st = std::mem::take(&mut app.arrangement.ruler);
+    let mut light_st = std::mem::take(&mut app.arrangement.light); // r51:theme
     let hits = {
         let a: &CantusApp = app;
         // r39:el-arrange — the ruler in Slate, the sections and markers lane at its foot.
@@ -1976,6 +2023,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
                 ruler::sections::paint(b, a, view, lane, s);
                 markers::paint(b, a, view, lane, s);
             }
+            ruler::end_mark(b, a, view, f.ruler, s); // r51:desk
         });
         ruler_st = rst;
         // The tempo track under the ruler, its name and tempo in the header column.
@@ -1991,6 +2039,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             autolanes::grounds(b, &auto_st, a.arrangement.track_height, view, f.lanes, s);
             super::pitch_lane::paint(b, a, view, f.lanes, s);
             super::drum_blocks::paint(b, a, view, f.lanes, s); // r46:drum-song
+            light::paint(b, a, &mut light_st, &lanes_p, view, f.lanes); // r51:theme
             markers::paint_lines(b, a, view, f.lanes, s);
             clips(
                 b,
@@ -2008,6 +2057,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     app.arrangement.scratch = scratch;
     app.arrangement.auto = auto_st;
     app.arrangement.ruler = ruler_st;
+    app.arrangement.light = light_st;
     kit::with_brush(&lanes_p, |b| {
         takes::overlay(b, app, view, f.lanes, s);
         rec::paint_live(b, app, view, f.lanes, s);
@@ -2071,15 +2121,14 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     // ---- the pointer's shape, and the hint for where it is ----------------------------
     if let Some(pos) = pointer {
         if pos.y < body_top && app.arrangement.drag.is_none() {
-            ui.ctx()
-                .set_cursor_icon(if pos.y < rect.top() + LOOP_LANE_H {
-                    egui::CursorIcon::ResizeHorizontal
-                } else {
-                    egui::CursorIcon::Text
-                });
+            ui.ctx().set_cursor_icon(if in_loop_lane(view, pos.y) {
+                egui::CursorIcon::ResizeHorizontal
+            } else {
+                egui::CursorIcon::Text
+            });
             hint::set_text(
                 ui.ctx(),
-                chrome::word("arrangement.ruler_tip"),
+                chrome::word("arrange_look.ruler_tip"),
                 "",
                 Caps::NONE,
             );
@@ -2184,7 +2233,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             if pos.y < body_top {
                 let beats = view.beats(pos.x).max(0.0);
                 app.seek(snap_to(beats_to_ticks(beats), mods.command));
-                if pos.y >= rect.top() + LOOP_LANE_H {
+                if !in_loop_lane(view, pos.y) {
                     app.focus_arrangement();
                     app.clear_time_selection();
                 }
@@ -2289,7 +2338,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     };
     popup
         .frame(chrome::menu_frame())
-        .show(|ui| match (menu_target, fade_menu) {
+        .show_fit(|ui| match (menu_target, fade_menu) {
             (Some(r), Some(fade)) => audio::edit::fade_menu(app, ui, r, fade),
             // A crossfade's or an envelope's own menu (ADR 0070).
             (Some(r), None) if audio::edit::handle_menu(app, ui, r, handle_menu) => {}
@@ -2303,7 +2352,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             if pos.y < body_top {
                 app.arrangement.drag = None;
                 let at = snap_to(beats_to_ticks(view.beats(pos.x).max(0.0)), mods.command);
-                if pos.y < rect.top() + LOOP_LANE_H {
+                if in_loop_lane(view, pos.y) {
                     app.arrangement.looping = Some(at);
                 } else {
                     app.focus_arrangement();
@@ -2621,7 +2670,12 @@ enum Entry<'a> {
     /// Something of the view's own that does what an action does, somewhere particular:
     /// the action's key is shown, the caller runs it.
     Shown(crate::keymap::Action, &'a str),
+    /// r51 — a [`Entry::Shown`] that deletes: the eraser and the destructive red
+    /// (`kit::menu::Check::Danger`, board 12).
+    Danger(crate::keymap::Action, &'a str),
     Band(&'a str),
+    /// r51:desk — a menu's own title, words already made («Clip · Chords (4 bars)»).
+    Title(&'a str),
     /// Something of the view's own with a check mark: a setting switched on or off.
     Toggle(&'a str, bool),
     Separator,
@@ -2636,7 +2690,7 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
     let keys: Vec<Option<String>> = entries
         .iter()
         .map(|e| match e {
-            Entry::Run(a, _) | Entry::Shown(a, _) => {
+            Entry::Run(a, _) | Entry::Shown(a, _) | Entry::Danger(a, _) => {
                 app.keymap.bindings_for(*a).first().map(|b| b.display())
             }
             _ => None,
@@ -2653,7 +2707,15 @@ fn menu(app: &mut CantusApp, ui: &mut egui::Ui, entries: &[Entry<'_>]) -> Option
                 submenu: false,
                 enabled: true,
             },
+            Entry::Danger(_, label) => Item::Action {
+                label: Src::Key(label),
+                check: Check::Danger,
+                shortcut: k.as_deref(),
+                submenu: false,
+                enabled: true,
+            },
             Entry::Band(label) => Item::Band(Src::Key(label)),
+            Entry::Title(words) => Item::Band(Src::Str(words)),
             Entry::Toggle(label, on) => Item::Action {
                 label: Src::Key(label),
                 check: if on { Check::On } else { Check::Off },
@@ -2776,6 +2838,8 @@ fn timeline_menu_after(
     let entries = [
         Entry::Shown(Action::Paste, "menu.paste"),
         Entry::Run(Action::SelectAll, "menu.select_all"),
+        // r51:window — the selection turned inside out (board W15's «Select»).
+        Entry::Run(Action::InvertSelection, "action.invert-selection"),
         Entry::Separator,
         Entry::Own("swap.add_instrument"),
         Entry::Run(Action::AddAudioTrack, "rec.add_audio_track"),
@@ -2910,7 +2974,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         .and_then(|t| t.clip(clip))
         .map(|c| (c.muted, c.content_length.is_some(), c.audio.is_some()))
         .unwrap_or((false, false, false));
+    // r51:desk — board W15 («Menú que enseña»): the menu says whose it is at the top, its
+    // sections under small titles, the destructive entry last, after a line.
+    let title = clip_title(app, track, clip);
     let mut entries = vec![
+        Entry::Title(&title),
         Entry::Run(Action::SplitClip, "clip.split"),
         Entry::Run(Action::GlueClips, "clip.glue"),
         Entry::Run(Action::Duplicate, "clip.duplicate"),
@@ -2929,6 +2997,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         entries.push(Entry::Run(Action::MakeUnique, "clip.make_unique"));
         entries.push(Entry::Run(Action::SelectLinked, "clip.select_linked"));
     }
+    // r51:window — every clip of this one's colour (board W15's «Same colour»).
+    entries.push(Entry::Run(
+        Action::SelectSameColor,
+        "clip.select_same_color",
+    ));
     // The right-clicked clip is the edited clip now (`clip_menu_opened`), so the entry and
     // its key are one action with one target.
     if selection.len() > 1 {
@@ -2960,17 +3033,10 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
             },
         ));
     }
-    entries.push(Entry::Separator);
-    entries.push(Entry::Own("clip.delete"));
-    let delete = entries.len() - 1;
     if !is_audio {
         entries.push(Entry::Band("clip.color"));
     }
     match menu(app, ui, &entries) {
-        Some(i) if i == delete => {
-            app.delete_clip_selection();
-            ui.close();
-        }
         // r46:clip-make
         Some(i) if i == make_at => {
             if made {
@@ -3005,6 +3071,42 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     autolanes::clip_menu(app, ui, (track, clip));
     // r46:drum-song — a block's clip: back to the block's groove, out of the block.
     super::drum_blocks::clip_menu(app, ui, (track, clip));
+    // r51:desk — the destructive entry last, after a line, its key shown, in the danger
+    // colour (board W15).
+    let last = [
+        Entry::Separator,
+        Entry::Danger(Action::Delete, "clip.delete"),
+    ];
+    if menu(app, ui, &last) == Some(1) {
+        app.delete_clip_selection();
+        ui.close();
+    }
+}
+
+/// r51:desk — the clip menu's title: «Clip · Chords (4 bars)», its length in whole bars or
+/// to a tenth.
+fn clip_title(app: &CantusApp, track: TrackId, clip: ClipId) -> String {
+    let p = app.project();
+    let Some(t) = p.track(track) else {
+        return String::new();
+    };
+    let Some(c) = t.clip(clip) else {
+        return String::new();
+    };
+    let name = if c.name.is_empty() { &t.name } else { &c.name };
+    let bars = crate::views::bars::bar_position(p, c.start + c.length)
+        - crate::views::bars::bar_position(p, c.start);
+    let n = if (bars - bars.round()).abs() < 0.05 {
+        format!("{}", bars.round() as i64)
+    } else {
+        format!("{bars:.1}")
+    };
+    let key = if n == "1" {
+        "arrange_look.clip_title.one"
+    } else {
+        "arrange_look.clip_title"
+    };
+    crate::i18n::tf(key, &[("name", name), ("n", &n)])
 }
 
 /// Normalise the selected audio clips (their loudest sample to −0.1 dBFS, through clip

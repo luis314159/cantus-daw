@@ -8,7 +8,6 @@ use crate::i18n::{t, tf};
 use crate::kit::glyph::Glyph;
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{with_brush, Style};
-use crate::views::interop::form;
 use cantus_core::TrackId;
 use egui::{pos2, vec2, Align2, Context, Id, Key, Rect, Sense};
 
@@ -88,7 +87,7 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
         }
     };
     let screen = ctx.content_rect();
-    let h = (TITLE + GAP + LINE + GAP + FIELD + GAP + LINE + GAP + 26.0 + PAD) * k;
+    let h = (TITLE + GAP + LINE + GAP + FIELD + GAP + LINE + GAP + 54.0 + PAD) * k; // r51:panels — the footer
     let size = vec2((W * k).min(screen.width() - 16.0), h);
     let at = pos2(
         screen.center().x - size.x * 0.5,
@@ -150,14 +149,17 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
                 }
             });
             let empty = st.name.trim().is_empty();
-            form::buttons(&mut child, |ui| {
-                if form::button(ui, &t("workflow.name.save"), true, !empty) {
-                    save = true;
-                }
-                if form::button(ui, &t("workflow.name.cancel"), false, true) {
-                    close = true;
-                }
-            });
+            // r51:panels — board 11's footer: Esc at the left, Cancel and Save at the right.
+            child.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer(
+                &mut child,
+                None,
+                &t("workflow.name.cancel"),
+                &t("workflow.name.save"),
+                !empty,
+            );
+            save |= p.primary;
+            close |= p.cancel;
             if enter && !empty {
                 save = true;
             }
@@ -210,6 +212,7 @@ pub fn poll(app: &mut CantusApp, now: bool) -> bool {
     let _ = g.started;
     let mut project = app.plugins.project_for_save(app.bus.project());
     crate::record_mode::as_saved(app, &mut project); // r36:record
+    crate::score_scope::as_saved(app, &mut project); // r51:conductor
     let stale = crate::views::plugin_notice::saved_stale(app.plugins.saved_stale());
     let name = g.name;
     let result = match g.keep {

@@ -73,7 +73,8 @@ fn the_base_theme_menus_carry_each_themes_swatch() {
                     };
                     for (what, c) in [
                         ("ink", t.ink),
-                        ("toolbar", t.toolbar),
+                        // The bar it shows: a theme's own top bar, else its toolbar.
+                        ("toolbar", t.top_bar_face()),
                         ("selection", t.selection),
                     ] {
                         if !inside(c) {

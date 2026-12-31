@@ -132,6 +132,18 @@ impl Rig {
         }
     }
 
+    /// The words inside the unit's own window. The top bar behind it holds the master's peak
+    /// two seconds of the clock's time (`transport_meter`), then says what sounds now: beside
+    /// a slow or a fast machine's frames that is another figure, or a dash.
+    fn own_words(&self) -> impl Iterator<Item = &(String, Rect)> {
+        let key = egui::Id::new(("fx-editor", self.fx.0)).value();
+        let (window, _) = cantus_ui::views::workspace_device::shown(&self.ctx, key)
+            .expect("the unit's window drew");
+        self.words
+            .iter()
+            .filter(move |(_, r)| window.contains(r.center()))
+    }
+
     fn frames(&mut self, n: usize) {
         for _ in 0..n {
             self.frame(Vec::new());
@@ -518,7 +530,8 @@ fn the_projection_reads_what_the_engine_runs() {
     r.frames(4);
     let now = r.app.fx.saturator.proj.now;
     assert!(!now.heard, "nothing heard yet: {now:?}");
-    assert!(r.has("\u{2014}"), "no peak in yet");
+    let no_peak = |r: &Rig| r.own_words().any(|(t, _)| t == "\u{2014}");
+    assert!(no_peak(&r), "no peak in yet");
     assert!(now.bars >= 3, "the harmonics measured: {now:?}");
     // The song looped with the transport's loop, as a user plays it (it lasts a few
     // seconds): the face is read while the music plays, never in the silence after it nor
@@ -567,7 +580,7 @@ fn the_projection_reads_what_the_engine_runs() {
         now.out[0] > now.peak && now.out[1] < -now.peak,
         "16 dB of drive lifts the peaks: {now:?}"
     );
-    assert!(!r.has("\u{2014}"), "the input's peak read");
+    assert!(!no_peak(&r), "the input's peak read");
     assert!(r.hits().balls[0] != Pos2::ZERO, "the balls on the curve");
 
     // Stopped: the tail dies while the blocks still run; past it the face holds and rests.

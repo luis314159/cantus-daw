@@ -13,7 +13,7 @@ use crate::app::CantusApp;
 use crate::kit::hint::{self, Caps};
 use crate::kit::{cache, Function, State, Style};
 use cantus_core::{
-    ClipId, Color, Command, FirmusParam, InstrumentParam, MergeKey, PadField, TrackId,
+    ClipId, Color, Command, FirmusParam, InstrumentParam, MergeKey, PadField, TrackColours, TrackId,
 };
 use egui::{pos2, Id, Rect, Sense, Ui, Vec2};
 use std::fmt::Write as _;
@@ -25,7 +25,7 @@ pub fn rows(sh: &mut Sheet<'_>, app: &CantusApp, id: TrackId) {
     };
     sh.band("inspector.track", Function::Source, None, false, None);
     sh.text_row("track.name", &track.name, false, false);
-    swatches(sh, id, track.color);
+    swatches(sh, id, track.color, &app.bus.track_colours());
     // An audio track plays no instrument: its input and its audio are what it is.
     if !crate::record_session::is_audio_track(track) {
         // Round 20: a click opens the device picker to swap it; a right-click, the list.
@@ -123,17 +123,18 @@ pub fn rows(sh: &mut Sheet<'_>, app: &CantusApp, id: TrackId) {
     }
 }
 
-/// The track's colour: the palette in a well, the chosen one ringed.
-fn swatches(sh: &mut Sheet<'_>, id: TrackId, current: Color) {
+/// The track's colour: the eight that new tracks take (the theme's own where it has them, as
+/// the colour menus' first row) in a well, the chosen one ringed.
+fn swatches(sh: &mut Sheet<'_>, id: TrackId, current: Color, colours: &TrackColours) {
     let s = sh.s;
     let row = sh.row();
     sh.label(row.label, "track.color", false);
     crate::kit::well::paint(sh.b, row.value, &s, State::REST, None);
-    let n = Color::PALETTE.len() as f32;
+    let n = colours.len() as f32;
     let pad = s.s(3.0);
     let cell = ((row.value.width() - pad) / n).min(row.value.height());
     let side = (cell - pad).max(s.s(6.0));
-    for (i, c) in Color::PALETTE.iter().enumerate() {
+    for (i, c) in colours.iter().enumerate() {
         let r = Rect::from_min_size(
             pos2(
                 row.value.left() + pad + i as f32 * cell,

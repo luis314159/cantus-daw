@@ -41,6 +41,8 @@ También: [Pulsus III: pads en canales propios, una cadena por pad, kits de dond
 
 También: [Grooves: una biblioteca de batería propia, y tus grooves](grooves.md) — 25 estilos para oír en tu kit y arrastrar, Guardar como groove, .mid de ida y vuelta. <!-- r46:grooves -->
 
+También: [Una partitura de director](score.md) — varias pistas o una carpeta como una sola partitura, con notas elegidas y movidas en muchos pentagramas a la vez. <!-- r51:conductor -->
+
 También: [Capas: las notas de una pista en varios instrumentos](layers.md) — una parte en piano, cuerdas y pad a la vez, y el arpegio de un plug-in en cualquier instrumento. <!-- r50:notes -->
 
 Además: [El arreglo: tiempo, secciones y ripple](arrangement.md) — insertar y borrar tiempo en todas las pistas, arrastrar una sección para mover sus compases, el modo ripple. <!-- r40:ripple -->
@@ -48,6 +50,14 @@ Además: [El arreglo: tiempo, secciones y ripple](arrangement.md) — insertar y
 Además: [Chorda: pianos grabados y el mezclador del piano](chorda-pianos.md) — el piano modelado o uno grabado (el Salamander, bitKlavier, tu propio SFZ), sus micrófonos en canales, Añadir nuestra sala, el retardo de un micro. <!-- r40:chorda-src -->
 
 Además: [Tympanum, el baterista acústico](tympanum.md) — baterías modeladas y grabadas en su sala, sus micrófonos en canales, la fuga entre micros, la voz híbrida. <!-- r40:docs -->
+
+Además: [Arcus, la cuerda frotada](arcus.md) — un chelo y un contrabajo que se tocan, su arco, su dinámica y las articulaciones. <!-- r51:docs -->
+
+Además: [Halitus, el saxofón](halitus.md) — un alto y un tenor, notas ligadas o picadas, un controlador de soplo, el registro y lo que todavía no hace. <!-- r51:docs -->
+
+Además: [Fides, el resonador](fides.md) — cuerdas, barras, placas, tubos y campanas, qué los excita y el cuerpo que los radia. <!-- r51:docs -->
+
+Además: [Cantus en Linux](linux.md) — instalar el AppImage, PipeWire y JACK, las ventanas de los plug-ins y qué probar cuando algo no arranca. <!-- r51:docs -->
 
 Además: [El editor de audio](audio-editor.md) — cortar, silenciar, fundidos, normalizar, quitar ruido, quitar silencio y ver el espectro, sobre la toma de un clip.
 
@@ -1741,20 +1751,21 @@ Bravura.
   con la rueda; `Ctrl` + rueda o **−** / **+** lo hacen más pequeño o más grande.
 - **El panel Partitura** (*Vista ▸ Partitura*, `Alt+Shift+S`): toda la parte de la pista elegida, cada
   clip de su carril, en sistemas que se ajustan al ancho del panel y se desplazan hacia
-  abajo.
+  abajo; o varias pistas una sobre otra, las que elijas, las de una carpeta o las de la
+  canción, editadas juntas: [una partitura de director](score.md). <!-- r51:conductor -->
 - **Leer, no mover**: la partitura redondea las notas solo para leerlas; las notas que
   suenan nunca se mueven. Cada pulso elige figuras normales o tresillos (también seisillos y
-  quintillos) según lo que las notas piden; **Leer en** impone una rejilla (corcheas,
+  quintillos) según lo que las notas piden; **Ritmo escrito en** impone una rejilla (corcheas,
   semicorcheas, fusas, tresillos, seisillos) cuando un pasaje se lee mejor así.
-- **Los ajustes de la parte** (en la barra de la partitura; cada uno es un paso del
-  historial): **Clave** (Auto elige la que pide menos líneas adicionales; claves de octava
+- **Los ajustes de la parte** (en el campo **Parte** de la barra; cada uno es un paso del
+  historial): **Clave** (Automática elige la que pide menos líneas adicionales; claves de octava
   para partes muy agudas o graves; los pasajes muy agudos o graves llevan una línea *8va* /
-  *8vb*), **Pentagramas** (Auto da un sistema de piano a la parte que abarca las dos manos),
+  *8vb*), **Pentagramas** (Automático da un sistema de piano a la parte que abarca las dos manos),
   **División** (el sistema de piano sigue a las manos —una melodía que baja del Do central
-  se queda en la mano derecha— o divide en una nota fija), **Altura** (un instrumento
+  se queda en la mano derecha— o divide en una nota fija), **Altura escrita** (un instrumento
   transpositor: el clarinete o la trompeta en Si♭ se escriben un tono más arriba, el saxo
   alto en Mi♭ una sexta, la trompa en Fa una quinta; la armadura se mueve con ellos),
-  **Dinámicas** (pp … ff a partir de la velocidad de las notas) y el **nombre de la parte**
+  **Dinámicas por velocidad** (pp … ff a partir de la velocidad de las notas) y el **nombre de la parte**
   (vacío es el de la pista).
 - **Tempo y compás** salen del mapa de tempo: una indicación ♩ = 120 al principio y en
   cada cambio (una negra con puntillo en 6/8 y 12/8; *accel.* o *rit.* donde empieza una
@@ -1770,12 +1781,12 @@ Bravura.
   `Mayús+Arriba` / `Mayús+Abajo` y `Esc` conservan su sentido de siempre (transponer una
   octava, quitar la selección). Cada cambio es un comando normal: `Ctrl+Z` lo
   deshace.
-- **Archivos** (el menú **Archivos** de la partitura): **Exportar MusicXML…** escribe la
-  parte del clip o de la pista, **Exportar la canción como MusicXML…** cada pista MIDI como
+- **Exportar** (en la barra de la partitura): **Exportar MusicXML…** escribe lo que la
+  partitura muestra, **Exportar la canción como MusicXML…** cada pista MIDI como
   una parte (MusicXML 4.0, que abren MuseScore, Dorico, Sibelius y Finale; la velocidad de
   cada nota va con ella). **Exportar PDF (A4 / Carta)…** escribe páginas vectoriales con las
   fuentes incrustadas, el nombre del proyecto como título y la etiqueta *Artista* de la
-  exportación como compositor. **Importar MusicXML…** pone cada parte de un archivo
+  exportación como compositor. *Archivo ▸* **Importar MusicXML…** pone cada parte de un archivo
   `.musicxml` en una pista nueva como un clip (un `.mxl` comprimido hay que descomprimirlo
   antes); en una canción aún sin notas, el tempo, los compases y la tonalidad del archivo
   vienen con él, y una canción con notas conserva los suyos.
@@ -2466,6 +2477,9 @@ mezcla y su puenteo.
 | Organum | Órgano de ruedas fónicas con barras y altavoz rotatorio |
 | Chorda | Piano de cola tocado desde un modelo físico: cuerdas, martillos, tabla armónica, pedales |
 | Tympanum | Baterista acústico: kits modelados con micrófonos que se mueven y kits grabados con varios micrófonos, cada micro en su canal ([Tympanum](tympanum.md)) |
+| Fides | Resonador: cuerdas, barras, placas, tubos y campanas, pulsados, golpeados, frotados o soplados ([Fides](fides.md)) |
+| Arcus | Chelo y contrabajo, con arco, pizzicato y trémolo, modelados ([Arcus](arcus.md)) |
+| Halitus | Saxofón alto y tenor, modelado ([Halitus](halitus.md)) |
 
 Los efectos son Aequalis (EQ), Comprimo (compresor), Porta (puerta y expansor), Sibilus
 (de-esser), Multiplex (dinámica multibanda), Terminus (limitador), Culmen (maximizador),

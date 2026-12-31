@@ -104,7 +104,8 @@ fn rig(dir: &std::path::Path) -> Rig {
     mixer(&mut r);
     // The whole height: every row of a strip shows.
     r.app.workspace.toggle_fold(Pane::Arrangement);
-    r.idle(3);
+    // (r51:auto — and the strips have come to the width chosen: a move of 160 ms.)
+    r.idle(20);
     r
 }
 
@@ -326,4 +327,119 @@ fn the_empty_strips_fold_into_one_column_and_unfold_at_a_click() {
     r.idle(3);
     assert!(r.text(&more).is_none(), "unfolded");
     assert!(control_rect(&r.ctx, Some(last), Control::Head).is_some());
+}
+
+/// r51:desk — docked under the arrangement, the desk folds its empty strips into «+N» until
+/// the user chooses (board «Calma que se lee», 1b); with the mixer on its own they show, as
+/// round 48 approved; *Show* chosen in Settings shows them docked too.
+#[test]
+fn docked_the_empty_strips_fold_until_the_user_chooses() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let last = {
+        let p = r.app.project();
+        p.strips
+            .iter()
+            .rev()
+            .find(|x| {
+                x.name.is_empty()
+                    && x.effects.is_empty()
+                    && x.dock == cantus_core::Dock::Middle
+                    && p.tracks_on_strip(x.id).next().is_none()
+            })
+            .expect("an unused strip")
+            .id
+    };
+    let shown = |r: &mut Rig| {
+        control_rect(&r.ctx, Some(last), Control::Head)
+            .is_some_and(|h| r.app.mixer.rows_seen().contains_rect(h))
+    };
+    assert!(shown(&mut r), "the mixer on its own: shown");
+    assert_eq!(r.app.settings.look.desk.empty_docked, None);
+    // Docked under the arrangement: folded, the fold's key in its place.
+    r.app.workspace.toggle_fold(Pane::Arrangement);
+    r.idle(4);
+    assert!(cantus_ui::views::mixer::docked(&r.app), "docked");
+    // (r51:auto — «+N», the add key's column shared, ADR 0199.)
+    let n = r.app.mixer.tucked();
+    assert!(n > 0, "folded");
+    assert!(r.text(&format!("+{n}")).is_some(), "the fold's key");
+    assert!(!shown(&mut r), "docked: folded");
+    // *Show* chosen: shown docked too, and the choice is kept for both.
+    choose(&mut r, "desk.empty", &t("desk.empty.show"));
+    mixer(&mut r);
+    r.idle(3);
+    assert_eq!(
+        r.app.settings.look.desk.empty_docked,
+        Some(EmptyStrips::Show)
+    );
+    assert!(cantus_ui::views::mixer::docked(&r.app), "still docked");
+    assert_eq!(r.app.mixer.tucked(), 0, "no fold");
+}
+
+/// r51:desk — the strip's meter is left and right apart (`Meters::strip_lr`): the song's first
+/// track panned hard left, playing through the real engine, lights its strip's left bar and
+/// leaves the right bar dark, in Wide and in Compact.
+#[test]
+fn a_hard_left_signal_lights_only_the_left_bar() {
+    let _one = serial();
+    let mut p = cantus_ui::demos::startup_project();
+    let lead = p.tracks[0].strip.expect("the first track has a strip");
+    p.strips
+        .iter_mut()
+        .find(|s| s.id == lead)
+        .expect("its strip")
+        .pan = -1.0;
+    let (mut r, mut proc) = Rig::with_engine(p);
+    r.app.workspace.toggle_fold(Pane::Arrangement);
+    mixer(&mut r);
+    let mut audio = vec![0f32; 800 * 2];
+    if !r.app.engine.is_playing() {
+        r.app.toggle_play();
+    }
+    let well = cantus_ui::kit::Style::current().t.meter_well;
+    for mode in [WidthMode::Wide, WidthMode::Compact] {
+        mixer::set_width_mode(&mut r.app, mode);
+        // The desk laid out again in its new width before its meter is read.
+        for _ in 0..4 {
+            proc.process(&mut audio, 2);
+            r.idle(1);
+        }
+        let (mut left, mut right) = (0usize, 0usize);
+        for _ in 0..90 {
+            proc.process(&mut audio, 2);
+            r.idle(1);
+            let m = control_rect(&r.ctx, Some(lead), Control::Meter).expect("the meter");
+            let c = r.canvas();
+            let ppp = r.ctx.pixels_per_point();
+            // The two bars either side of the meter's middle, a point apart.
+            let (bw, gap) = if mode == WidthMode::Wide {
+                (5.5, 1.0)
+            } else {
+                (4.5, 1.0)
+            };
+            let lit = |x: f32| {
+                let mut n = 0;
+                let mut y = m.top() + 10.0;
+                while y < m.bottom() - 4.0 {
+                    let px = c.pixel((x * ppp) as usize, (y * ppp) as usize);
+                    let d = (0..3)
+                        .map(|k| (px[k] as i32 - [well.r(), well.g(), well.b()][k] as i32).abs())
+                        .max()
+                        .unwrap_or(0);
+                    if d > 40 {
+                        n += 1;
+                    }
+                    y += 1.0;
+                }
+                n
+            };
+            let cx = m.center().x;
+            left = left.max(lit(cx - (gap + bw) * 0.5));
+            right = right.max(lit(cx + (gap + bw) * 0.5));
+        }
+        assert!(left > 10, "{mode:?}: the left bar lit ({left} points)");
+        assert_eq!(right, 0, "{mode:?}: the right bar dark");
+    }
 }

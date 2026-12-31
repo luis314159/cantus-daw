@@ -167,17 +167,64 @@ fn random_command(rng: &mut Lcg, project: &mut Project) -> Command {
         12 => {
             let metronome = rng.below(2) == 1;
             let gain_db = rng.f32(-20.0, 6.0);
+            let mut commands = Vec::new();
+            // Round 51 (ADR 0201): *Recolour the tracks with the theme*, every track, every
+            // strip and every clip of the timeline in one step - from the same draws, as
+            // the pattern switch below.
+            if metronome {
+                let to = |n: usize| Color::PALETTE[(n + gain_db.abs() as usize) % 8];
+                for (n, t) in project.tracks.iter().enumerate() {
+                    commands.push(Command::SetTrackColor {
+                        id: t.id,
+                        color: to(n),
+                    });
+                    commands.extend(t.clips.iter().map(|c| Command::SetClipColor {
+                        track: t.id,
+                        clip: c.id,
+                        color: Some(to(n)),
+                    }));
+                }
+                commands.extend(project.strips.iter().enumerate().map(|(n, s)| {
+                    Command::SetStripColor {
+                        id: s.id,
+                        color: Some(to(n)),
+                    }
+                }));
+            }
+            // Round 51 (ADR 0202): the conductor's score moves notes of several clips in one
+            // step - again from the draws above. A frozen sound would refuse the whole batch.
+            if !metronome {
+                for t in project.tracks.iter().filter(|t| t.frozen.is_none()) {
+                    let strip = t.strip.and_then(|s| project.strip(s));
+                    if strip.is_some_and(|s| s.frozen.is_some()) {
+                        continue;
+                    }
+                    for c in t.clips.iter().filter(|c| !c.notes.is_empty()) {
+                        let notes = c.notes.iter().take(3).map(|n| cantus_core::Note {
+                            pitch: n.pitch ^ 1,
+                            start: n.start + Ticks(gain_db.abs() as i64),
+                            ..n.clone()
+                        });
+                        commands.push(Command::SetNotes {
+                            track: t.id,
+                            clip: c.id,
+                            notes: notes.collect(),
+                        });
+                    }
+                }
+            }
+            commands.extend([
+                Command::SetMetronome { enabled: metronome },
+                // Round 28 (ADR 0052): FL's PAT / SONG switch, from draws already made
+                // (a new draw would move every later case of the fixed seeds).
+                Command::SetPatternMode {
+                    on: metronome != (gain_db > 0.0),
+                },
+                Command::SetMasterGain { gain_db },
+            ]);
             Command::Batch {
                 label_key: "batch".into(),
-                commands: vec![
-                    Command::SetMetronome { enabled: metronome },
-                    // Round 28 (ADR 0052): FL's PAT / SONG switch, from draws already made
-                    // (a new draw would move every later case of the fixed seeds).
-                    Command::SetPatternMode {
-                        on: metronome != (gain_db > 0.0),
-                    },
-                    Command::SetMasterGain { gain_db },
-                ],
+                commands,
             }
         }
         // Inserts live on mixer strips. The strip is picked at random from all of them,

@@ -339,6 +339,7 @@ pub fn words(kind: InstrumentKind, key: &str) -> Option<Vec<Word>> {
         // r51:sax — Halitus (views/inst/halitus.rs).
         (Reed, "inst") => named("halitus.inst_kind", &halitus::INSTRUMENTS),
         (Reed, "dyn.src") => named("halitus.dyn_src_kind", &halitus::DYN_SOURCES),
+        (Reed, "legato") => keys(&["halitus.legato_kind.tongued", "halitus.legato_kind.slurred"]),
         (Dancer, "visible" | "view.top") => keys(&["dance.off", "dance.on"]),
         (Dancer, "view.mode") => keys(&crate::views::inst::dancer::controls::VIEWS),
         _ => return None,

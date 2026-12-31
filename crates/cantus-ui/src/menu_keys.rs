@@ -25,6 +25,18 @@ pub fn holds_keys(ctx: &Context) -> bool {
         .is_some_and(|p| p + 1 >= pass)
 }
 
+fn typing_id() -> Id {
+    Id::new("cantus-menu-keys-typing")
+}
+
+/// A field among the menu's rows is being typed in: this pass Enter, Space, Home, End, the
+/// arrows and Esc are the field's (Enter would run the lit row and never reach it). Said
+/// before the menu's first list.
+pub fn typing(ctx: &Context) {
+    let pass = crate::windows::pass_nr(ctx);
+    ctx.data_mut(|d| d.insert_temp(typing_id(), pass));
+}
+
 /// The rows that act, in order.
 fn actionable(items: &[Item<'_>]) -> Vec<usize> {
     (0..items.len()).filter(|&i| items[i].is_action()).collect()
@@ -73,7 +85,11 @@ pub fn nav(ui: &Ui, items: &[Item<'_>], pointer: Option<usize>) -> (Option<usize
         w.now.clear();
         w.pass = Some(pass);
         let none = Modifiers::NONE;
+        let typed = ctx.data(|d| d.get_temp::<u64>(typing_id())) == Some(pass);
         let (down, up, home, end, run) = ctx.input_mut(|i| {
+            if typed {
+                return Default::default();
+            }
             (
                 i.consume_key(none, Key::ArrowDown),
                 i.consume_key(none, Key::ArrowUp),
@@ -110,7 +126,7 @@ pub fn nav(ui: &Ui, items: &[Item<'_>], pointer: Option<usize>) -> (Option<usize
         if popup {
             let layer = crate::esc::Layer::Other(id);
             crate::esc::open(ctx, layer);
-            if crate::esc::take(ctx, layer) {
+            if !typed && crate::esc::take(ctx, layer) {
                 ui.close();
             }
         }

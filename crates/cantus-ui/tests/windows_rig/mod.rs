@@ -116,9 +116,8 @@ impl Rig {
             });
         }
         let (engine, proc_) = EngineHandle::manual(48_000.0);
-        let mut app = Box::new(CantusApp::assemble(
-            &ctx, files, project, engine, None, None, None, false,
-        ));
+        let mut app =
+            CantusApp::assemble_boxed(&ctx, files, project, engine, None, None, None, false);
         app.windows.fed_screens = Some(screens.clone());
         Rig {
             app: Some(app),

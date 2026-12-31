@@ -320,6 +320,8 @@ impl Processor {
             }
             if st.rest {
                 nodes.strip_peak[slot].store(0, std::sync::atomic::Ordering::Relaxed);
+                nodes.strip_peak_l[slot].store(0, std::sync::atomic::Ordering::Relaxed); // r51:w-editors
+                nodes.strip_peak_r[slot].store(0, std::sync::atomic::Ordering::Relaxed); // r51:w-editors
                 nodes.strip_gr[slot].store(0, std::sync::atomic::Ordering::Relaxed);
             }
         }

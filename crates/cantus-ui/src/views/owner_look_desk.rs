@@ -34,6 +34,32 @@ pub struct DeskLook {
     pub since: u32,
     pub track_colour: TrackColour,
     pub empty_strips: EmptyStrips,
+    /// r51:desk — the empty strips of a desk docked under the arrangement: folded into «+N»
+    /// until the user chooses (board «Calma que se lee», 1b: 38 empty strips filled half
+    /// the screen). `None`: never chosen; a choice in Settings sets both.
+    pub empty_docked: Option<EmptyStrips>,
+}
+
+thread_local! {
+    /// r51:desk — whether the desk was last drawn docked under the arrangement.
+    static DOCKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// r51:desk — the mixer says each frame whether it is docked: Settings shows the choice the
+/// desk on screen follows.
+pub fn seen_docked(docked: bool) {
+    DOCKED.with(|d| d.set(docked));
+}
+
+impl DeskLook {
+    /// What the desk does with its empty strips, `docked` under the arrangement or not.
+    pub fn empties(&self, docked: bool) -> EmptyStrips {
+        if docked {
+            self.empty_docked.unwrap_or(EmptyStrips::Fold)
+        } else {
+            self.empty_strips
+        }
+    }
 }
 
 impl Default for DeskLook {
@@ -42,6 +68,7 @@ impl Default for DeskLook {
             since: ROUND,
             track_colour: TrackColour::default(),
             empty_strips: EmptyStrips::default(),
+            empty_docked: None,
         }
     }
 }
@@ -60,6 +87,7 @@ impl DeskLook {
 /// were the default of rounds 45–47 wears Calma, today's; a finish the user changed stays.
 /// (The old file writes the default by value, so one picked again by hand reads the same.)
 pub fn settle(look: &mut LookSettings) {
+    crate::views::channel_rack::look::settle(look); // r51:desk
     if look.desk.since >= ROUND {
         return;
     }
@@ -120,13 +148,16 @@ pub fn settings_rows(look: &LookSettings, next: &mut LookSettings, ui: &mut egui
             }) as Painting
         })
         .collect();
+    // r51:desk — the choice the desk on screen follows: docked and never chosen, folded.
+    let shown = d.empties(DOCKED.with(|x| x.get()));
     let now = EmptyStrips::ALL
         .iter()
-        .position(|c| *c == d.empty_strips)
+        .position(|c| *c == shown)
         .unwrap_or(0);
     let keys = ["desk.empty.show", "desk.empty.fold"];
     if let Some(i) = at(&empties, &keys, now, ui, "desk.empty", "desk.empty.what") {
         next.desk.empty_strips = EmptyStrips::ALL[i];
+        next.desk.empty_docked = Some(EmptyStrips::ALL[i]);
     }
 }
 

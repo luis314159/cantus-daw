@@ -301,6 +301,36 @@ impl LiveTech {
     }
 }
 
+/// r51:conductor (schema 111, ADR 0202) — what the Score pane follows. It names the choice,
+/// not the tracks: selecting others, or moving one into the folder, changes the score.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ScoreSource {
+    /// The selected track's part.
+    #[default]
+    Track,
+    /// The tracks selected in the arrangement (one alone: its part).
+    Selection,
+    Folder(crate::arrange::FolderId),
+    Song,
+}
+
+/// r51:conductor (schema 111, ADR 0202) — how the Score pane was left: a view kept with its
+/// song, written as the song is saved. Choosing another is no edit.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScoreView {
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub source: ScoreSource,
+    /// The parts in an orchestra's order rather than the song's.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub orchestral: bool,
+}
+
+impl ScoreView {
+    pub fn is_default(&self) -> bool {
+        *self == ScoreView::default()
+    }
+}
+
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }

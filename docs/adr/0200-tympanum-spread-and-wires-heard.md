@@ -81,6 +81,30 @@ song, a user preset and a kit saved as one may hold a Wires value that did nothi
    so it fails (`wires-transfer.json`). The face draws Wires out of use on the studio snare
    and says why; every drum but the jazz snare ignores the control.
 
+## Amendment (2026-12-28, `r51/tympanum-ear`, `DSP_VERSION` 56): Spread by the drum's own modes
+
+The owner listened to decision 1 and 2's Spread, a tilt, and heard no change on the studio kit. This
+replaces both (`study.md`, «The bar for the new law» on):
+
+1. **A hit lands part of the way to the measured off-centre spot** (`pulsus_measured_landing.rs`):
+   `reach(spread) · u`, `u` uniform in 0…1 from the hit's own seed. Each mode, band and early part
+   moves by what the reference's off-centre strokes change there, soft and hard apart.
+2. **`reach(s) = s + s²`**: the default 0.24 is 0.30 of the measured distance, 0.62 the measured
+   sloppy hand, the top twice the distance. Past the measured spot it is **extrapolated**, not
+   measured, and the code says so.
+3. **Only the jazz kit's snare and toms hear it** (tables 21–24; all three toms were measured off one
+   low tom). The studio kit has no off-centre recording and the transfer failed its bar, so its
+   drums, both kicks and the rest ignore Spread and the face says why.
+4. Spread 0 is the code before, to the bit; no schema change. The studio groove is `GOLDEN_STILL`
+   again at every spread. Songs made on this round's unpublished builds alone hear the difference.
+5. **What is heard, measured through the unit**: the top's change passes the hits' own deviation on
+   the toms struck hard (2.9 against 1.8 dB, 4.9 against 1.1); on the snare (1.0–1.2 against
+   1.2–1.4) and on soft toms it does not. The owner's ear on it is pending.
+6. **Wires above 1 on a soft stroke** (his ear: barely heard, not natural): under velocity 90, wholly
+   from 45 down, the wires' part leans towards a second real snare's (VSCO 2's: +6.7 dB at 2–4 kHz,
+   −1 at 4–8, −6 at 8–16 over the jazz snare's) in place of the fitted level and darkening of
+   decision 6; the longer buzz stays. Hard strokes, and everything at 1 or less, keep their bits.
+
 ## Consequences
 
 - A new kit's drums are no longer struck on one spot forever; an older song is unchanged to
@@ -107,13 +131,13 @@ song, a user preset and a kit saved as one may hold a Wires value that did nothi
 - `cantus-engine` `wires_move_the_jazz_snare_alone`: through the unit, the jazz kit's snare
   moves with Wires and the studio kit's does not.
 - `cantus-engine` `each_model_s_groove_through_a_unit_is_pinned` (still = the code before;
-  default = the new pin; model 3 unmoved), `spread_scatters_a_drums_hits_and_never_a_cymbal_s`,
+  default = the same since the amendment), `spread_scatters_the_jazz_drums_and_nothing_else`,
   `spread_and_wires_move_no_bake`, `every_new_key_at_its_default_touches_no_sample`.
 - `cantus-core` `a_tympanum_preset_from_before_spread_plays_as_it_was_saved` and the kinds'
   write-and-read-back round trip.
 - `cantus-project` `schema_110_leaves_an_older_tympanum_unscattered_and_its_wires_plain`
   (an older song's kits, the rest of the song, the frozen keys; the v110 fixture keeps what
   it set).
-- `cantus-ui` `a_control_the_engine_does_not_hear_says_so_on_the_help_line` (Spread live on a
-  drum and idle on a cymbal, a struck drum, a recorded kit; Wires live on the jazz snare and
+- `cantus-ui` `a_control_the_engine_does_not_hear_says_so_on_the_help_line` (Spread live on the
+  jazz snare and toms and idle elsewhere; Wires live on the jazz snare and
   idle elsewhere; both locales).

@@ -260,6 +260,42 @@ pub fn use_face(ctx: &Context, face: crate::kit::system::Face) -> bool {
 /// and no chain ever used them). Same bytes, same 0.9 scale as egui gave it.
 const EMOJI: &str = "emoji-icon-font";
 
+/// r51:w-editors — the music signs ♭ ♮ ♯ (Noto Music, SIL OFL 1.1, subset to those three by
+/// `tools/fonts/music_signs.py`): none of the interface's faces has them, so every chain
+/// holds them before the emoji fallback and a note named «C♯4» never shows a box.
+///
+/// One file for each family of faces (IBM Plex, Barlow, Sofia Sans), with that family's own
+/// ascent and descent: egui centres a fallback's row on the main face's instead of aligning
+/// the baselines, so a chain takes the signs whose row is its first face's
+/// ([`music_signs_for`]) and the baselines meet to the pixel. The script also places the
+/// signs — ♯ and ♮ on the figures' middle, ♭ on the baseline — so they need no tweak.
+pub const MUSIC_SIGNS: &str = "music-signs";
+const MUSIC_SIGNS_FILES: [(&str, &[u8]); 3] = [
+    (
+        MUSIC_SIGNS,
+        include_bytes!("../assets/fonts/NotoMusic-Signs.ttf"),
+    ),
+    (
+        "music-signs-barlow",
+        include_bytes!("../assets/fonts/NotoMusic-Signs-Barlow.ttf"),
+    ),
+    (
+        "music-signs-sofia",
+        include_bytes!("../assets/fonts/NotoMusic-Signs-Sofia.ttf"),
+    ),
+];
+
+/// The music signs for a chain that starts with the face registered as `first`.
+pub fn music_signs_for(first: &str) -> &'static str {
+    if first.starts_with("barlow-") {
+        "music-signs-barlow"
+    } else if first.starts_with("sofia-") {
+        "music-signs-sofia"
+    } else {
+        MUSIC_SIGNS
+    }
+}
+
 /// The fonts Cantus draws with: the bundled IBM Plex faces, each family's chain falling
 /// back to the emoji face so a stray symbol still resolves to something rather than a
 /// tofu box. `tests/font_coverage.rs` checks every character the interface shows against
@@ -308,6 +344,10 @@ pub fn font_definitions() -> egui::FontDefinitions {
         add(key, bytes);
     }
 
+    for (key, bytes) in MUSIC_SIGNS_FILES {
+        add(key, bytes); // r51:w-editors
+    }
+
     // Round 39 (ADR 0111): the theme's face. IBM Plex stays registered whatever it is —
     // the units' own lettering (ADR 0074) and the fallback after every other face.
     let face = crate::kit::system::face();
@@ -322,6 +362,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
         if back != first {
             v.push(back.to_owned());
         }
+        v.push(music_signs_for(first).to_owned()); // r51:w-editors
         v.push(EMOJI.to_owned());
         v
     };
@@ -338,7 +379,13 @@ pub fn font_definitions() -> egui::FontDefinitions {
     }
     // The units' lettering (ADR 0074) and the plain mono readout: IBM Plex, whatever the
     // theme's face.
-    let plain = |first: &str| vec![first.to_owned(), EMOJI.to_owned()];
+    let plain = |first: &str| {
+        vec![
+            first.to_owned(),
+            MUSIC_SIGNS.to_owned(), // r51:w-editors
+            EMOJI.to_owned(),
+        ]
+    };
     for (name, key) in [
         (role::PLEX_SANS, SANS),
         (role::PLEX_SANS_STRONG, SANS_STRONG),

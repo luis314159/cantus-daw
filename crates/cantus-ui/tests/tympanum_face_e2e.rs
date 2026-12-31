@@ -227,8 +227,9 @@ const KIT_CONTROLS: &[&str] = &[
     "Open",
     "Kick on C2",
     "Snare on D2",
-    "Hi-hat on F#2",
-    "Ride on D#3",
+    // Round 51: note names carry the signs (♯ ♭, the editors' formatter).
+    "Hi-hat on F\u{266f}2",
+    "Ride on D\u{266f}3",
     "Centre on D2",
     "A kit Cantus models",
     "A kit recorded",
@@ -603,9 +604,9 @@ fn struck_spot_case(mut r: Rig, face: &str) {
 
 /// r51 faces8 — a control the engine does not hear in the kit's present state says so on the
 /// help line (`docs/round51/faces8-tympanum-build.md`, «What the engine ignores»): on the
-/// face, *From centre* and *Spread* on the studio kit's model 1 (a tilt, and since ADR 0200 a
-/// drum's scatter) do not — Spread's tip says what it does in a musician's words; then each
-/// state the table names, through the face's own rule.
+/// face, on the studio kit's model 1, *From centre* does not and *Spread* does (its drums have
+/// no off-centre recording, ADR 0200 amended); on the jazz kit Spread's tip says what it does
+/// in a musician's words; then each state the table names, through the face's own rule.
 #[test]
 fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
     use cantus_core::inst::tympanum_kit::PieceKind;
@@ -618,23 +619,26 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
             .clone()
     };
     assert!(
-        line("Spread").contains("sloppy drummer"),
+        line("Spread").contains("changes nothing"),
         "{}",
         line("Spread")
     );
-    for live in ["From centre", "Spread", "Ring", "Tune"] {
+    for live in ["From centre", "Ring", "Tune"] {
         assert!(!line(live).contains("changes nothing"), "{}", line(live));
     }
 
     use tympanum::def::{def_of, idle_key};
     let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
-    // The studio kit, model 1: Ring, From centre and a drum's Spread heard; Never twice, Wires
-    // and a cymbal's Spread not.
+    // The studio kit, model 1: Ring and From centre heard; Never twice, Wires and Spread not.
     assert_eq!(idle_key(&spec, "ring"), None);
     assert_eq!(idle_key(&spec, "tune"), None);
     assert_eq!(idle_key(&spec, "p1.pos"), None);
     assert_eq!(idle_key(&spec, "p1.damp"), None);
-    assert_eq!(idle_key(&spec, "p1.spread"), None);
+    assert_eq!(
+        idle_key(&spec, "p1.spread"),
+        Some("tympanum.idle.spread_unmeasured"),
+        "the studio kit was not recorded off the centre"
+    );
     assert_eq!(idle_key(&spec, "vary"), Some("tympanum.idle.vary_modelled"));
     assert_eq!(
         idle_key(&spec, "p1.wires"),
@@ -682,6 +686,16 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
         None,
         "the jazz snare scatters under model 7"
     );
+    let jazz = def_of(&spec);
+    for p in &jazz.pieces {
+        let want = match p.kind {
+            PieceKind::Snare | PieceKind::RackTom | PieceKind::FloorTom => None,
+            PieceKind::Kick => Some("tympanum.idle.spread_unmeasured"),
+            _ => Some("tympanum.idle.spread_cymbal"),
+        };
+        let key = format!("p{}.spread", p.index);
+        assert_eq!(idle_key(&spec, &key), want, "{key}: {:?}", p.kind);
+    }
     assert_eq!(
         idle_key(&spec, "p1.wires"),
         None,
@@ -725,6 +739,7 @@ fn a_control_the_engine_does_not_hear_says_so_on_the_help_line() {
         "tympanum.what.wires",
         "tympanum.idle.spread_cymbal",
         "tympanum.idle.spread_struck",
+        "tympanum.idle.spread_unmeasured",
         "tympanum.what.spread",
         "tympanum.idle.pos_recorded",
         "tympanum.idle.pos_struck",

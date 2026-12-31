@@ -50,7 +50,8 @@ pub fn inks(s: &Style) -> Inks {
         strong: mix(t.grid_bar, t.text_dim, 0.30),
         foot: d.arr_beat,
         snap: ensure_contrast(d.arr_snap, ground, 3.0),
-        playhead: t.text,
+        // r51:desk — the playhead in the accent (board «Regla que guía»; was the words' ink).
+        playhead: ensure_contrast(t.highlight, ground, 4.5),
     }
 }
 

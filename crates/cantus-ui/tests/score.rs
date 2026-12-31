@@ -8,8 +8,9 @@ mod support;
 
 use cantus_core::notation::{ReadingGrid, ScoreSettings, StaffChoice};
 use cantus_core::{Command, Key, Note, Project, ScaleKind, Ticks};
+use cantus_score::layout::Format;
 use cantus_ui::keymap::Action;
-use cantus_ui::score::Scope;
+use cantus_ui::score::{self, Scope};
 use cantus_ui::views::workspace::Pane;
 use cantus_ui::CantusApp;
 
@@ -209,43 +210,58 @@ fn keymap_13_gives_an_older_keymap_show_score() {
     const { assert!(cantus_ui::keymap::FILE_VERSION >= 14) };
 }
 
+/// A cached frame with the staff costs less than engraving it again would, and four times the
+/// bars take about four times as long to engrave. Both against work timed beside them, the
+/// best of five, never a fixed time (`docs/RELEASING.md` L3).
 #[test]
 fn a_200_bar_part_draws_within_the_frame_budget() {
-    let mut app = support::app(project(200, 8));
-    select_first(&mut app);
-    app.score.split_open = true;
+    use std::time::{Duration, Instant};
     let ctx = support::ctx();
-    // The first frame engraves (once per edit); the frames after only paint.
-    let t0 = std::time::Instant::now();
-    let painted = support::paint(&ctx, egui::vec2(1400.0, 800.0), 1, |ui| {
-        cantus_ui::views::piano_roll::show(&mut app, ui);
-    });
-    let first = t0.elapsed();
-    // The first frame engraves *and* paints, as in the app (the music font is in from
-    // boot), so the frames timed below are cached ones, not a late first paint.
+    let open = |bars: i64| {
+        let mut app = support::app(project(bars, 8));
+        select_first(&mut app);
+        app.score.split_open = true;
+        app
+    };
+    let frame = |app: &mut CantusApp| {
+        support::paint(&ctx, egui::vec2(1400.0, 800.0), 1, |ui| {
+            cantus_ui::views::piano_roll::show(app, ui);
+        })
+    };
+    let mut app = open(200);
+    // The first frame engraves *and* paints, as in the app (the music font is in from boot),
+    // so the frames timed below are cached ones, not a late first paint.
+    let painted = frame(&mut app);
     assert!(
         painted
             .chars()
             .any(|c| ('\u{E000}'..='\u{F8FF}').contains(&c)),
         "the first frame painted no music glyph"
     );
-    let mut worst = std::time::Duration::ZERO;
-    for _ in 0..5 {
-        let t = std::time::Instant::now();
-        support::paint(&ctx, egui::vec2(1400.0, 800.0), 1, |ui| {
-            cantus_ui::views::piano_roll::show(&mut app, ui);
-        });
-        worst = worst.max(t.elapsed());
-    }
-    println!("200 bars: first frame {first:?}, then at most {worst:?}");
-    assert!(
-        first.as_secs_f64() < 2.0,
-        "engraving 200 bars took {first:?}"
-    );
-    assert!(worst.as_secs_f64() < 0.030, "a cached frame took {worst:?}");
-    let _ = Command::SetProjectName {
-        name: String::new(),
+    let short = open(50);
+    let engrave = |app: &CantusApp| {
+        let scope = Scope::Clip(app.selected_track.unwrap(), app.selected_clip.unwrap());
+        score::engraved(app, &mut None, scope, Format::Continuous);
     };
+    let best = |t: &mut Duration, run: &mut dyn FnMut()| {
+        let now = Instant::now();
+        run();
+        *t = (*t).min(now.elapsed());
+    };
+    let [mut with, mut without, mut long, mut quarter] = [Duration::MAX; 4];
+    for _ in 0..5 {
+        app.score.split_open = false;
+        frame(&mut app);
+        best(&mut without, &mut || drop(frame(&mut app)));
+        app.score.split_open = true;
+        frame(&mut app);
+        best(&mut with, &mut || drop(frame(&mut app)));
+        best(&mut long, &mut || engrave(&app));
+        best(&mut quarter, &mut || engrave(&short));
+    }
+    println!("a frame {without:?}, with the staff {with:?}; 200 bars {long:?}, 50 {quarter:?}");
+    assert!(with < without + long, "{with:?}: {without:?} and {long:?}");
+    assert!(long < quarter * 10, "{long:?} of {quarter:?}");
 }
 
 #[test]

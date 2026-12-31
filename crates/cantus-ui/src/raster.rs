@@ -169,11 +169,29 @@ impl Canvas {
                     &mesh.vertices[tri[2] as usize],
                 ];
                 let p: Vec<(f32, f32)> = v.iter().map(|v| (v.pos.x * ppp, v.pos.y * ppp)).collect();
-                let area =
-                    (p[1].0 - p[0].0) * (p[2].1 - p[0].1) - (p[2].0 - p[0].0) * (p[1].1 - p[0].1);
-                if area.abs() < 1e-9 {
+                // r51:window — watertight: each edge's function is computed from its two
+                // vertices alone, in one fixed form, and compared with zero unnormalised. Two
+                // triangles sharing an edge compute it from the same two points in the other
+                // order, which IEEE arithmetic makes the exact negation, so a pixel centre is
+                // inside one, the other or exactly on the edge (and then the top-left rule
+                // gives it to one). The old test divided by each triangle's own area and
+                // allowed 1e-6 either way: beside a sliver (a rounded rect's corner row) the
+                // same distance from the shared edge is 1e-8 in the large triangle and 6e-6 in
+                // the sliver, inside neither — a one-pixel hole at the menus' centre
+                // (`menus_audit`, Slate Paper's clip menu).
+                let q: [(f64, f64); 3] = [
+                    (p[0].0 as f64, p[0].1 as f64),
+                    (p[1].0 as f64, p[1].1 as f64),
+                    (p[2].0 as f64, p[2].1 as f64),
+                ];
+                let edge = |a: (f64, f64), b: (f64, f64), px: f64, py: f64| {
+                    (a.0 - px) * (b.1 - py) - (b.0 - px) * (a.1 - py)
+                };
+                let area = edge(q[1], q[2], q[0].0, q[0].1);
+                if area == 0.0 || !area.is_finite() {
                     continue;
                 }
+                let sign = area.signum();
                 let minx = p
                     .iter()
                     .map(|q| q.0)
@@ -214,7 +232,7 @@ impl Canvas {
                 // or a left one. Without it, a pixel on the edge two triangles share is
                 // blended twice, which shows as a seam wherever a mesh is translucent.
                 let top_left = |i: usize| {
-                    let (a, b) = (p[(i + 1) % 3], p[(i + 2) % 3]);
+                    let (a, b) = (q[(i + 1) % 3], q[(i + 2) % 3]);
                     let (dx, dy) = if area > 0.0 {
                         (b.0 - a.0, b.1 - a.1)
                     } else {
@@ -223,23 +241,25 @@ impl Canvas {
                     (dy == 0.0 && dx > 0.0) || dy < 0.0
                 };
                 let tl = [top_left(0), top_left(1), top_left(2)];
-                const ON_EDGE: f32 = 1e-6;
                 for y in miny.max(0)..maxy.min(self.height as i64) {
                     for x in minx.max(0)..maxx.min(self.width as i64) {
                         let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
                         if px < cx0 || px >= cx1 || py < cy0 || py >= cy1 {
                             continue;
                         }
-                        let w0 =
-                            ((p[1].0 - px) * (p[2].1 - py) - (p[2].0 - px) * (p[1].1 - py)) / area;
-                        let w1 =
-                            ((p[2].0 - px) * (p[0].1 - py) - (p[0].0 - px) * (p[2].1 - py)) / area;
-                        let w2 =
-                            ((p[0].0 - px) * (p[1].1 - py) - (p[1].0 - px) * (p[0].1 - py)) / area;
-                        let inside = |w: f32, i: usize| w > ON_EDGE || (w >= -ON_EDGE && tl[i]);
-                        if !(inside(w0, 0) && inside(w1, 1) && inside(w2, 2)) {
+                        let (fx, fy) = (px as f64, py as f64);
+                        let e = [
+                            edge(q[1], q[2], fx, fy) * sign,
+                            edge(q[2], q[0], fx, fy) * sign,
+                            edge(q[0], q[1], fx, fy) * sign,
+                        ];
+                        let inside = |i: usize| e[i] > 0.0 || (e[i] == 0.0 && tl[i]);
+                        if !(inside(0) && inside(1) && inside(2)) {
                             continue;
                         }
+                        let n = area.abs();
+                        let (w0, w1, w2) =
+                            ((e[0] / n) as f32, (e[1] / n) as f32, (e[2] / n) as f32);
                         let u = w0 * v[0].uv.x + w1 * v[1].uv.x + w2 * v[2].uv.x;
                         let vv = w0 * v[0].uv.y + w1 * v[1].uv.y + w2 * v[2].uv.y;
                         let t = textures.sample(mesh.texture_id, u, vv);
@@ -481,6 +501,83 @@ mod tests {
             shot.px.iter().any(|p| *p != first),
             "the shot shows the word"
         );
+    }
+
+    /// One mesh of `tris` (points in pixels) in `c`, painted on a black canvas.
+    fn painted(w: usize, h: usize, tris: &[[(f32, f32); 3]], c: Color32) -> Canvas {
+        let mut mesh = egui::epaint::Mesh::default();
+        for t in tris {
+            let base = mesh.vertices.len() as u32;
+            for &(x, y) in t {
+                mesh.colored_vertex(egui::pos2(x, y), c);
+            }
+            mesh.add_triangle(base, base + 1, base + 2);
+        }
+        let prims = [egui::epaint::ClippedPrimitive {
+            clip_rect: egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w as f32, h as f32)),
+            primitive: Primitive::Mesh(mesh),
+        }];
+        let mut canvas = Canvas::new(w, h, Color32::BLACK);
+        canvas.paint(&prims, &Textures::default(), 1.0);
+        canvas
+    }
+
+    /// r51:window — two triangles that share an edge leave no hole on it and cover no pixel
+    /// twice. The pair is the one `menus_audit` found (Slate Paper's clip menu): a body
+    /// triangle and a corner row's sliver on its diagonal, the pixel centre (346.5, 395.5)
+    /// 1e-8 of the large one's area from the edge and 6e-6 of the sliver's — the old test's
+    /// ±1e-6 counted it in neither.
+    #[test]
+    fn two_triangles_sharing_an_edge_leave_no_hole_and_no_seam() {
+        let big = [(216.5, 616.5263), (476.5, 616.5263), (216.5, 174.47368)];
+        let sliver = [
+            (216.5, 174.47368),
+            (476.5, 616.5263),
+            (216.60127, 173.44547),
+        ];
+        // Opaque: the pixel is painted.
+        let c = painted(500, 700, &[big, sliver], Color32::WHITE);
+        assert_eq!(
+            c.pixel(346, 395),
+            [255, 255, 255, 255],
+            "no hole at the centre"
+        );
+        // Half see-through: every pixel either triangle covers is blended exactly once.
+        let half = Color32::from_rgba_premultiplied(128, 128, 128, 128);
+        let c = painted(500, 700, &[big, sliver], half);
+        let once = c.pixel(346, 395);
+        assert_eq!(once, [128, 128, 128, 255], "blended once");
+        // A square split on its diagonal, whose pixel centres lie exactly on it: each
+        // painted once, none missed.
+        let sq = [(0.0, 0.0), (64.0, 0.0), (64.0, 64.0)];
+        let sq2 = [(0.0, 0.0), (64.0, 64.0), (0.0, 64.0)];
+        for c in [
+            painted(64, 64, &[sq, sq2], half),
+            painted(64, 64, &[sq2, sq], half),
+        ] {
+            for y in 0..64 {
+                for x in 0..64 {
+                    assert_eq!(c.pixel(x, y), once, "({x}, {y})");
+                }
+            }
+        }
+        // A fan round one centre (a rounded rect's interior, a dial): every pixel once.
+        let centre = (40.25, 40.5);
+        let ring: Vec<(f32, f32)> = (0..23)
+            .map(|i| {
+                let a = i as f32 / 23.0 * std::f32::consts::TAU;
+                (centre.0 + 33.0 * a.cos(), centre.1 + 33.0 * a.sin())
+            })
+            .collect();
+        let fan: Vec<[(f32, f32); 3]> = (0..23)
+            .map(|i| [centre, ring[i], ring[(i + 1) % 23]])
+            .collect();
+        let c = painted(80, 80, &fan, half);
+        for y in 18..63 {
+            for x in 18..63 {
+                assert_eq!(c.pixel(x, y), once, "the fan at ({x}, {y})");
+            }
+        }
     }
 
     #[test]

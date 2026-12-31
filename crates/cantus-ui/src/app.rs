@@ -498,8 +498,7 @@ impl CantusApp {
         self.set_status(t("smp.cache.cleared"));
     }
 
-    /// Put the application together from what the boot gathered: the files read, the
-    /// engine opened, the MIDI ports scanned, the plug-in database loaded.
+    /// [`Self::assemble_boxed`], by value (the tests' way; the boot never moves it).
     #[allow(clippy::too_many_arguments)]
     pub fn assemble(
         ctx: &egui::Context,
@@ -511,6 +510,34 @@ impl CantusApp {
         owner_window: Option<raw_window_handle::RawWindowHandle>,
         stress: bool,
     ) -> Self {
+        *Self::assemble_boxed(
+            ctx,
+            files,
+            project,
+            engine,
+            midi,
+            plugin_db,
+            owner_window,
+            stress,
+        )
+    }
+
+    /// Put the application together from what the boot gathered: the files read, the
+    /// engine opened, the MIDI ports scanned, the plug-in database loaded. Boxed from the
+    /// start (round 51): over 100 KB by value in every frame on the way, with the first
+    /// compile running under them, had outgrown the start-up's share of a 1 MB main thread
+    /// (`tests/stack_budget.rs`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn assemble_boxed(
+        ctx: &egui::Context,
+        files: Files,
+        project: Option<Project>,
+        engine: EngineHandle,
+        midi: Option<MidiInputs>,
+        plugin_db: Option<cantus_host::PluginDb>,
+        owner_window: Option<raw_window_handle::RawWindowHandle>,
+        stress: bool,
+    ) -> Box<Self> {
         let Files {
             settings,
             settings_path,
@@ -562,6 +589,8 @@ impl CantusApp {
             Some((db, db_file)),
         );
         app.peaks.set_disk_cache(Some(peak_cache));
+        // r51:conductor — what the song kept of its Score pane.
+        crate::score_scope::read_back(&mut app);
         // Issue #1 (ADR 0146): the desktop's window watched, traced when asked.
         app.window_watch = crate::window_watch::Watch::for_window();
         // The pitch editor's analyses, beside the peaks (round 28, ADR 0054).
@@ -713,7 +742,7 @@ impl CantusApp {
         isolation: Option<cantus_core::PluginIsolation>,
         path: Option<PathBuf>,
     ) -> Self {
-        Self::from_parts_db(project, engine, stress, isolation, path, None)
+        *Self::from_parts_db(project, engine, stress, isolation, path, None)
     }
 
     /// [`Self::from_parts_at`] with a plug-in database and where it is kept (the boot's,
@@ -725,13 +754,12 @@ impl CantusApp {
         isolation: Option<cantus_core::PluginIsolation>,
         path: Option<PathBuf>,
         db: Option<(cantus_host::PluginDb, PathBuf)>,
-    ) -> Self {
+    ) -> Box<Self> {
         let audio_error = if engine.is_live() {
             None
         } else {
             Some(crate::i18n::t("devices.no_device"))
         };
-        let autosave_dir = data_dir().join("autosave");
         // No plug-in database of the user's here: the boot reads it and `assemble` puts it
         // in place (with where it is kept). An app built from parts — the tests, the shots —
         // knows only the plug-ins it is given, whatever this computer has installed (round
@@ -751,7 +779,31 @@ impl CantusApp {
                 welcome_project()
             }
         });
-        let mut app = CantusApp {
+        let mut app = Self::at_start(project, engine, plugins, stress);
+        app.select_first();
+        app.sync_live_track();
+        if let Some(e) = audio_error {
+            app.set_error(tf("status.audio_failed", &[("error", &e)]));
+        }
+        app.path = path;
+        app.engine.frozen.set_app_dir(crate::freeze::app_dir());
+        // Automatic crossfades as the settings say (ADR 0070).
+        app.apply_editing_settings();
+        app.sync_engine();
+        app
+    }
+
+    /// The application with everything at its start, boxed. In a frame of its own, gone
+    /// before anything works on it: this one holds the whole value while it is written.
+    #[inline(never)]
+    fn at_start(
+        project: Project,
+        engine: EngineHandle,
+        plugins: cantus_host::PluginHost,
+        stress: bool,
+    ) -> Box<Self> {
+        let autosave_dir = data_dir().join("autosave");
+        Box::new(CantusApp {
             bus: CommandBus::new(project),
             engine,
             path: None,
@@ -895,18 +947,7 @@ impl CantusApp {
             stage: Default::default(),      // r35:stage
             dance_live: Default::default(), // r35:dancer
             editor: Default::default(),     // r36:editor
-        };
-        app.select_first();
-        app.sync_live_track();
-        if let Some(e) = audio_error {
-            app.set_error(tf("status.audio_failed", &[("error", &e)]));
-        }
-        app.path = path;
-        app.engine.frozen.set_app_dir(crate::freeze::app_dir());
-        // Automatic crossfades as the settings say (ADR 0070).
-        app.apply_editing_settings();
-        app.sync_engine();
-        app
+        })
     }
 
     // ---- project access -------------------------------------------------------------
@@ -1085,10 +1126,12 @@ impl CantusApp {
 
     pub(crate) fn validate_selection(&mut self) {
         let p = self.bus.project();
+        let mut track_gone = false;
         if let Some(t) = self.selected_track {
             if p.track(t).is_none() {
                 self.selected_track = None;
                 self.selected_clip = None;
+                track_gone = true;
             }
         }
         if let (Some(t), Some(c)) = (self.selected_track, self.selected_clip) {
@@ -1109,6 +1152,14 @@ impl CantusApp {
         }
         if self.selected_track.is_none() {
             self.select_first();
+        }
+        // r51:auto — the strip chosen with a track that is gone, and unused without it, is let
+        // go with it: undoing a new track leaves the desk as it was (ADR 0199).
+        let p = self.bus.project();
+        let unused = |s| p.strip(s).is_some_and(|s| p.strip_is_free(s));
+        if track_gone && self.selected_strip.is_some_and(unused) {
+            let first = self.selected_track.and_then(|t| p.track(t));
+            self.selected_strip = first.and_then(|t| t.strip);
         }
     }
 
@@ -1204,6 +1255,10 @@ impl CantusApp {
         crate::kit::fader::set_cap(self.appearance.fader); // r37:finish
         crate::kit::knob_slate::set_desk(self.appearance.knob); // r43:polish
         theme::apply(&t, &ctx);
+        self.apply_track_colours(&t); // r51:theme — what new tracks take (ADR 0201)
+        let on = self.appearance.quiet_light; // r51:theme — the picture past the song's end
+        let light = on.then(|| crate::theme_light::of(&t.light)).flatten();
+        self.arrangement.light.wear(light);
         self.appearance_page.system_dark = dark;
     }
 
@@ -1234,7 +1289,17 @@ impl CantusApp {
             log::warn!("cannot write appearance file: {e}");
         }
         self.appearance_watch.saw_write(&self.appearance_path);
+        self.remember_splash();
+    }
+
+    /// Leave the logo the splash should show where the next launch finds it: the user's
+    /// own when it is worn and read (r51:panels), else the chosen one of Cantus's.
+    fn remember_splash(&mut self) {
+        if self.scratch {
+            return;
+        }
         let logo = self.appearance.logo;
+        let own = self.own_logo_image();
         let themed = logo.tint != crate::kit::logo::Tint::Original;
         let key = (
             logo,
@@ -1243,10 +1308,40 @@ impl CantusApp {
             } else {
                 0
             },
+            own.as_ref().map(|o| o.id),
         );
         if self.appearance_page.remembered != Some(key) {
             self.appearance_page.remembered = Some(key);
-            crate::boot::remember_logo(logo, &crate::kit::tokens::current());
+            crate::boot::remember_logo(logo, &crate::kit::tokens::current(), own);
+        }
+    }
+
+    /// The folder the settings live in (the appearance file's): the user's own logo is
+    /// copied there, never into a song (r51:panels).
+    pub fn settings_dir(&self) -> std::path::PathBuf {
+        self.appearance_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(config_dir)
+    }
+
+    /// The user's own logo, when it is worn and has been read (a worker reads it the first
+    /// time; until then, and if it cannot be read, Cantus's is worn).
+    pub fn own_logo_image(&self) -> Option<std::sync::Arc<crate::kit::logo_own::OwnImage>> {
+        let own = self.appearance.own_logo.as_ref().filter(|o| o.on)?;
+        match crate::kit::logo_own::current(&self.settings_dir(), &own.file) {
+            crate::kit::logo_own::Now::Ready(img) => Some(img),
+            _ => None,
+        }
+    }
+
+    /// r51:panels — the window's icon and the splash follow the user's own logo once it is
+    /// read; a steady frame only compares two ids.
+    pub fn sync_own_logo(&mut self) {
+        let want = self.own_logo_image();
+        if self.window_icon.wanted_own() != want.as_ref().map(|o| o.id) {
+            self.window_icon.want_own(want);
+            self.remember_splash();
         }
     }
 
@@ -2684,6 +2779,11 @@ impl CantusApp {
     /// The keys' focus follows the area the keyboard moved to (round 39, ADR 0110): the
     /// arrows and M / S act where the focused tab is lit.
     pub fn follow_area_focus(&mut self, pane: Pane) {
+        // r51:conductor — the score's keys go with it; the staff under the roll is the roll's.
+        let staff = pane == Pane::PianoRoll && self.score.place == views::score_view::Place::Split;
+        if pane != Pane::Score && !staff {
+            self.score.let_go();
+        }
         match pane {
             Pane::Arrangement => self.focus = EditFocus::Arrangement,
             Pane::PianoRoll | Pane::ChannelRack => self.focus = EditFocus::PianoRoll,
@@ -2693,10 +2793,15 @@ impl CantusApp {
     }
 
     pub fn focus_arrangement(&mut self) {
+        self.score.let_go(); // r51:conductor
         self.focus = EditFocus::Arrangement;
     }
 
     pub fn focus_piano_roll(&mut self) {
+        // r51:conductor — a press on the staff under the roll is one on the roll too.
+        if self.score.place != views::score_view::Place::Split {
+            self.score.let_go();
+        }
         self.focus = EditFocus::PianoRoll;
     }
 
@@ -2727,7 +2832,15 @@ impl CantusApp {
         // to the same place a bar on, the rest keep their spacing.
         let p = self.project();
         let bar_from = |from: Ticks| crate::views::bars::add_bars(p, from, direction) - from;
-        if self.editing_clips() {
+        // r51:conductor — the notes selected on the score, whatever clips they are in.
+        if self.score_moves() {
+            let step = if by_bar || self.piano_roll.grid == crate::views::bars::BAR_GRID {
+                bar_from(self.score_first().unwrap_or(self.engine.position()))
+            } else {
+                Ticks(self.piano_roll.grid.0 * direction)
+            };
+            self.score_nudge(step);
+        } else if self.editing_clips() {
             // The *Bar* grid steps a bar of the metre too (review 5).
             let step = if by_bar || self.arrangement.grid == crate::views::bars::BAR_GRID {
                 let first = self
@@ -3226,6 +3339,10 @@ impl CantusApp {
     /// silently did nothing would be worse than one that moves by the unit the layout
     /// actually has.
     pub fn transpose_selection(&mut self, semitones: i32) {
+        // r51:conductor — over several clips the selection is the score's.
+        if self.score_spans() {
+            return self.score_transpose(semitones);
+        }
         let Some((t, c, sel)) = self.selected_note_values() else {
             return;
         };
@@ -3309,17 +3426,26 @@ impl CantusApp {
         };
         let start = sel.iter().map(|n| n.start).min().unwrap_or(Ticks::ZERO);
         let end = sel.iter().map(|n| n.end()).max().unwrap_or(Ticks::ZERO);
+        let clip = self.project().track(t).and_then(|tr| tr.clip(c));
+        let to_tl = clip.map_or(Ticks::ZERO, |clip| clip.start - clip.offset);
+        let offset = self.copies_offset(to_tl + start, end - start);
+        let (commands, ids) = self.copies_after(t, c, &sel, offset);
+        if self.exec(Command::Batch {
+            label_key: "cmd.duplicate".into(),
+            commands,
+        }) {
+            self.selected_notes = ids;
+        }
+    }
+
+    /// How far after notes that begin at `from` on the timeline and last `span` their copies
+    /// go: `span` rounded up to the grid.
+    pub(crate) fn copies_offset(&self, from: Ticks, span: Ticks) -> Ticks {
         let grid = self.piano_roll.grid;
-        let span = end - start;
-        let offset = if grid == crate::views::bars::BAR_GRID {
+        if grid == crate::views::bars::BAR_GRID {
             // Whole bars of the metre where the notes are, through its changes (review 5):
             // the fewest that hold the span, the copy at the same place in its bar.
             let p = self.project();
-            let to_tl = p
-                .track(t)
-                .and_then(|tr| tr.clip(c))
-                .map_or(Ticks::ZERO, |clip| clip.start - clip.offset);
-            let from = to_tl + start;
             let mut k = 1;
             loop {
                 let o = crate::views::bars::add_bars(p, from, k) - from;
@@ -3330,7 +3456,18 @@ impl CantusApp {
             }
         } else {
             Ticks(((span.0 + grid.0 - 1) / grid.0).max(1) * grid.0)
-        };
+        }
+    }
+
+    /// The commands that copy `sel`, notes of a clip, `offset` later in it, and the copies.
+    pub(crate) fn copies_after(
+        &mut self,
+        t: TrackId,
+        c: ClipId,
+        sel: &[cantus_core::Note],
+        offset: Ticks,
+    ) -> (Vec<Command>, Vec<cantus_core::NoteId>) {
+        let end = sel.iter().map(|n| n.end()).max().unwrap_or(Ticks::ZERO);
         let copies: Vec<_> = sel
             .iter()
             .map(|n| {
@@ -3370,12 +3507,7 @@ impl CantusApp {
         // ...and the copies of a linked clip that showed what it showed (ADR 0037).
         let follow = cantus_core::links::follow_window(self.project(), (t, c), &commands);
         commands.extend(follow);
-        if self.exec(Command::Batch {
-            label_key: "cmd.duplicate".into(),
-            commands,
-        }) {
-            self.selected_notes = ids;
-        }
+        (commands, ids)
     }
 
     // ---- appearance -----------------------------------------------------------------
@@ -3485,9 +3617,27 @@ impl CantusApp {
         self.auditions.push((track, pitch, Instant::now()));
     }
 
+    /// r51:conductor — sound these notes together (a move on the score). What a track of
+    /// theirs was still sounding stops first, so a key held down plays each step and piles
+    /// nothing up.
+    pub fn audition_together(&mut self, notes: &[(TrackId, u8)]) {
+        let mut i = 0;
+        while i < self.auditions.len() {
+            if notes.iter().any(|(t, _)| *t == self.auditions[i].0) {
+                let (track, pitch, _) = self.auditions.remove(i);
+                self.engine.note_off(track, pitch);
+            } else {
+                i += 1;
+            }
+        }
+        for (track, pitch) in notes {
+            self.audition(*track, *pitch);
+        }
+    }
+
     /// r39:el-views — the pitches a click on the keyboard is sounding on `track` now, as
     /// a 128-bit set (the piano roll lights those keys).
-    pub(crate) fn auditioned(&self, track: TrackId) -> u128 {
+    pub fn auditioned(&self, track: TrackId) -> u128 {
         self.auditions
             .iter()
             .filter(|(t, p, _)| *t == track && *p < 128)
@@ -3507,7 +3657,7 @@ impl CantusApp {
     // ---- files ----------------------------------------------------------------------
 
     pub fn new_project(&mut self) {
-        self.replace_project(welcome_project());
+        self.replace_project(self.new_in_the_look(welcome_project())); // r51:theme
     }
 
     /// Put `project` on the bus in the open one's place: the one way every replacement
@@ -3540,6 +3690,7 @@ impl CantusApp {
     /// word: it knows an insert by its id, place and kind.
     pub(crate) fn other_project(&mut self) {
         self.epoch += 1;
+        crate::score_scope::read_back(self); // r51:conductor
         let old = std::mem::take(&mut *self.fx);
         self.fx.pos = old.pos;
         self.fx.injected = old.injected;
@@ -4428,6 +4579,10 @@ impl CantusApp {
             Cut => self.clipboard_cut(),
             Copy => self.clipboard_copy(),
             Paste => self.clipboard_paste(),
+            // r51:conductor — the notes selected on the score, whatever clips they are in.
+            Duplicate if self.score_moves() => self.score_duplicate(),
+            Quantize if self.score_moves() => self.score_quantize(),
+            Delete if self.score_moves() => self.score_delete(),
             Duplicate => {
                 if self.editing_clips() {
                     self.duplicate_clips();
@@ -4442,6 +4597,9 @@ impl CantusApp {
                     self.select_all_notes();
                 }
             }
+            // r51:window — the Select section's other two (board W15).
+            SelectSameColor => self.select_same_color(),
+            InvertSelection => self.invert_selection(),
             Delete => {
                 // A cable selected on the focused desk is what Delete means there — never
                 // the notes still selected in the piano roll (round 25).
@@ -4537,8 +4695,12 @@ impl CantusApp {
             SelectLinked => self.select_linked(),
             LinkTo => self.open_link_picker(None),
             // In the mixer the arrows walk the strips (§10).
-            NudgeLeft if self.focus == EditFocus::Mixer => self.step_strip(-1),
-            NudgeRight if self.focus == EditFocus::Mixer => self.step_strip(1),
+            NudgeLeft if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(-1)
+            }
+            NudgeRight if self.focus == EditFocus::Mixer && !self.score_moves() => {
+                self.step_strip(1)
+            }
             NudgeLeft => self.nudge(-1, false),
             NudgeRight => self.nudge(1, false),
             NudgeLeftBar => self.nudge(-1, true),
@@ -4564,6 +4726,9 @@ impl CantusApp {
                 views::arrangement::tools::pick_by_key(self, action);
             }
             ToolZoom => {}
+            // r51:window — the Edit menu's magnet and following, as the menu does them.
+            ToggleSnap => self.arrangement.snap = !self.arrangement.snap,
+            ToggleFollow => self.arrangement.follow = !self.arrangement.follow,
             GridTriplets => {
                 use views::arrangement::tools::toggle_triplets;
                 if self.focus == EditFocus::Arrangement {
@@ -4997,6 +5162,8 @@ impl CantusApp {
     /// floating windows. `eframe::App::ui` calls it; so do the splash (`crate::boot`) once
     /// the application is up, and the whole-window screenshots.
     pub fn frame(&mut self, root: &mut egui::Ui) {
+        // r51:panels — the user's own logo, once read, for the window's icon and the splash.
+        self.sync_own_logo();
         crate::font_fallback::note_input(root.ctx());
         crate::font_fallback::poll(root.ctx());
         let ctx = root.ctx().clone();
@@ -5046,6 +5213,9 @@ impl CantusApp {
         crate::macos::open::serve(self, ctx);
         self.engine.poll();
         self.inst.prune_scenes(self.bus.project(), self.epoch); // r40:fix-f
+        let parked = &self.editors.inst; // r51:halitus
+        self.inst
+            .keep_stands(|id| parked.iter().any(|(t, _)| t.0 == id));
         self.tick_play_count_in();
         // The playhead's wrap, before anything this frame is recorded (review 4, #17).
         self.note_playhead();
@@ -5380,25 +5550,30 @@ fn layout_name_dialog(ctx: &egui::Context, mut name: String) -> (String, bool, b
                 Some(crate::kit::field::Event::Cancel) => close = true,
                 None => {}
             }
-            let buttons = Rect::from_min_max(
-                pos2(x0, rect.bottom() - 44.0 * k),
-                pos2(x1, rect.bottom() - 14.0 * k),
+            // r51:panels — board 11's footer: Esc at the left, Cancel and Save at the right.
+            let foot = Rect::from_min_max(
+                pos2(
+                    x0,
+                    rect.bottom() - 14.0 * k - s.s(crate::kit::dialog::HEIGHT) - 26.0 * k,
+                ),
+                pos2(x1, rect.bottom()),
             );
             let mut row = ui.new_child(
                 egui::UiBuilder::new()
-                    .max_rect(buttons)
-                    .layout(egui::Layout::right_to_left(egui::Align::Center)),
+                    .max_rect(foot)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
             );
             let ok = !name.trim().is_empty();
-            if views::audio_parts::button(&mut row, &t("layout.save"), true, ok, 90.0).clicked() {
-                save = true;
-            }
-            row.add_space(8.0 * k);
-            if views::audio_parts::button(&mut row, &t("layout.cancel"), false, true, 90.0)
-                .clicked()
-            {
-                close = true;
-            }
+            row.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer_with(
+                &mut row,
+                None,
+                Some(&t("layout.cancel")),
+                Some(&t("layout.save")),
+                ok,
+            );
+            save |= p.primary;
+            close |= p.cancel && !crate::kit::field::active(ui.ctx());
         });
     // Esc with the field already let go leaves the dialog too — when it is what opened
     // last (r39:ux-b, ADR 0110).

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halitus, the saxophone</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Back to the site</a></header>
+<main>
+<h1 id="halitus-the-saxophone">Halitus, the saxophone</h1>
+<p><em>Cantus 0.1.0-beta.26 · <a href="../es/halitus.html">Leer en español</a> · back to the <a href="index.html">manual</a></em></p>
+<p>Halitus is an alto and a tenor saxophone that are <strong>played, not replayed</strong>: there is no recording in it and nothing to download. A reed beats against its mouthpiece, the air column of the fingering you play answers it, and the sound leaves through the open holes and the bell. A modelled player blows it, tongues it and moves the lip.</p>
+<p>Its name is the Latin for breath (HA-li-tus).</p>
+<p><strong>Add it</strong> from the device picker (the <strong>+</strong> above the track headers, <em>Other instruments</em>). A new Halitus is a plain alto that slurs the notes you overlap.</p>
+<h2 id="playing-it">Playing it</h2>
+<ul>
+<li><strong>One note at a time</strong>, as on a real saxophone. A chord plays only its last note.</li>
+<li><strong>Overlap two notes</strong> and the second is <strong>slurred</strong>: the fingers move and the breath goes on. <strong>Leave a gap</strong> and the tongue starts it again. <em>Overlapping notes: Tongued</em> starts every note with the tongue, overlapped or not.</li>
+<li><strong>Velocity</strong> sets how hard it is blown, from pianissimo to fortissimo. It changes the colour as well as the level: a loud saxophone is brighter.</li>
+<li><strong>With a breath controller</strong>, choose <em>Dynamic from: Breath</em> (CC2) and a held note swells and falls as you blow. <em>Expression</em> does the same from CC11. While one of them is chosen, the velocity no longer sets the dynamic: <strong>if the instrument seems stuck at one level, look there first</strong>.</li>
+<li><strong>The sustain pedal holds no note.</strong> A saxophone has none.</li>
+<li><strong>The pitch wheel</strong> bends by the <em>Bend range</em> (2 semitones unless you change it).</li>
+<li><strong>The range</strong> is the instrument's own: <strong>D♭3 to A♭5</strong> for the alto and <strong>A♭2 to E♭5</strong> for the tenor, as they sound (C4 is middle C). A note outside it is moved by octaves until it fits, and the editor says so.</li>
+</ul>
+<p>You write and play the notes <strong>as they sound</strong>. A saxophonist reads other names for them: the alto's part is written a major sixth higher, the tenor's a major ninth higher. To print a part for a player, choose the written pitch in the score.</p>
+<h2 id="the-controls">The controls</h2>
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td><strong>Instrument</strong></td><td>Alto or tenor</td></tr>
+<tr><td><strong>Air</strong></td><td>More of the breath's noise in the tone, 0 to 12 dB. At 0 there is only what the reed makes by itself</td></tr>
+<tr><td><strong>Vibrato</strong></td><td>How far the lip moves the pitch, 0 to 40 cents. At 0 there is none</td></tr>
+<tr><td><strong>Vibrato rate</strong></td><td>3 to 7 times a second</td></tr>
+<tr><td><strong>Dynamic from</strong></td><td>Velocity, Breath (CC2) or Expression (CC11)</td></tr>
+<tr><td><strong>Overlapping notes</strong></td><td>Slurred or Tongued</td></tr>
+<tr><td><strong>Transpose</strong>, <strong>Fine</strong></td><td>Semitones and cents</td></tr>
+<tr><td><strong>Bend range</strong></td><td>How far the pitch wheel goes</td></tr>
+<tr><td><strong>Seed</strong></td><td>Another set of the small variations a player never repeats</td></tr>
+<tr><td><strong>Gain</strong></td><td>The level that leaves it</td></tr>
+</table>
+<p>Every one of them, except the model a song was made with, can be automated and modulated. The project's <strong>tuning</strong> (Project ▸ Tuning) reaches Halitus like every pitched instrument.</p>
+<h2 id="the-window">The window</h2>
+<p><strong>Play</strong> shows the saxophone itself. While a note sounds:</p>
+<ul>
+<li>the keys its player holds are marked on the instrument, and again in the chart beside it, one box for each hand. The bar next to the first circle is the octave key, the thumb's;</li>
+<li>the breath lights the tube as far as the first open hole, and leaves there;</li>
+<li>beside it you read the note as it sounds, the note the player reads (<em>written</em>) and the dynamic, <em>pp</em> to <em>ff</em>. A note moved by octaves into the range says so.</li>
+</ul>
+<p>The breath's shape is computed from the note, the dynamic and the <em>Air</em>. It does not follow the swell of a held note. With nothing sounding, the instrument is at rest.</p>
+<p>On the right are the controls. <em>The reed</em> is the mouthpiece cut open: how far the reed swings at this dynamic, and how far in the breath breaks up. <em>Vibrato</em> draws the pitch over the start of a note. The brass line over the keyboard is the instrument's range.</p>
+<p><strong>You can also take hold of the pictures:</strong></p>
+<table>
+<tr><th>Drag</th><th>It does</th></tr>
+<tr><td><strong>The tube</strong>: press it, or drag along it</td><td>Plays the note whose first open hole is there. Shift adds the octave key</td></tr>
+<tr><td><strong>The mouthpiece</strong>, along its cork</td><td>Fine: on is sharper, off is flatter</td></tr>
+<tr><td><strong>The bell</strong>, up and down</td><td>Gain</td></tr>
+<tr><td><strong>The dot in the reed</strong></td><td>Air</td></tr>
+<tr><td><strong>The dot on the vibrato</strong>, up or sideways</td><td>Vibrato, and its rate</td></tr>
+</table>
+<p>Each drag is one undo step. A double-click on any of them, except the tube, puts it back at its default. Everything has its knob too.</p>
+<p><strong>Edit</strong> has the same controls with the reed and the vibrato large, and the reed's opening over one period of the note. <strong>⋯ ▸ Classic</strong> goes back to the plain view of cards.</p>
+<h2 id="presets">Presets</h2>
+<p>Four: <em>Alto, plain</em>, <em>Alto ballad</em>, <em>Tenor, plain</em> and <em>Smoky tenor</em>. The ballad and the smoky one have a vibrato and more air.</p>
+<h2 id="what-it-does-not-do-yet">What it does not do yet</h2>
+<ul>
+<li>Growl, slap tongue, altissimo and multiphonics are not in the model. Neither are the soprano and the baritone.</li>
+<li>Its held notes were compared with recordings of real saxophones one by one. Whole phrases have not been yet. If one sounds wrong to you, tell us which notes and how loud.</li>
+</ul>
+<h2 id="what-it-is-made-of">What it is made of</h2>
+<p>The bore's resonances and the way the holes and the bell radiate are computed for each fingering. The colour and the loudness at each dynamic were set from measurements of recorded saxophones: TinySOL, Good-sounds, Karoryfer Weresax, VCSL and SaxTimbre, credited in <em>About</em>. Halitus contains the measurements and none of the recordings.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Round 51 (w-editors): browser51
+# Every key here needs its twin in browser51.es.txt.
+browser51.starter_line = {pack} · {mb} MB · {licence}
+browser51.licence_by = {licence}, credit {author}
+browser51.key = {root} {mode}
+browser51.minor = minor
+browser51.major = major
+browser51.follow = Follows the tempo
+browser51.follow_tip = Follows the tempo: a sound whose name says its tempo plays at the song's, its pitch kept
+browser51.follow_none = Follows the tempo: this sound's name says no tempo, so it plays as it is

@@ -9,10 +9,11 @@ use super::paint::{self as p, ink1, ink2, ink3};
 use super::Style;
 use crate::app::CantusApp;
 use crate::i18n::t;
-use crate::kit::color::opaque;
+use crate::kit::color::mix;
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::Role;
 use crate::kit::with_brush;
+use crate::kit::Fill;
 use egui::{Align2, Id, Pos2, Rect, Sense, Ui, Vec2};
 use std::cell::RefCell;
 use std::fmt::Write as _;
@@ -148,11 +149,39 @@ thread_local! {
     static CACHE: RefCell<(Option<Key>, [String; 3])> = RefCell::new((None, Default::default()));
 }
 
-/// Where the parts sit from the well's left at 100 %: the graph, the CPU's value, the
-/// divider, the memory, the dropouts' pill (`dir-a`: 6, 46, 76, 84, 124).
+/// Where the parts sit from the well's left (round 51, the board «Estado que se lee»):
+/// «CPU», its gauge 34 wide, the load, then the memory; and the well's width.
+struct Parts {
+    gauge: f32,
+    value: f32,
+    cpu_end: f32,
+    ram: f32,
+    width: f32,
+}
+
+const GAUGE_W: f32 = 30.0;
+
+fn parts(ctx: &egui::Context, s: &Style) -> Parts {
+    let k = s.k;
+    let label = p::measure_key(ctx, "topbar.cpu", Role::Label, 11.0, s);
+    let value = p::measure(ctx, "100 %", Role::Body, 12.0, s);
+    let ram = p::measure(ctx, "999 MB", Role::Label, 11.0, s);
+    let gauge = 8.0 * k + label + 5.0 * k;
+    let value_x = gauge + GAUGE_W * k + 6.0 * k;
+    let cpu_end = value_x + value + 4.0 * k;
+    let ram_x = cpu_end + 4.0 * k;
+    let width = (ram_x + ram + 16.0 * k).max(142.0 * k);
+    Parts {
+        gauge,
+        value: value_x,
+        cpu_end,
+        ram: ram_x,
+        width,
+    }
+}
+
 pub fn width(ctx: &egui::Context, s: &Style) -> f32 {
-    let ram = p::measure(ctx, "999 MB", Role::Body, 12.0, s);
-    (84.0 * s.k + ram + 2.0 * s.k + 14.0 * s.k + 4.0 * s.k).max(142.0 * s.k)
+    parts(ctx, s).width
 }
 
 /// Every frame, whether the group is on the bar or folded: the RAM reading, the history,
@@ -215,11 +244,12 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         overruns: stats.overruns,
     };
     let row = p::row(r, s);
-    let well = Rect::from_min_size(row.min, Vec2::new(width(ui.ctx(), s), row.height()));
+    let pt = parts(ui.ctx(), s);
+    let well = Rect::from_min_size(row.min, Vec2::new(pt.width, row.height()));
     let busy = live && stats.load >= 0.7;
     let drops = if live { stats.overruns } else { 0 };
-    let cpu_r = Rect::from_min_max(well.min, Pos2::new(well.left() + 76.0 * k, well.bottom()));
-    let ram_r = Rect::from_min_max(Pos2::new(well.left() + 76.0 * k, well.top()), well.max);
+    let cpu_r = Rect::from_min_max(well.min, Pos2::new(well.left() + pt.cpu_end, well.bottom()));
+    let ram_r = Rect::from_min_max(Pos2::new(cpu_r.right(), well.top()), well.max);
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
         let (k_old, texts) = &mut *c;
@@ -232,19 +262,48 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
             ram_text(app.topbar.ram.bytes(), &mut texts[1]);
             count(&mut texts[2], drops);
         }
-        let h = &app.topbar.history;
         with_brush(ui.painter(), |b| {
             b.register(well, "perf", crate::kit::cap::WELL_KEY_TOKENS, &[]);
-            p::well(b, well, s, None);
-            let ink = if busy { p::busy(s) } else { ink3(s) };
-            let gr = Rect::from_min_size(
-                Pos2::new(well.left() + 6.0 * k, well.center().y - 6.0 * k),
-                Vec2::new(34.0 * k, 12.0 * k),
+            // r51:w-editors — one well with MIDI and the armed tracks beside it (the board).
+            let joined = app.topbar.status_well.filter(|u| u.contains(well.center()));
+            p::well(b, joined.unwrap_or(well), s, None);
+            // «CPU», quiet, then its gauge: a groove 6 high with the load in it (the
+            // meter's green, amber when busy) — round 45's line graph read as broken at
+            // 0 % (the board); the graph stays in the More panel.
+            let lr = Rect::from_min_max(
+                Pos2::new(well.left() + 8.0 * k, well.top()),
+                Pos2::new(well.left() + pt.gauge, well.bottom()),
             );
-            graph(b, gr, h, &h.cpu, 100.0, ink, s);
+            p::words_key(
+                b,
+                lr,
+                "topbar.cpu",
+                Role::Label,
+                11.0,
+                ink3(s),
+                Align2::LEFT_CENTER,
+                s,
+            );
+            let gr = b.snap_rect(Rect::from_min_size(
+                Pos2::new(well.left() + pt.gauge, well.center().y - 3.0 * k),
+                Vec2::new(GAUGE_W * k, 6.0 * k),
+            ));
+            let groove = mix(s.t.well, p::ink4(s), 0.32);
+            b.rrect(gr, 3.0 * k, Fill::Solid(groove));
+            let load = if live {
+                stats.load.clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            if load > 0.0 {
+                let w = (gr.width() * load).max(gr.height());
+                let fill = Rect::from_min_size(gr.min, Vec2::new(w, gr.height()));
+                let c = if busy { p::busy(s) } else { s.t.meter_low };
+                b.rrect(b.snap_rect(fill), 3.0 * k, Fill::Solid(c));
+            }
             let vr = Rect::from_min_max(
-                Pos2::new(well.left() + 44.0 * k, well.top()),
-                Pos2::new(cpu_r.right() - 4.0 * k, well.bottom()),
+                Pos2::new(well.left() + pt.value, well.top()),
+                Pos2::new(cpu_r.right(), well.bottom()),
             );
             let vi = if busy {
                 p::busy(s)
@@ -260,27 +319,23 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 Role::Body,
                 12.0,
                 vi,
-                Align2::RIGHT_CENTER,
+                Align2::LEFT_CENTER,
                 s,
             );
-            b.vline(
-                b.snap_mid(cpu_r.right()),
-                well.top() + 6.0 * k,
-                well.bottom() - 6.0 * k,
-                b.px(),
-                opaque(s.t.inner_shadow),
-            );
             let mr = Rect::from_min_max(
-                Pos2::new(ram_r.left() + 8.0 * k, well.top()),
-                Pos2::new(well.right() - 20.0 * k, well.bottom()),
+                Pos2::new(well.left() + pt.ram, well.top()),
+                Pos2::new(
+                    well.right() - if drops > 0 { 20.0 } else { 4.0 } * k,
+                    well.bottom(),
+                ),
             );
             p::words(
                 b,
                 mr,
                 &texts[1],
-                Role::Body,
-                12.0,
-                ink1(s),
+                Role::Label,
+                11.0,
+                ink2(s),
                 Align2::LEFT_CENTER,
                 s,
             );

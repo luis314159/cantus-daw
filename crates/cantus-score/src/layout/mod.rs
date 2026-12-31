@@ -10,9 +10,11 @@ mod draw;
 mod marks;
 mod notes;
 mod sky;
+pub mod slurs; // r51:conductor (ADR 0202): slurs from the Legato technique
 mod system;
 pub mod tab; // r45:tab-staff (ADR 0172's amendment): the tablature staff
 mod tabmarks;
+pub use system::part_staves; // r51:conductor
 pub mod techmarks; // r45:roll-views (ADR 0172): the techniques' marks // r45:tab-staff: the techniques in tablature form
 
 pub use columns::{space, QUARTER_SPACE};
@@ -93,9 +95,25 @@ pub struct SystemMap {
     /// r45:tab-staff — for each staff, its strings when it is a tablature staff (its lines
     /// `tab::GAP` apart from its top), `None` for a staff.
     pub tab_lines: Vec<Option<u8>>,
+    /// r51:conductor — where the parts' names end, right-aligned beside their brackets.
+    pub names_x: f32,
+    /// r51:conductor — its items in the page's list, first and one past the last: a painter
+    /// skips a system out of sight whole (an orchestra's list holds a hundred thousand).
+    pub items: (usize, usize),
+    /// r51:conductor — the top and bottom of all its ink (page y): ledger lines, dynamics
+    /// and marks reach past the staves.
+    pub ink: (f32, f32),
 }
 
 impl SystemMap {
+    /// r51:conductor — a staff's height, first line to last.
+    pub fn height(&self, staff: usize) -> f32 {
+        match self.tab_lines.get(staff) {
+            Some(Some(n)) => f32::from(n.saturating_sub(1)) * tab::GAP,
+            _ => 4.0,
+        }
+    }
+
     /// The x of `tick` in this system (between columns, in proportion), if it is in it.
     pub fn x_of(&self, tick: i64) -> Option<f32> {
         let first = self.ticks.first()?;
@@ -138,6 +156,33 @@ impl SystemMap {
 pub struct Page {
     pub list: DisplayList,
     pub systems: Vec<SystemMap>,
+}
+
+impl Page {
+    /// r51:conductor — the items to paint between `y0` and `y1` (page y), as index ranges in
+    /// the list's order: the systems whose ink reaches in, and everything outside a system.
+    pub fn visible(&self, y0: f32, y1: f32) -> Vec<std::ops::Range<usize>> {
+        let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+        let mut push = |r: std::ops::Range<usize>| {
+            if r.is_empty() {
+                return;
+            }
+            match out.last_mut() {
+                Some(l) if l.end == r.start => l.end = r.end,
+                _ => out.push(r),
+            }
+        };
+        let mut at = 0;
+        for s in &self.systems {
+            push(at..s.items.0);
+            if s.ink.0 <= y1 && s.ink.1 >= y0 {
+                push(s.items.0..s.items.1);
+            }
+            at = s.items.1;
+        }
+        push(at..self.list.items.len());
+        out
+    }
 }
 
 /// The engraved score.

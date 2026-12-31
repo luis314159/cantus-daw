@@ -1,0 +1,17 @@
+# appearance51 — ronda 51, tablero 8 «Ajuste con vista». Cada clave tiene su gemela en
+# appearance51.en.txt.
+workspace.appearance.tab.logo = Logotipo e icono
+appearance51.mini = Así se ve
+appearance51.mini.hint = Cada cambio se ve aquí al instante, y en la ventana detrás.
+appearance51.role.selection = Selección
+appearance51.role.highlight = Resalte
+appearance51.role.focus = Foco
+appearance51.role.record = Grabar
+appearance51.role.led = LED encendido
+appearance51.role.brand = Marca
+appearance51.role.meter_low = Medidor bajo
+appearance51.role.meter_mid = Medidor −6 dB
+appearance51.role.meter_high = Medidor 0 dB
+appearance51.role.steps_odd = Pasos impares
+appearance51.role.steps_even = Pasos pares
+appearance51.role.text = Texto

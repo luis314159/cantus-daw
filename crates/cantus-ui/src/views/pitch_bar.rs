@@ -7,6 +7,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::icons::Icon;
 use crate::kit::menu::{Check, Item};
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Src;
 use crate::kit::{self, hint};
 use crate::pitch::Take;
@@ -141,7 +142,7 @@ pub(super) fn show(
         84.0,
         || t("pitch.snap_tip"),
     ) {
-        egui::Popup::menu(&resp).frame(menu_frame()).show(|ui| {
+        egui::Popup::menu(&resp).frame(menu_frame()).show_fit(|ui| {
             let items: Vec<Item<'_>> = Snap::ALL
                 .iter()
                 .map(|s| Item::Action {
@@ -170,7 +171,7 @@ pub(super) fn show(
         110.0,
         || t("pitch.key_tip"),
     ) {
-        egui::Popup::menu(&resp).frame(menu_frame()).show(|ui| {
+        egui::Popup::menu(&resp).frame(menu_frame()).show_fit(|ui| {
             key_menu(app, ui, track, clip, e);
         });
     }
@@ -226,7 +227,7 @@ pub(super) fn show(
         if let Some(resp) = bar.word(ui, id.with("double"), &word, wide(ui, &word, 62.0), || {
             t("pitch.double_tip")
         }) {
-            egui::Popup::menu(&resp).frame(menu_frame()).show(|ui| {
+            egui::Popup::menu(&resp).frame(menu_frame()).show_fit(|ui| {
                 let items: Vec<Item<'_>> = Interval::ALL
                     .iter()
                     .map(|i| Item::action(Src::Key(i.label_key())))
@@ -244,7 +245,7 @@ pub(super) fn show(
         if let Some(resp) = bar.field(ui, id.with("grid"), Some(&cap), &target_name, 70.0, || {
             t("pitch.grid_tip")
         }) {
-            egui::Popup::menu(&resp).frame(menu_frame()).show(|ui| {
+            egui::Popup::menu(&resp).frame(menu_frame()).show_fit(|ui| {
                 quantise_menu(app, ui, track);
             });
         }
@@ -254,7 +255,7 @@ pub(super) fn show(
         if let Some(resp) = bar.word(ui, id.with("more"), "\u{2026}", 30.0, || {
             t("pitch.more_tip")
         }) {
-            egui::Popup::menu(&resp).frame(menu_frame()).show(|ui| {
+            egui::Popup::menu(&resp).frame(menu_frame()).show_fit(|ui| {
                 more_menu(app, ui, track, clip, e, show, show_core);
             });
         }

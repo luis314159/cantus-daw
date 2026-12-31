@@ -12,6 +12,7 @@ use crate::kit::color::{mix, on_fill, shade, with_alpha};
 use crate::kit::light::{self, RaisedOpts};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
+use crate::views::ruler_mark::RulerMark;
 use crate::views::{beats_to_ticks, ticks_to_beats};
 use cantus_core::{Clip, Ticks};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -54,6 +55,7 @@ const NOTE_TOKENS: &[Tok] = &[
     Tok::TextDim,
     Tok::Danger,
     Tok::SelectionTint,
+    Tok::NoteSelected, // r51:theme
 ];
 
 /// The colours of a note in the design's room (round 39, des-views): the track's hue
@@ -83,6 +85,12 @@ pub(super) struct NoteInk {
     white: Color32,
     black: Color32,
     pub ring: Color32,
+    /// r51:theme — the theme's own colour for a selected note (`editor.note_selected`), the
+    /// ink of its name, and whether it is too pale for its row to stand on it: then its ring
+    /// carries it, a point wide at least and on the smallest notes too, and stands for it in
+    /// the velocity lane.
+    own_selected: Option<(Color32, Color32)>,
+    pale: bool,
     pub label: Color32,
     pub muted_label: Color32,
     /// The edge of a loud note: the tab over the keyboard.
@@ -107,6 +115,8 @@ impl NoteInk {
             white: r.white,
             black: r.black,
             ring: r.ink1,
+            own_selected: None,
+            pale: false,
             label: if r.dark {
                 mix(r.gutter, r.black, 0.35)
             } else {
@@ -152,6 +162,18 @@ impl NoteInk {
             }
         }
         ink.outline = ink.edge(ink.fill(1.0));
+        if s.t.note_selected.a() > 0 {
+            use crate::kit::color::{contrast, ensure_contrast, opaque};
+            let own = opaque(s.t.note_selected);
+            let dark_ink = if r.dark { ink.label } else { r.ink1 };
+            ink.own_selected = Some((own, ensure_contrast(dark_ink, own, NIGHT_NAME)));
+            ink.pale = [s.t.row_white, s.t.row_black]
+                .iter()
+                .any(|row| contrast(own, *row) < 3.0);
+            if ink.pale {
+                ink.ring = s.t.selection;
+            }
+        }
         ink
     }
 
@@ -172,13 +194,50 @@ impl NoteInk {
 
     /// The selection's fill: the hue lifted (Night) or whole (Paper).
     /// Through the theme's selection tint, strongly: a note is small (none in Slate).
+    /// Or the theme's own colour for it, whatever the track's (r51:theme).
     pub fn selected(&self) -> Color32 {
+        if let Some((own, _)) = self.own_selected {
+            return own;
+        }
         if self.dark {
             let c = mix(self.own, self.white, 0.30);
             crate::kit::color::selected_fill(c, self.tint, NOTE_TINT)
         } else {
             let c = crate::kit::color::selected_fill(self.hue, self.tint, NOTE_TINT);
             crate::kit::color::ensure_contrast(c, self.label, PAPER_NAME_LOUD)
+        }
+    }
+
+    /// r51:theme — a selected note's colour where it is a stem or a speck: its fill, or the
+    /// ring's when the fill is too pale to stand on the row.
+    pub fn selected_mark(&self) -> Color32 {
+        if self.pale {
+            self.ring
+        } else {
+            self.selected()
+        }
+    }
+
+    /// r51:theme — whether the theme's own selected colour needs its ring to be seen.
+    pub fn is_pale(&self) -> bool {
+        self.pale
+    }
+
+    /// r51:theme — the inside of a selected note's stem in the velocity lane or its head, in
+    /// a theme whose own colour is too pale for the lane: that colour, edged by a pixel of
+    /// [`NoteInk::selected_mark`] (in that one alone it was a blue track's other stems'). None
+    /// in every other theme, and for a stem too thin to hold both.
+    pub fn stem_inside(&self, w: f32, px: f32) -> Option<Color32> {
+        (self.pale && w > 2.5 * px).then(|| self.selected())
+    }
+
+    /// The ring's width round a selected note: a pixel; where it carries the note, a whole
+    /// point at least.
+    fn ring_width(&self, px: f32, s: &Style) -> f32 {
+        if self.pale {
+            (s.k / px - 1e-3).ceil().max(1.0) * px
+        } else {
+            px
         }
     }
 
@@ -201,6 +260,11 @@ impl NoteInk {
     /// 4.8:1 on `fill` (light in Night on every unselected fill, `for_a_light_name`; white
     /// in Paper).
     pub fn name_on(&self, fill: Color32) -> Color32 {
+        if let Some((own, ink)) = self.own_selected {
+            if own == fill {
+                return ink;
+            }
+        }
         crate::kit::color::ensure_contrast(self.label, fill, NIGHT_NAME)
     }
 
@@ -376,11 +440,18 @@ pub(super) fn ladder(
     let (bar_ink, beat_ink, step_ink) = (ink.bar, ink.beat, ink.step);
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)).snap_floor(step);
     let last = beats_to_ticks(geo.beats(rect.right()));
+    // r51:w-editors — the board's three weights: the bar 1.5 pt and strong, the beat a
+    // pixel at its ink, the step a pixel fainter still (round 45: one pixel each).
+    let (bar_w, step_ink) = if geo.lined {
+        (lined_bar_w(b, s), mix(step_ink, ink.white, 0.40))
+    } else {
+        (b.px(), step_ink)
+    };
     let mut tick = first;
     while tick <= last {
         let x = geo.x(ticks_to_beats(tick));
         if tick.0 % bar.0 == 0 {
-            b.vline(x, rect.top(), rect.bottom(), b.px(), bar_ink);
+            b.vline(x, rect.top(), rect.bottom(), bar_w, bar_ink);
         } else if tick.0 % beat.0 == 0 {
             b.vline(x, rect.top(), rect.bottom(), b.px(), beat_ink);
         } else {
@@ -390,25 +461,32 @@ pub(super) fn ladder(
     }
 }
 
+/// r51:w-editors — a bar line's width in the board's look: 1.5 pt, two pixels at least.
+fn lined_bar_w(b: &Brush, s: &Style) -> f32 {
+    let px = b.px();
+    ((1.5 * s.k / px).round().max(2.0)) * px
+}
+
 /// A real keyboard: full white keys, each spanning half of the black rows beside it, so
 /// the white keys have a piano's proportions, and short black keys over them with a lit
 /// front — contrasting with the panel in every theme (`cantus-audit.md` #31: the old keys
 /// vanished into the background). A kit's rows are named pads instead. `hover` lights the
 /// key under the pointer.
+/// Returns how many keys of a keyboard it named (r51:w-editors; 0 for a kit's pads).
 pub(super) fn keys(
     b: &mut Brush,
     geo: &Geo<'_>,
     rect: Rect,
     light: &super::keys::KeyLight,
     s: &Style,
-) {
+) -> usize {
     let hover = light.hover;
     let t = &s.t;
     let rect = b.snap_rect(rect);
     b.register(rect, "keyboard", KEY_TOKENS, &[]);
     // r31 midi (ADR 0069): a keyboard folded to the key is drawn as named rows there.
     if !geo.axis.pads() && !geo.axis.is_chromatic() {
-        return;
+        return 0;
     }
     let lo = geo.lane(rect.bottom()).floor().max(0.0) as i32;
     let hi = (geo.lane(rect.top()).ceil() as i32).min(geo.axis.len() as i32);
@@ -458,10 +536,10 @@ pub(super) fn keys(
                 let _ = text::paint(b, r.shrink2(vec2(6.0 * s.k, 0.0)), &name, s.tk());
             }
         }
-        return;
+        return 0;
     }
     // r39:el-views — the keyboard as an instrument (des-views).
-    super::keys::piano(b, geo, rect, light, s);
+    super::keys::piano(b, geo, rect, light, s)
 }
 
 /// The ruler over the grid: bar numbers in the *arrangement's* count, thinned by doubling
@@ -488,10 +566,11 @@ pub(super) fn ruler(
         b.px(),
         room.edge,
     );
+    let mark = mark_on(playhead, rect, s);
     let map = crate::views::bars::map(app.project());
     if !map.is_one_metre() {
-        metre_ruler(b, &map, geo, rect, clip, s);
-        playhead_mark(b, rect, playhead, s);
+        metre_ruler(b, &map, geo, rect, clip, playhead, s);
+        playhead_mark(b, rect, playhead, geo.lined, s);
         return;
     }
     let ts = app.project().time_signature;
@@ -529,7 +608,10 @@ pub(super) fn ruler(
                     pos2(x + 3.0 * s.k, rect.top() + rect.height() * 0.45),
                     pos2(x + beat_px - 2.0, rect.bottom()),
                 );
-                let _ = text::paint(b, lr, &label, s.tk());
+                let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+                if !under {
+                    let _ = text::paint(b, lr, &label, s.tk());
+                }
             }
             tick += step;
         }
@@ -554,22 +636,13 @@ pub(super) fn ruler(
             pos2(x + 3.0 * s.k, rect.top() + rect.height() * 0.45),
             pos2(x + bar_px * per_label as f32 - 2.0, rect.bottom()),
         );
-        let _ = text::paint(b, lr, &label, s.tk());
+        let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+        if !under {
+            let _ = text::paint(b, lr, &label, s.tk());
+        }
         tick += step;
     }
-    if let Some(x) = playhead {
-        if x >= rect.left() - 6.0 && x <= rect.right() + 6.0 {
-            let k = s.k;
-            b.polygon(
-                &[
-                    pos2(x - 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x, rect.bottom()),
-                ],
-                t.playhead,
-            );
-        }
-    }
+    playhead_mark(b, rect, playhead, geo.lined, s);
 }
 
 /// How much detail a note is worth at its size on screen. Zoomed out, a note is a
@@ -600,6 +673,7 @@ impl Lod {
 /// One note (round 39, des-views): the row's full height, a 1-px edge, r 2, its fill by
 /// velocity, a brighter attack column, its name inside from 20 px wide; selected, lit and
 /// ringed in ink 1; muted, hollow; under the pointer, a light ring.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn note(
     b: &mut Brush,
     r: Rect,
@@ -607,6 +681,7 @@ pub(super) fn note(
     look: Look,
     hover: bool,
     label: Option<&str>,
+    lined: bool,
     s: &Style,
 ) {
     let (fill, edge) = match look {
@@ -616,7 +691,12 @@ pub(super) fn note(
         }
         Look::Selected => {
             let f = ink.selected();
-            (f, ink.edge(f))
+            // r51:theme — a small note has no ring: its edge is, where the ring carries it.
+            if ink.pale && Lod::of(r) != Lod::Full {
+                (f, ink.ring)
+            } else {
+                (f, ink.edge(f))
+            }
         }
         Look::Muted => {
             let (e, f) = ink.muted();
@@ -625,6 +705,16 @@ pub(super) fn note(
     };
     let px = b.px();
     match Lod::of(r) {
+        // r51:theme — a pale one with a line along its foot; too low for two colours, the
+        // line's alone.
+        Lod::Speck if ink.pale && look == Look::Selected => {
+            if r.height() >= 1.9 * px {
+                b.rect(r, Fill::Solid(fill));
+            }
+            let foot = pos2(r.left(), (r.bottom() - px).max(r.top()));
+            let line = if r.height() >= 1.9 * px { foot } else { r.min };
+            b.rect(Rect::from_min_max(line, r.max), Fill::Solid(edge));
+        }
         Lod::Speck => b.rect(r, Fill::Solid(fill)),
         Lod::Block => {
             b.rect(r, Fill::Solid(edge));
@@ -633,7 +723,8 @@ pub(super) fn note(
         Lod::Full => {
             let rad = s.r(2.0);
             if look == Look::Selected {
-                b.rrect(r.expand(px), rad + px, Fill::Solid(ink.ring));
+                let w = ink.ring_width(px, s);
+                b.rrect(r.expand(w), rad + w, Fill::Solid(ink.ring));
             } else if hover {
                 b.rrect(r.expand(px), rad + px, Fill::Solid(ink.hover(fill)));
             }
@@ -658,7 +749,9 @@ pub(super) fn note(
                     } else {
                         ink.name_on(fill)
                     };
-                    let tx = Text::new(l, Role::Micro, c)
+                    // r51:w-editors — the board's names: 11 pt where they fit (round 45: 8.5).
+                    let role = if lined { Role::Label } else { Role::Micro };
+                    let tx = Text::new(l, role, c)
                         .caps(false)
                         .align(Align2::LEFT_CENTER)
                         .policy(Policy::Elide(Elide::End));
@@ -738,7 +831,7 @@ pub(super) fn notes(
             let label = (geo.key_h >= 9.0
                 && group.is_none_or(crate::views::drum_grid_paint::plain_label))
             .then(|| geo.axis.name_ref(lane));
-            note(b, r, &ink, look, hover == Some(n.id), label, s);
+            note(b, r, &ink, look, hover == Some(n.id), label, geo.lined, s);
             if let Some(gl) = group {
                 // r46:drum-song — a stroke past the main one on a folded piece's row.
                 let fill = ink.fill(n.velocity as f32 / 127.0);
@@ -811,10 +904,18 @@ pub(super) fn velocity(
     let gi = GridInk::of(s);
     b.rect(lane, Fill::Solid(gi.white));
     ladder(b, app, geo, lane, clip, grid_ticks, s);
-    let (top, bottom) = (lane.top() + 8.0 * s.k, lane.bottom() - 3.0 * s.k);
+    let (top, bottom) = velocity_span(lane, s);
     let level = |v: f32| bottom - (bottom - top) * v / 127.0;
-    for v in [127.0, 64.0] {
-        b.hline(lane.left(), lane.right(), level(v), b.px(), gi.beat);
+    if geo.lined {
+        // r51:w-editors — the board's scale: 0 and 127 at the grid's ink, 64 at the beat's
+        // (the numbers are in the lane's head, `velocity_scale`).
+        for (v, c) in [(127.0, gi.step), (64.0, gi.beat), (0.0, gi.step)] {
+            b.hline(lane.left(), lane.right(), b.snap(level(v)), b.px(), c);
+        }
+    } else {
+        for v in [127.0, 64.0] {
+            b.hline(lane.left(), lane.right(), level(v), b.px(), gi.beat);
+        }
     }
     let ink = NoteInk::of(track_color, s);
     let room = crate::views::room::Room::of(t);
@@ -847,7 +948,7 @@ pub(super) fn velocity(
         }
         let quiet = n.muted || geo.is_silent(n.pitch); // r48:kits
         let fill = if selected {
-            ink.selected()
+            ink.selected_mark()
         } else if quiet {
             ink.muted().0
         } else {
@@ -875,21 +976,76 @@ pub(super) fn velocity(
             }
         } else {
             b.vline(x, y, bottom, w, fill);
+            if let Some(own) = ink.stem_inside(w, px).filter(|_| selected) {
+                b.vline(x, (y + px).min(bottom), bottom, w - 2.0 * px, own);
+            }
         }
-        if caps {
+        // r51:theme — a selected head's ring and inside: the text's ink round the stem's
+        // colour, or the pale colour in its ring.
+        let (round, inside) = if ink.pale {
+            (ink.ring, ink.selected())
+        } else {
+            (room.ink1, fill)
+        };
+        if caps && geo.lined {
+            // r51:w-editors — a stem with a head: a disc 3.4 pt across its top.
+            let at = Pos2::new(x, y);
+            let r = 3.4 * s.k;
+            if selected {
+                b.circle(at, r + px, Fill::Solid(round));
+                b.circle(at, r - px, Fill::Solid(inside));
+            } else if quiet {
+                b.circle_stroke(at, r - 0.5 * px, px, fill);
+            } else {
+                b.circle(at, r, Fill::Solid(fill));
+            }
+        } else if caps {
             let cap = Rect::from_center_size(
                 Pos2::new(x, y + 1.5 * s.k),
                 egui::vec2(w + 5.0 * s.k, 3.0 * s.k),
             );
             let cap = b.snap_rect(cap);
             if selected {
-                b.rrect(cap, s.k, Fill::Solid(room.ink1));
+                b.rrect(cap, s.k, Fill::Solid(round));
+                if ink.pale {
+                    b.rrect(cap.shrink(px), s.k, Fill::Solid(inside));
+                }
             } else if quiet {
                 b.rrect_stroke(cap, s.k, px, fill);
             } else {
                 b.rrect(cap, s.k, Fill::Solid(fill));
             }
         }
+    }
+}
+
+/// The top and the floor of the velocity's travel in a lane (127 and 0).
+pub(super) fn velocity_span(lane: Rect, s: &Style) -> (f32, f32) {
+    (lane.top() + 8.0 * s.k, lane.bottom() - 3.0 * s.k)
+}
+
+/// r51:w-editors — the velocity lane's scale in its head (`head`, the label column beside
+/// the lane `lane`): 0, 64 and 127 right-aligned against the grid, on their lines.
+pub(super) fn velocity_scale(b: &mut Brush, head: Rect, lane: Rect, s: &Style) {
+    let room = crate::views::room::Room::of(&s.t);
+    let (top, bottom) = velocity_span(lane, s);
+    let ink = crate::kit::color::ensure_contrast(room.ink3, room.surface, 4.5);
+    // The numbers' own room: two points more than the name leaves them (Graphite's 127 is 19.9
+    // wide at the theme's size), and as tall as the theme's text.
+    let big = s.k * s.t.text_scale.max(1.0);
+    for (v, w) in [(127.0f32, "127"), (64.0, "64"), (0.0, "0")] {
+        let y = bottom - (bottom - top) * v / 127.0;
+        let r = Rect::from_min_max(
+            pos2(
+                head.right() - super::lanes::scale_w(s) - 2.0 * big,
+                y - 8.0 * big,
+            ),
+            pos2(head.right() - 3.0 * s.k, y + 8.0 * big),
+        );
+        let tx = Text::new(w, Role::Label, ink)
+            .caps(false)
+            .align(Align2::RIGHT_CENTER);
+        let _ = text::paint(b, r, &tx, s.tk());
     }
 }
 
@@ -940,6 +1096,12 @@ fn metre_ladder(
     }
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)) + to_timeline;
     let last = beats_to_ticks(geo.beats(rect.right())) + to_timeline;
+    // r51:w-editors — the board's three weights, as `ladder`.
+    let (bar_w, step_ink) = if geo.lined {
+        (lined_bar_w(b, s), mix(ink.step, ink.white, 0.40))
+    } else {
+        (b.px(), ink.step)
+    };
     for bar in map.bar_lines(map.bar_start(first), last + Ticks(1)) {
         let end = map.bar_end(bar);
         let beat = map.beat_len_at(bar).max(Ticks(1));
@@ -947,11 +1109,11 @@ fn metre_ladder(
         while tick < end && tick <= last {
             let x = geo.x(ticks_to_beats(tick - to_timeline));
             if tick == bar {
-                b.vline(x, rect.top(), rect.bottom(), b.px(), ink.bar);
+                b.vline(x, rect.top(), rect.bottom(), bar_w, ink.bar);
             } else if (tick - bar).0 % beat.0 == 0 {
                 b.vline(x, rect.top(), rect.bottom(), b.px(), ink.beat);
             } else {
-                b.vline(x, rect.top(), rect.bottom(), b.px(), ink.step);
+                b.vline(x, rect.top(), rect.bottom(), b.px(), step_ink);
             }
             tick += step;
         }
@@ -966,9 +1128,11 @@ fn metre_ruler(
     geo: &Geo<'_>,
     rect: Rect,
     clip: &Clip,
+    playhead: Option<f32>,
     s: &Style,
 ) {
     let t = &s.t;
+    let mark = mark_on(playhead, rect, s);
     let to_timeline = clip.start - clip.offset;
     let first = beats_to_ticks(geo.beats(rect.left()).max(0.0)) + to_timeline;
     let last = beats_to_ticks(geo.beats(rect.right())) + to_timeline;
@@ -1015,25 +1179,25 @@ fn metre_ruler(
             pos2(x + 3.0 * s.k, rect.top()),
             pos2(x + narrow * every as f32 - 2.0, rect.bottom()),
         );
-        let _ = text::paint(b, lr, &label, s.tk());
+        let under = mark.is_some_and(|m| m.over(b, lr.left(), &label, s));
+        if !under {
+            let _ = text::paint(b, lr, &label, s.tk());
+        }
     }
 }
 
+/// r51:theme — the playhead's marker, 10 pt wide, on the ruler `rect`.
+fn mark_on(playhead: Option<f32>, rect: Rect, s: &Style) -> Option<RulerMark> {
+    playhead.and_then(|x| RulerMark::at(x, 10.0 * s.k, rect))
+}
+
 /// The playhead's marker on a ruler.
-fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, s: &Style) {
+fn playhead_mark(b: &mut Brush, rect: Rect, playhead: Option<f32>, lined: bool, s: &Style) {
     let t = &s.t;
-    if let Some(x) = playhead {
-        if x >= rect.left() - 6.0 && x <= rect.right() + 6.0 {
-            let k = s.k;
-            b.polygon(
-                &[
-                    pos2(x - 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x + 5.0 * k, rect.bottom() - 8.0 * k),
-                    pos2(x, rect.bottom()),
-                ],
-                t.playhead,
-            );
-        }
+    // r51:w-editors — the board's playhead in the accent.
+    let ink = if lined { t.highlight } else { t.playhead };
+    if let Some(m) = mark_on(playhead, rect, s) {
+        m.paint(b, rect.bottom(), 8.0 * s.k, ink);
     }
 }
 
@@ -1139,7 +1303,11 @@ mod note_ink_tests {
             light += 1;
             for &h in &hues {
                 let ink = NoteInk::of(h, &s);
-                let fills = [ink.fill(0.0), ink.fill(0.5), ink.fill(1.0), ink.selected()];
+                let mut fills = vec![ink.fill(0.0), ink.fill(0.5), ink.fill(1.0)];
+                if s.t.note_selected.a() == 0 {
+                    // A colour of the theme's own: `piano_roll_selected_tests`.
+                    fills.push(ink.selected());
+                }
                 for (i, f) in fills.into_iter().enumerate() {
                     let name = contrast(ink.label, f);
                     assert!(name >= 6.0, "{id} {h:?} fill {i}: the name at {name:.2}:1");
@@ -1194,6 +1362,10 @@ mod note_ink_tests {
         assert!(dark >= 8, "the dark themes were found: {dark}");
     }
 }
+
+#[cfg(test)]
+#[path = "piano_roll_selected_tests.rs"]
+mod selected_tests;
 
 /// r45:roll — a note's techniques on it (ADR 0170): marks at its right end in the name's ink
 /// while the note is long and tall enough for them beside its name; on a smaller note a corner

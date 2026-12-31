@@ -15,6 +15,7 @@ mods.name.numbered = {kind} {n}
 # The section in the inspector.
 mods.band.track = Modulators
 mods.band.strip = Channel modulators
+mods.band.strip.short = Channel mods
 mods.band.master = Master modulators
 mods.empty = Add a modulator…
 mods.handle = Drag onto any knob to modulate it

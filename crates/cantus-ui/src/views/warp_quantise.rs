@@ -17,7 +17,7 @@ use egui::{pos2, vec2, Align2, Context, Id, Key, Rect, Sense};
 
 /// The panel's size at 100 %.
 pub const WIDTH: f32 = 420.0;
-const HEIGHT: f32 = 196.0;
+const HEIGHT: f32 = 236.0; // r51:panels — the sentence first, the footer last
 const TITLE: f32 = 30.0;
 const ROW: f32 = 30.0;
 const PAD: f32 = 12.0;
@@ -79,7 +79,7 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
             let label_w = 110.0 * k;
             let row = |i: usize| {
                 Rect::from_min_size(
-                    pos2(inner.left(), inner.top() + i as f32 * ROW * k),
+                    pos2(inner.left(), inner.top() + (i + 1) as f32 * ROW * k),
                     vec2(inner.width(), ROW * k - 6.0 * k),
                 )
             };
@@ -123,41 +123,38 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
             ) {
                 q.threshold = v;
             }
-            // What it will do.
+            // r51:panels — board 11: what it will do, in one sentence, before the choices.
             let note = crate::i18n::tf_count("warp.quantise.note", clips.len(), &[]);
-            let tx = Text::new(&note, Role::Body, s.t.text_dim).align(Align2::LEFT_CENTER);
+            let lead = Rect::from_min_size(inner.min, vec2(inner.width(), ROW * k - 6.0 * k));
+            let tx = Text::new(&note, Role::Label, s.t.text_dim)
+                .align(Align2::LEFT_CENTER)
+                .policy(text::Policy::Elide(text::Elide::End));
             kit::with_brush(ui.painter(), |b| {
-                let _ = text::paint(b, row(3), &tx, s.tk());
+                let _ = text::paint(b, lead, &tx, s.tk());
             });
-            // The keys.
-            let r4 = row(4);
-            let mut keys = ui.new_child(egui::UiBuilder::new().max_rect(r4));
-            keys.horizontal(|ui| {
-                let mut on = false;
-                if kit::widgets::led_button(
-                    ui,
-                    &mut on,
-                    Src::Key("warp.quantise.apply"),
-                    &t("warp.quantise.apply"),
-                    120.0,
-                )
-                .clicked()
-                {
-                    apply = true;
-                }
-                let mut off = false;
-                if kit::widgets::led_button(
-                    ui,
-                    &mut off,
-                    Src::Key("warp.quantise.cancel"),
-                    &t("warp.quantise.cancel"),
-                    100.0,
-                )
-                .clicked()
-                {
-                    close = true;
-                }
-            });
+            // The footer: Esc at the left, Cancel and Quantise at the right.
+            let foot = Rect::from_min_max(
+                pos2(
+                    inner.left(),
+                    inner.bottom() - s.s(crate::kit::dialog::HEIGHT) - 26.0 * k,
+                ),
+                inner.max,
+            );
+            let mut keys = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(foot)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
+            keys.set_clip_rect(rect.shrink(1.0));
+            let p = crate::kit::dialog_parts::footer(
+                &mut keys,
+                None,
+                &t("warp.quantise.cancel"),
+                &t("warp.quantise.apply"),
+                true,
+            );
+            apply |= p.primary;
+            close |= p.cancel;
         });
     let (pressed, pointer) = ctx.input(|i| (i.pointer.any_pressed(), i.pointer.interact_pos()));
     if pressed && !pointer.is_some_and(|p| rect.contains(p)) {

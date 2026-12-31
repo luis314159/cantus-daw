@@ -11,6 +11,7 @@ use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{shade, with_alpha};
 use crate::kit::glyph::Glyph;
+use crate::kit::popup_fit::PopupFit as _; // r51:window — issue #6
 use crate::kit::text::Role;
 use crate::kit::{with_brush, Fill, State};
 use crate::views;
@@ -243,6 +244,10 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
     view_page_forget_when_closed(ui.ctx()); // r46:grooves
     let k = s.k;
     let mut x = r.left() - MENU_GAP * k * 0.5;
+    // r51:window (GitHub issue #6) — with one of the bar's menus open, the pointer on another
+    // word opens that one, as Windows' menu bars and FL's do (File → Edit → Clip).
+    let popup_id = |i: usize| egui::Id::new(("toolbar-menu", i)).with("popup");
+    let any_open = (0..MENUS.len()).any(|i| egui::Popup::is_id_open(ui.ctx(), popup_id(i)));
     for (i, key) in MENUS.iter().enumerate() {
         let w = menu_word_width(ui.ctx(), s, key) + MENU_GAP * k;
         let rect = Rect::from_min_size(Pos2::new(x, r.top()), Vec2::new(w, r.height()));
@@ -263,7 +268,14 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 },
             );
         }
-        let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
+        let mut open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
+        let switched = any_open && !open && resp.hovered();
+        if switched {
+            // (One popup is open at a time: opening this one closes the other.)
+            egui::Popup::open_id(ui.ctx(), popup_id(i));
+            open = true;
+        }
+        debug_assert_eq!(popup_id(i), egui::Popup::default_response_id(&resp));
         let build = open || resp.clicked();
         with_brush(ui.painter(), |b| {
             if resp.hovered() || open {
@@ -300,14 +312,15 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 .align(egui::RectAlign::BOTTOM_START)
                 .align_alternatives(&[])
                 .gap(BAR_MENU_GAP)
-                // r46:grooves — View turns to its *Panels ▸* page in place: a click inside it
-                // does not close it (each of its rows closes it as it runs).
-                .close_behavior(if i == 3 {
+                // r46:grooves — View turns to its *Panels ▸* page in place, and Edit (r51:window)
+                // to its «Snap ›»: a click inside them does not close them (each of their rows
+                // closes it as it runs).
+                .close_behavior(if i == 3 || i == 1 {
                     egui::PopupCloseBehavior::CloseOnClickOutside
                 } else {
                     egui::PopupCloseBehavior::CloseOnClick
                 })
-                .show(|ui| menu_body(app, ui, i, room, resp.clicked()));
+                .show(|ui| menu_body(app, ui, i, room, resp.clicked() || switched));
         }
     }
 }
@@ -343,7 +356,7 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
         );
     }
     if open || resp.clicked() {
-        egui::Popup::menu(&resp).style(menu_look).show(|ui| {
+        egui::Popup::menu(&resp).style(menu_look).show_fit(|ui| {
             let room =
                 (ui.ctx().content_rect().height() - 2.0 * crate::kit::menu::FIT_MARGIN).max(80.0);
             for (i, key) in MENUS.iter().enumerate() {
@@ -351,7 +364,8 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 // too: a click inside it does not close the tree (each row closes it as it
                 // runs), as on the bar.
                 let mut config = egui::containers::menu::MenuConfig::find(ui);
-                if i == 3 {
+                if i == 3 || i == 1 {
+                    // r51:window — and Edit's «Snap ›».
                     config = config.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
                 }
                 egui::containers::menu::SubMenuButton::new(t(key))
@@ -369,7 +383,7 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
 fn menu_body(app: &mut CantusApp, ui: &mut Ui, i: usize, room: f32, opening: bool) {
     crate::kit::menu::fit_in(ui, room, opening, |ui| match i {
         0 => file_menu(app, ui),
-        1 => edit_menu(app, ui),
+        1 => edit_menu(app, ui, opening), // r51:window — a fresh Edit opens on its first page
         2 => clip_menu(app, ui),
         3 => view_menu(app, ui, opening), // r46:grooves — a fresh menu opens on its first page
         4 => options_menu(app, ui),
@@ -436,6 +450,15 @@ enum Do {
     /// r46:grooves — the View menu's *Panels ▸* page, and back from it.
     PanelsPage, // r46:grooves
     MainPage, // r46:grooves
+    /// r51:w-editors — the Edit menu's magnet and follow rows: the arrangement's snap and
+    /// its following the playhead, toggled.
+    ToggleSnap,
+    ToggleFollow,
+    /// r51:window — the Edit menu's «Snap ›» page (board W15, FL's Snap menu): the switch,
+    /// the toolbar's grid list (`arrangement::tools::grid_rows`) and «No snap».
+    SnapPage,
+    Grid(crate::views::arrangement::tools::GridPick),
+    SnapOff,
     Band,
     Separator,
 }
@@ -496,6 +519,22 @@ impl Row {
         self.key = Some(action);
         self
     }
+    /// r51 — the app's own icon in the check column (board 12, `kit::menu::Check::Icon`).
+    fn icon(mut self, name: &'static str) -> Row {
+        self.check = crate::kit::menu::Check::Icon(name);
+        self
+    }
+    /// r51:window — a switch wearing its icon, lit when `on` (board W15's magnet and follow).
+    fn lit(mut self, name: &'static str, on: bool) -> Row {
+        self.check = crate::kit::menu::Check::Lit(name, on);
+        self
+    }
+    /// r51 — an action that deletes: the eraser and the destructive red
+    /// (`kit::menu::Check::Danger`).
+    fn danger(mut self) -> Row {
+        self.check = crate::kit::menu::Check::Danger;
+        self
+    }
     fn enabled(mut self, on: bool) -> Row {
         self.enabled = on;
         self
@@ -550,7 +589,7 @@ fn bar_list(app: &CantusApp, ui: &mut Ui, rows: &[Row], width: f32) -> Option<Do
                     label,
                     check: r.check,
                     shortcut: k.as_deref(),
-                    submenu: matches!(r.what, Do::PanelsPage), // r46:grooves
+                    submenu: matches!(r.what, Do::PanelsPage | Do::SnapPage), // r46:grooves, r51:window
                     enabled: r.enabled,
                 },
             }
@@ -565,6 +604,13 @@ fn bar_list(app: &CantusApp, ui: &mut Ui, rows: &[Row], width: f32) -> Option<Do
 
 fn run_row(app: &mut CantusApp, ctx: &egui::Context, what: Do) {
     match what {
+        // r51:w-editors
+        Do::ToggleSnap => app.arrangement.snap = !app.arrangement.snap,
+        Do::ToggleFollow => app.arrangement.follow = !app.arrangement.follow,
+        Do::Grid(pick) => crate::views::arrangement::tools::pick_grid(&mut app.arrangement, pick),
+        Do::SnapOff => app.arrangement.snap = false,
+        Do::SnapPage => {}
+
         Do::Run(a) => app.run_action(a),
         Do::Command(c) => c.run(app, ctx),
         Do::Undo => app.undo(),
@@ -618,6 +664,7 @@ fn file_menu(app: &mut CantusApp, ui: &mut Ui) {
         Row::command(M::ExportMidi),
         Row::command(M::ExportStems).enabled(!app.export.busy()),
         Row::separator(),
+        Row::command(M::ImportMusicXml),
         Row::command(M::ImportDawProject),
         Row::command(M::ExportDawProject),
         Row::separator(),
@@ -626,19 +673,97 @@ fn file_menu(app: &mut CantusApp, ui: &mut Ui) {
     bar_menu(app, ui, &rows);
 }
 
-fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
+/// The Edit menu, on its first page or on «Snap ›» (r51:window, board W15): the page turns
+/// in place, as the View menu's *Panels ▸* does.
+fn edit_menu(app: &mut CantusApp, ui: &mut Ui, opening: bool) {
+    let page = Id::new(EDIT_PAGE);
+    if opening {
+        ui.ctx().data_mut(|d| d.remove_temp::<bool>(page));
+    }
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(Id::new(EDIT_SEEN), pass));
+    let snap = ui.ctx().data(|d| d.get_temp::<bool>(page)).unwrap_or(false);
+    let rows = if snap { snap_rows(app) } else { edit_rows(app) };
+    let Some(what) = bar_list(app, ui, &rows, 240.0) else {
+        return;
+    };
+    let ctx = ui.ctx().clone();
+    match what {
+        Do::SnapPage => {
+            ctx.data_mut(|d| d.insert_temp(page, true));
+        }
+        Do::MainPage => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+        }
+        other => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+            ui.close();
+            run_row(app, &ctx, other);
+        }
+    }
+}
+
+/// r51:window — the temporary memory that the Edit menu shows its «Snap ›» page, and the
+/// pass it was last drawn in.
+const EDIT_PAGE: &str = "edit-menu-snap";
+const EDIT_SEEN: &str = "edit-menu-seen";
+
+/// r51:window — the Edit menu's «Snap ›» page (board W15; FL's Snap menu lists the grid):
+/// the way back, the magnet's switch as the first page has it, the toolbar's grid list
+/// (one source, `arrangement::tools::grid_rows`, so a choice in either shows in both), and
+/// «No snap», the toolbar field's word for the magnet off.
+fn snap_rows(app: &CantusApp) -> Vec<Row> {
+    use crate::keymap::Action;
+    let v = &app.arrangement;
+    let mut rows = vec![
+        Row::new("arrange.menu.back", Do::MainPage),
+        Row::separator(),
+        Row::new("menu51.snap", Do::ToggleSnap)
+            .lit("snap", v.snap)
+            .key(Action::ToggleSnap),
+        Row::separator(),
+    ];
+    for g in crate::views::arrangement::tools::grid_rows(v.grid, v.grid_auto) {
+        let Some(pick) = g.pick else {
+            rows.push(Row::separator());
+            continue;
+        };
+        let mut row = Row::new(g.label, Do::Grid(pick));
+        row.check = g.check;
+        if g.triplets {
+            row = row.key(Action::GridTriplets);
+        }
+        rows.push(row);
+    }
+    rows.push(Row::separator());
+    let mut off = Row::new("arrange.grid.off", Do::SnapOff);
+    off.check = crate::kit::menu::Check::Radio(!v.snap);
+    rows.push(off);
+    rows
+}
+
+/// r51:w-editors — the Edit menu as the board W15 (`menu51.py`, `menus-A-*`) orders it: Undo
+/// and Redo first, the clipboard, «Select» and its rows under a section title, the magnet
+/// and following the playhead, the edits that remain, and the destructive Delete last, after
+/// a separator. The icons, the danger ink and the section title are the kit painter's
+/// (`kit::menu`: `Check::Icon`, `Check::Danger`, `Item::Band`). The magnet and following wear
+/// their icons as the board draws them, lit in the focus colour while on (`Check::Lit`), so
+/// whether they are on still reads.
+fn edit_rows(app: &CantusApp) -> Vec<Row> {
     use crate::keymap::Action;
     let undo = app.bus.undo_label_key();
     let redo = app.bus.redo_label_key();
     // Through `run_action`, not straight to the note methods: these mean one thing in the
     // piano roll and another in the arrangement (ADR 0010).
-    let rows = [
+    vec![
         Row::new("menu.undo", Do::Undo)
             .text(undo.map_or_else(
                 || t("menu.undo"),
                 |k| tf("menu.undo_named", &[("what", &t(k))]),
             ))
             .key(Action::Undo)
+            .icon("undo")
             .enabled(undo.is_some()),
         Row::new("menu.redo", Do::Redo)
             .text(redo.map_or_else(
@@ -646,21 +771,64 @@ fn edit_menu(app: &mut CantusApp, ui: &mut Ui) {
                 |k| tf("menu.redo_named", &[("what", &t(k))]),
             ))
             .key(Action::Redo)
+            .icon("redo")
             .enabled(redo.is_some()),
         Row::separator(),
-        Row::run(Action::Cut, "menu.cut"),
+        Row::run(Action::Cut, "menu.cut").icon("slice"),
         Row::run(Action::Copy, "menu.copy"),
         Row::run(Action::Paste, "menu.paste"),
         Row::run(Action::Duplicate, "menu.duplicate"),
         Row::separator(),
-        Row::run(Action::SelectAll, "menu.select_all"),
-        Row::run(Action::Delete, "menu.delete"),
+        // «Select», the section's title (the painter draws a band as the board's title).
+        Row::band(Words::Key("menu51.select")),
+        Row::run(Action::SelectAll, "menu51.select_all").icon("select"),
+        Row::run(Action::SelectSameColor, "menu51.select_same_color")
+            .enabled(app.can_select_same_color()),
+        Row::run(Action::InvertSelection, "menu51.select_invert"),
+        Row::run(Action::SelectLinked, "menu51.select_linked"),
+        Row::run(Action::ClearSelection, "menu51.select_none"),
+        Row::separator(),
+        // r51:window — «Snap ›»: the board's submenu, the switch and the grid on its page.
+        Row::new("menu51.snap", Do::SnapPage).lit("snap", app.arrangement.snap),
+        Row::new("menu51.follow", Do::ToggleFollow)
+            .lit("follow", app.arrangement.follow)
+            .key(Action::ToggleFollow),
+        Row::separator(),
         Row::run(Action::Quantize, "menu.quantize"),
         // The selected strip's route menu (round 25).
-        Row::separator(),
         Row::run(Action::RouteMenu, "routing.menu.route_menu"),
-    ];
-    bar_menu(app, ui, &rows);
+        Row::separator(),
+        Row::run(Action::Delete, "menu.delete").danger(),
+    ]
+}
+
+/// r51:w-editors — the Edit menu's rows by their words, in order (the tests read it).
+pub fn edit_menu_keys(app: &CantusApp) -> Vec<String> {
+    edit_rows(app)
+        .into_iter()
+        .filter(|r| !matches!(r.what, Do::Separator))
+        .map(|r| match (r.what, r.words) {
+            (Do::Undo, _) => "menu.undo".to_string(),
+            (Do::Redo, _) => "menu.redo".to_string(),
+            (_, Words::Key(k)) => k.to_string(),
+            (_, Words::Text(t)) => t,
+        })
+        .collect()
+}
+
+/// r51:window — the Edit menu's rows the keys walk (enabled, not a title or a line), by their
+/// words, in order: the arrows count over these (`menu_keys`).
+pub fn edit_menu_walked(app: &CantusApp) -> Vec<String> {
+    edit_rows(app)
+        .into_iter()
+        .filter(|r| r.enabled && !matches!(r.what, Do::Separator | Do::Band))
+        .map(|r| match (r.what, r.words) {
+            (Do::Undo, _) => "menu.undo".to_string(),
+            (Do::Redo, _) => "menu.redo".to_string(),
+            (_, Words::Key(k)) => k.to_string(),
+            (_, Words::Text(t)) => t,
+        })
+        .collect()
 }
 
 /// The area a View menu key shows or hides (what its check says), for a controller's
@@ -734,12 +902,15 @@ const VIEW_SEEN: &str = "view-menu-seen";
 /// on its first page.
 fn view_page_forget_when_closed(ctx: &egui::Context) {
     let pass = ctx.cumulative_pass_nr();
-    let seen = ctx.data(|d| d.get_temp::<u64>(Id::new(VIEW_SEEN)));
-    if seen.is_some_and(|s| s + 1 < pass) {
-        ctx.data_mut(|d| {
-            d.remove_temp::<bool>(Id::new(VIEW_PAGE));
-            d.remove_temp::<u64>(Id::new(VIEW_SEEN));
-        });
+    // r51:window — the Edit menu's «Snap ›» page the same way.
+    for (page, seen) in [(VIEW_PAGE, VIEW_SEEN), (EDIT_PAGE, EDIT_SEEN)] {
+        let last = ctx.data(|d| d.get_temp::<u64>(Id::new(seen)));
+        if last.is_some_and(|s| s + 1 < pass) {
+            ctx.data_mut(|d| {
+                d.remove_temp::<bool>(Id::new(page));
+                d.remove_temp::<u64>(Id::new(seen));
+            });
+        }
     }
 }
 
@@ -926,6 +1097,8 @@ fn view_rows(app: &CantusApp) -> Vec<Row> {
     }
     rows.push(Row::separator());
     rows.push(Row::new("settings.appearance", Do::Appearance));
+    // r51:theme — the tracks in the shown theme's colours (ADR 0201).
+    rows.push(Row::command(M::RecolourTracks).enabled(app.can_recolour_tracks()));
     rows.push(Row::new("menu.settings", Do::Settings));
     // Round 28 (ADR 0052): which groups the top bar shows, and in what order.
     rows.push(Row::new("topbar.customise", Do::Customise));
@@ -1065,19 +1238,23 @@ fn clip_menu(app: &mut CantusApp, ui: &mut Ui) {
     rows.push(Row::separator());
     bar_menu(app, ui, &rows);
     let width = ui.min_rect().width();
-    // The clip's colour: the palette's swatches, then the track's own.
+    // The clip's colour: the swatches, then the track's own.
     ui.add_enabled_ui(any, |ui| {
-        ui.horizontal(|ui| {
-            let name = t("clip.color");
-            for c in cantus_core::Color::PALETTE {
-                let col = crate::theme::track_color(c);
-                let r = views::workspace_widgets::swatch(ui, col, Vec2::splat(16.0), false, &name);
-                if r.clicked() {
-                    app.set_clip_color(Some(c));
-                    ui.close();
+        let name = t("clip.color");
+        // r51:theme — the theme's own eight in a row of their own, over the palette's.
+        for colours in app.colour_swatches() {
+            ui.horizontal(|ui| {
+                for c in colours {
+                    let col = crate::theme::track_color(c);
+                    let size = Vec2::splat(16.0);
+                    let r = views::workspace_widgets::swatch(ui, col, size, false, &name);
+                    if r.clicked() {
+                        app.set_clip_color(Some(c));
+                        ui.close();
+                    }
                 }
-            }
-        });
+            });
+        }
     });
     let rows = [
         Row::command(M::ClipTrackColour).enabled(any),
@@ -1232,7 +1409,7 @@ mod summary_tests {
         });
         let line = super::summary(&app);
         assert!(
-            line.ends_with(" \u{b7} Werckmeister III in Eb \u{b7} A415"),
+            line.ends_with(" \u{b7} Werckmeister III in E\u{266d} \u{b7} A415"),
             "{line}"
         );
         // The full form is as wide as the name and the whole line (none of it elided).

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Cantus · ventana principal · propuestas</title>
+<style>
+body{font-family:Segoe UI,sans-serif;background:#14171c;color:#e6e8eb;max-width:1500px;margin:24px auto;padding:0 20px;line-height:1.5}
+h1{font-weight:500}h2{font-weight:500;margin-top:40px;border-top:1px solid #2a2f37;padding-top:24px}
+.q{background:#1d2129;border-radius:8px;padding:14px 18px;margin:12px 0}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0}figure img{max-width:100%;border:1px solid #2a2f37;border-radius:4px;cursor:zoom-in}
+figcaption{color:#9aa3ad;font-size:13px}
+.pick{color:#f0c674}.score{color:#7fd1a1}
+label{display:block;margin:4px 0}
+textarea{width:100%;height:70px;background:#10131a;color:#e6e8eb;border:1px solid #2a2f37;border-radius:4px}
+button{background:#7ea2f6;color:#10131a;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer}
+.looks a{color:#7ea2f6;margin-right:10px}
+</style></head><body>
+<h1>Ventana principal — propuestas, una pantalla a la vez</h1>
+<p><b>1–7 aprobadas (A) el 2026-12-21</b>; segunda pasada aplicada. 8–12 nuevas, para tu respuesta.</p>
+<p>Siete pantallas, cada una con <b>hoy</b>, <b>A</b> (mi recomendación) y <b>B</b>. Todo parte de lo que aprobaste en la ronda 48
+(mezclador, arreglo y rack «v2»): no se deshace nada de eso, se mejora. Las notas son mías, contra FL y los demás a la misma escala.
+Pulsa una imagen para verla a tamaño completo. Al final, «Copiar respuestas».</p>
+
+<figure><img src="ventana-A-calm.png" onclick="window.open(this.src)"><figcaption>La ventana entera con las siete «A» juntas (Calma). También en
+<span class="looks"><a href="ventana-A-night.png">Noche</a><a href="ventana-A-paper.png">Papel</a></span></figcaption></figure>
+
+<div id="screens"></div>
+
+<h2>Tus respuestas</h2>
+<div class="q"><textarea id="free" placeholder="Algo más que quieras decir (opcional)"></textarea></div>
+<button onclick="copyAnswers()">Copiar respuestas</button> <span id="ok"></span>
+
+<script>
+const S = [
+ {k:"mezclador", t:"1 · Mezclador", hoy:"hoy-mezclador.png", today:"7,5", a:"9,0", b:"8,5",
+  A:"«Calma que se lee»: medidor estéreo de 2 × 5,5 pt (hoy 2 × 3; FL ~17) con pico retenido y luz de saturación en la misma ley que el fader; ranura hundida con 6 marcas de escala (0 dB la larga; los números, una vez, en el máster); la placa del mando del color de su tira (hoy azul marino sobre ámbar); nivel en un pozo, envíos y ruta a 11 pt.",
+  B:"«Consola con escala»: lo mismo, pero cada tira con la escala impresa entre fader y un medidor de 2 × 8 pt, como una consola. Más información a la vista, algo menos de calma.",
+  img:"mezclador"},
+ {k:"arreglo", t:"2 · Arreglo", hoy:"hoy-arreglo.png", today:"8,5", a:"9,0", b:"9,0",
+  A:"«Regla que guía»: regla de 28 pt con las secciones en fichas de color, compases a 11 pt con marcas de tiempo, el bucle como banda con sus extremos, el cursor en el acento con su posición (5.3.2), y «Fin» tras el último compás. El resto del v2 aprobado, igual.",
+  B:"«Pistas con nivel»: A, más una línea de volumen en cada cabecera (0 dB marcado) para equilibrar sin abrir el mezclador, como Studio One y Ableton.",
+  img:"arreglo"},
+ {k:"rack", t:"3 · Rack de canales", hoy:"hoy-rack.png", today:"8,5", a:"9,0", b:"8,5",
+  A:"«Pasos en su color»: el paso encendido toma el color de su canal (hoy todos azules); la velocidad sigue siendo la altura; la caja punteada para soltar sonidos pasa a ser una fila.",
+  B:"«Teclas con luz»: como FL, cada paso una tecla en relieve que se ilumina en el color de su canal; la velocidad es el brillo.",
+  img:"rack"},
+ {k:"pianoroll", t:"4 · Piano roll", hoy:"hoy-pianoroll.png", today:"8,0", a:"9,0", b:"9,0",
+  A:"«Rejilla que se lee»: barra en cinco grupos con separadores; compás, tiempo y semicorchea con tres pesos; filas de 16 pt con teclas negras más oscuras y cada Do marcado; notas del color de la pista con la velocidad como brillo; fantasmas como contornos de su color; velocidad con escala 0 / 64 / 127.",
+  B:"«Escala a la vista»: A, y con un tono elegido sus filas se aclaran y las notas fuera del tono llevan un anillo; notas «joya».",
+  img:"pianoroll"},
+ {k:"inspector", t:"5 · Inspector", hoy:"hoy-inspector.png", today:"7,5", a:"9,0", b:"8,5",
+  A:"«Ficha del canal»: arriba el canal mismo (banda, medidor con 0 dB, nivel, paneo, M/S); inserciones como fichas con su color; EQ con etiquetas legibles; las nueve filas plegadas pasan a 8 fichas en dos columnas con su valor.",
+  B:"«Pestañas»: la misma ficha y pestañas (Canal · Efectos · Envíos · Ruteo · Grabar): nada se desplaza, un clic más para ver otra cosa.",
+  img:"inspector", ab:true},
+ {k:"navegador", t:"6 · Navegador", hoy:"hoy-navegador.png", today:"8,0", a:"9,0", b:"8,5",
+  A:"«Formas de onda»: cada sonido con su forma de onda pequeña, tono y tempo como etiquetas, y un reproductor al pie (forma de onda, reproducir, «sigue el tempo», volumen).",
+  B:"«Lista y reproductor»: filas compactas sin forma de onda (más sonidos a la vista) y un reproductor grande al pie.",
+  img:"navegador", ab:true},
+ {k:"barra", t:"7 · Barra superior", hoy:"hoy-barra.png", today:"8,5", a:"9,0", b:"8,5",
+  A:"«Estado que se lee»: CPU con su medidor y número (hoy una línea vacía que parece rota), RAM al lado, MIDI y armadas como luces con su cuenta, el pico con 0 dB y su número; las vistas visibles con una línea del acento debajo.",
+  B:"«Una píldora de estado»: todo el estado en una píldora que abre un panel; el reloj gana sitio.",
+  img:"barra", ab:true},
+ {k:"ajustes", t:"8 · Ajustes › Apariencia", hoy:"hoy-ajustes.png", today:"7,5", a:"9,0", single:true,
+  A:"«Ajuste con vista»: cuatro pestañas (Aspecto · Colores · Temas · Logotipo e icono, la sección aprobada hoy), nombres de un solo modo (hoy Hue, SAT, BRIGHT…), los mandos del escritorio con su valor, y una miniatura de la ventana que cambia en vivo.",
+  img:"ajustes"},
+ {k:"matriz", t:"9 · Matriz de ruteo", hoy:"hoy-matriz.png", today:"8,0", a:"9,0", single:true,
+  A:"«Matriz con leyenda»: lo imposible como un punto tenue (hoy un rayado, lo más ruidoso), leyenda de las marcas, nombres de columna a 60°, cruz bajo la mano y el pie que explica la ruta con su nivel.",
+  img:"matriz"},
+ {k:"sesion", t:"10 · Vista de sesión", hoy:"hoy-sesion.png", today:"8,5", a:"9,0", single:true,
+  A:"«Escenas que se leen»: la casilla vacía en blanco (hoy un cuadrito en cada una), el clip que suena con anillo de avance, el que espera con contorno intermitente, la pista armada con aros para grabar, cabeceras como el escritorio, parar en el color de su columna.",
+  img:"sesion"},
+ {k:"dialogos", t:"11 · Diálogos (un patrón)", hoy:"hoy-dialogos.png", today:"8,0", a:"9,0", single:true,
+  A:"«Primero lo que importa»: título y una frase; los números como fichas; cada opción como tarjeta con su consecuencia y la recomendada marcada; lo demás en «Detalles»; Esc y lo secundario a la izquierda, lo principal a la derecha. Dibujado en Preparar para grabar y en el Asistente de mastering.",
+  img:"dialogos"},
+ {k:"menus", t:"12 · Menús", hoy:"hoy-menus.png", today:"7,5", a:"9,0", single:true,
+  A:"«Menú que enseña»: iconos del programa, atajos a la derecha, secciones con título, la información en tinta secundaria (no parece un botón), submenús con flecha, lo destructivo en rojo al final.",
+  img:"menus"},
+];
+const host = document.getElementById("screens");
+for (const s of S) {
+  const imgs = s.single
+    ? `<figure><img src="${s.img}-A-calm.png" onclick="window.open(this.src)"><figcaption>A (Calma) · <span class="looks"><a href="${s.img}-A-night.png">Noche</a><a href="${s.img}-A-paper.png">Papel</a></span></figcaption></figure>`
+    : s.ab
+    ? `<figure><img src="${s.img}-AB-calm.png" onclick="window.open(this.src)"><figcaption>A y B (Calma) · <span class="looks"><a href="${s.img}-AB-night.png">Noche</a><a href="${s.img}-AB-paper.png">Papel</a></span></figcaption></figure>`
+    : `<figure><img src="${s.img}-A-calm.png" onclick="window.open(this.src)"><figcaption>A (Calma) · <span class="looks"><a href="${s.img}-A-night.png">Noche</a><a href="${s.img}-A-paper.png">Papel</a></span></figcaption></figure>
+       <figure><img src="${s.img}-B-calm.png" onclick="window.open(this.src)"><figcaption>B (Calma) · <span class="looks"><a href="${s.img}-B-night.png">Noche</a><a href="${s.img}-B-paper.png">Papel</a></span></figcaption></figure>`;
+  host.insertAdjacentHTML("beforeend", `
+  <h2>${s.t}</h2>
+  <div class="row"><figure style="flex:0 0 420px"><img src="${s.hoy}" onclick="window.open(this.src)" style="max-height:420px"><figcaption>Hoy · mi nota <span class="score">${s.today}</span></figcaption></figure>
+  <div style="flex:1 1 600px"><p><b>A</b> <span class="pick">(mi recomendación)</span> · mi nota <span class="score">${s.a}</span> — ${s.A}</p>
+  ${s.single ? "" : `<p><b>B</b> · mi nota <span class="score">${s.b}</span> — ${s.B}</p>`}
+  <div class="q"><label><input type="radio" name="${s.k}" value="A" checked> A</label>
+  ${s.single ? "" : `<label><input type="radio" name="${s.k}" value="B"> B</label>`}
+  <label><input type="radio" name="${s.k}" value="mezcla"> Una mezcla (dime cuál en el texto)</label>
+  <label><input type="radio" name="${s.k}" value="ninguna"> Ninguna: otra dirección</label>
+  <textarea id="n-${s.k}" placeholder="Comentario (opcional)"></textarea></div></div></div>
+  <div class="row">${imgs}</div>`);
+}
+function copyAnswers(){
+  let out = "Ventana principal — respuestas\n";
+  for (const s of S) {
+    const v = document.querySelector(`input[name=${s.k}]:checked`).value;
+    const n = document.getElementById("n-"+s.k).value.trim();
+    out += `${s.t}: ${v}${n ? " — " + n : ""}\n`;
+  }
+  const f = document.getElementById("free").value.trim();
+  if (f) out += "Además: " + f + "\n";
+  navigator.clipboard.writeText(out).then(()=>{document.getElementById("ok").textContent="Copiado"});
+}
+</script>
+</body></html>

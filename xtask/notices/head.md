@@ -137,6 +137,7 @@ Felker, et al.), and the notices musl carries from FreeBSD and Sun Microsystems
 | Barlow Semi Condensed 1.408 (ExtraLight, Light, Regular, Medium, SemiBold) | the Slate themes' interface, round 39 (`crates/cantus-ui/assets/fonts/`); modified by `tools/fonts/build_faces.py` — tabular figures by default, hinting removed (the licence allows it: no Reserved Font Name) | © 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | SIL Open Font License 1.1 — `crates/cantus-ui/assets/fonts/LICENSE-OFL-Barlow.txt`, printed below |
 | Sofia Sans 4.101 (Semi Condensed 500, 600, 650; Condensed 600; Extra Condensed 200, 300) | the Graphite and gold themes' interface, round 39 (`crates/cantus-ui/assets/fonts/`); static instances of the variable fonts made by `tools/fonts/build_faces.py`, with tabular figures by default and no hinting (no Reserved Font Name) | © 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans) | SIL Open Font License 1.1 — `crates/cantus-ui/assets/fonts/LICENSE-OFL-Sofia-Sans.txt`, printed below |
 | Bravura 1.482 (SMuFL) | the score's music font: the screen, MusicXML's engraving and the PDF, which embeds a subset (`crates/cantus-score/assets/`) | © 2015 Steinberg Media Technologies GmbH, with Reserved Font Name "Bravura" | SIL Open Font License 1.1 — `crates/cantus-score/assets/LICENSE-Bravura-OFL.txt`, printed below |
+| Noto Music 2.004, subset to ♭ ♮ ♯ | the music signs in note names, before the emoji fallback in every font chain, round 51 (`crates/cantus-ui/assets/fonts/NotoMusic-Signs.ttf`, and `-Barlow` and `-Sofia` for those faces); modified by `tools/fonts/music_signs.py` — subset to those three characters, which are scaled and moved to stand beside letters and figures, with the ascent and descent of the face they follow (the licence allows it: no Reserved Font Name) | SIL Open Font License 1.1 — `crates/cantus-ui/assets/fonts/LICENSE-OFL-Noto-Music.txt`, printed below |
 | emoji-icon-font | the symbol fallback after every Plex face (`crates/cantus-ui/assets/fonts/`, as egui distributed it) | © 2014 John Slegers | MIT — `crates/cantus-ui/assets/fonts/LICENSE-emoji-icon-font.txt`, printed below |
 
 Fonts are bundled with the program; they are not sold by themselves. egui's other default
@@ -361,3 +362,13 @@ files.makehumancommunity.org; each asset's licence CC0 in its pack manifest). CC
 it is given gladly, here and in *Help ▸ About Cantus*. No MakeHuman code (AGPL) is used: the
 converter reads the assets' plain-text formats itself. The faces are original (generic
 averages and modifiers chosen by eye), not any person's.
+
+## Halitus's pictures (Cantus's own) <!-- r51:halitus -->
+
+The saxophones of Halitus's window (`crates/cantus-ui/assets/halitus/*.png`) are Cantus's own
+work: the instruments are modelled in `tools/design/r51halitus/` (`sax_model.py`,
+`sax_build.py`) and rendered by `render_sax.py` and `curtain.py`; no photograph and no
+generated image is in them. `assets/halitus/SHA256SUMS` holds the hash of each, and a test
+holds the files to it. Mitsuba 3 (BSD-3-Clause) made the renders; none of it is in Cantus. The
+fingerings shown are read from the published chart named in
+`crates/cantus-ui/src/views/inst/halitus_fingers.rs`.

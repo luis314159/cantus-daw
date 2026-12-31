@@ -1,6 +1,6 @@
 # Layers: one track's notes on several instruments
 
-*Cantus 0.1.0-beta.25 · [Leer en español](../es/layers.md) · back to the [manual](README.md)*
+*Cantus 0.1.0-beta.26 · [Leer en español](../es/layers.md) · back to the [manual](README.md)*
 
 A track can play **another track's notes** with its own instrument. Write or play a part once
 and hear it on a piano, strings and a pad together; change a note in the part and every layer
