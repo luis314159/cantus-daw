@@ -40,7 +40,7 @@ pub fn session() -> Html {
                     </div>
                 </div></div>
                 <div class="session-bar">
-                    <img src="/session/sync-bar.webp" width="381" height="44" loading="lazy"
+                    <img src="/session/sync-bar.webp" width="380" height="44" loading="lazy"
                          alt={ l.t("The top bar with Link on: two peers, quantum 4, the tempo it follows", "La barra superior con Link encendido: dos pares, cuanto 4, el tempo que sigue") } />
                 </div>
                 <div class="score-more">

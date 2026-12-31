@@ -382,8 +382,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(12),
         plugin: true,
         ab: None,
-        big: (1800, 1098),
-        thumb: (640, 391),
+        big: (1800, 1045),
+        thumb: (640, 372),
         es: None,
     },
 
@@ -581,7 +581,7 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(16),
         plugin: true,
         ab: None,
-        big: (1800, 1138),
+        big: (1700, 1075),
         thumb: (640, 405),
         es: None,
     },
@@ -675,7 +675,7 @@ pub const EFFECTS: [Unit; 43] = [
         ab: None,
         big: (1800, 1209),
         thumb: (640, 430),
-        es: Some(((1800, 1384), (640, 492))),
+        es: None,
     },
 
     // fxa:fractus — Fractus, the glitch sequencer and grain cloud (ADR 0137).
@@ -857,8 +857,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(13),
         plugin: true,
         ab: None,
-        big: (1800, 1190),
-        thumb: (640, 423),
+        big: (1800, 941),
+        thumb: (640, 335),
         es: None,
     },
 
@@ -926,8 +926,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(12),
         plugin: true,
         ab: None,
-        big: (1800, 1152),
-        thumb: (640, 410),
+        big: (1800, 1047),
+        thumb: (640, 372),
         es: None,
     },
 
@@ -948,8 +948,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(13),
         plugin: true,
         ab: None,
-        big: (1800, 1152),
-        thumb: (640, 410),
+        big: (1800, 1047),
+        thumb: (640, 372),
         es: None,
     },
 
@@ -970,8 +970,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(13),
         plugin: true,
         ab: None,
-        big: (1800, 1152),
-        thumb: (640, 410),
+        big: (1800, 1047),
+        thumb: (640, 372),
         es: None,
     },
 
@@ -1164,8 +1164,8 @@ pub const EFFECTS: [Unit; 43] = [
         presets: Some(12),
         plugin: true,
         ab: None,
-        big: (1800, 1152),
-        thumb: (640, 410),
+        big: (1800, 1047),
+        thumb: (640, 372),
         es: None,
     },
 
@@ -1314,7 +1314,7 @@ mod tests {
     /// Cards whose pictures are still to be made from the release's own build
     /// (`web/tools/PICTURES.md`). Empty before anything is published: the test fails on a
     /// card that is missing a picture, and on a name left here once its pictures are in.
-    const TO_SHOOT: &[&str] = &["halitus"];
+    const TO_SHOOT: &[&str] = &[];
 
     #[test]
     fn every_card_has_its_pictures_in_both_languages() {

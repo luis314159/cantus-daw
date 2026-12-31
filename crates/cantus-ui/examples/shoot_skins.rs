@@ -711,6 +711,11 @@ fn shoot_unit(
     const FRAMES: usize = 8;
     let mut drawn = 0;
     shoot(&ctx, size, 1.0, FRAMES, Some(&path), |ui| {
+        // Aula's rooms are drawn by a worker (round 51): a frame waits here for the last one's.
+        while matches!(what, What::Fx(EffectKind::Aula)) && cantus_engine::fx::aula_store::pending()
+        {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         // r51:faces7 — Vinculum's history ends while the programme still plays. The reading
         // injected is one block's and never changes, and the raster's quarter-second frames
         // each added it three times (0.1 s at 30 points a second): the trace ended flat for

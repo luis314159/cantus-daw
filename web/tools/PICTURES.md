@@ -77,6 +77,15 @@ for l in en es; do
     done
   done
 done
+# Tabula's shot keeps the canvas round its window (8 px, and what the window leaves): cut it.
+python - "$CANTUS_SHOTS" <<'XEOF'
+import glob, sys
+from PIL import Image
+for f in glob.glob(sys.argv[1] + "/more-*/tabula-*.png"):
+    i = Image.open(f)
+    if i.size == (1800, 1138):
+        i.crop((8, 8, 1708, 1083)).save(f)
+XEOF
 python web/tools/units_pictures.py "$CANTUS_SHOTS/more-en" tabula tactus calculus
 python web/tools/units_pictures.py "$CANTUS_SHOTS/more-es" tabula tactus calculus --es
 python tools/shots/check_units.py --fix
@@ -92,9 +101,9 @@ name says so.
 for l in en es; do
   s=""; [ $l = es ] && s=-es
   for t in aurora vitral obsidiana neon; do
-    cargo run --release -p cantus-ui --example shoot_polish -- "$CANTUS_SHOTS/themes-raw" --lang=$l --zoom=1.25 --theme=$t window
+    cargo run --release -p cantus-ui --example shoot_polish -- "$CANTUS_SHOTS/themes-raw" --lang=$l --zoom=1.25 --theme=$t --recolour --bars=26 window
   done
-  cargo run --release -p cantus-ui --example shoot_polish -- "$CANTUS_SHOTS/themes-raw" --lang=$l --zoom=1.25 --theme=talavera --paper window
+  cargo run --release -p cantus-ui --example shoot_polish -- "$CANTUS_SHOTS/themes-raw" --lang=$l --zoom=1.25 --theme=talavera --paper --recolour --bars=26 window
   f="$CANTUS_SHOTS/cover-faces-$l"; t5="$CANTUS_SHOTS/cover-themes-$l"; mkdir -p "$f" "$t5"
   for u in arca chorda cedo caelum tympanum vetus vinculum arcus; do
     cp "$CANTUS_SHOTS/skins$s/$u-slate-200.png" "$f/$u.png"
@@ -110,10 +119,9 @@ python web/tools/cover_pictures.py "$CANTUS_SHOTS/cover-faces-es" "$CANTUS_SHOTS
 
 Look at each theme's picture before keeping it:
 
-- The song it opens on ends at bar 16, so the theme's still light should show past its end.
-- The tracks keep the song's own colours: changing the theme never recolours a song, and
-  `shoot_polish` has no option for *Recolour the tracks with the theme*. The provisional pictures
-  show the tracks recoloured. To keep that, the example needs that command before its shot.
+- The song it opens on ends at bar 16, so the theme's still light should show past its end (`--bars=26`).
+- `--recolour` runs *Recolour the tracks with the theme* before the shot: without it the tracks
+  keep the song's own colours, as they do in the program.
 - The CPU renderer samples textures without smoothing, so Stained Glass's and Aurora's lights look
   coarser than on a screen (`docs/round51/theme/theme-built.md`).
 

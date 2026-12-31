@@ -122,6 +122,8 @@ fn main() {
         views: value("--views=").unwrap_or_default(),
         tall: rest.iter().any(|a| a == "--tall"),
         set: value("--set=").unwrap_or_default(),
+        recolour: rest.iter().any(|a| a == "--recolour"),
+        bars: value("--bars=").and_then(|v| v.parse().ok()),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -171,6 +173,11 @@ struct Look {
     /// r51:faces7 — `--set=trigger=0,freeze=1`: an effect's or an instrument's parameters set before
     /// its shot, so the display checker reads a unit's other states (give it a `--tag=`).
     set: String,
+    /// `--recolour`: *Recolour the tracks with the theme* run before the shot.
+    recolour: bool,
+    /// `--bars=26`: how many 4/4 bars the arrangement shows from its start: past the song's
+    /// end, a theme's light is seen.
+    bars: Option<f32>,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -221,7 +228,10 @@ fn chords(app: &CantusApp) -> Option<(cantus_core::TrackId, cantus_core::ClipId)
     let tracks = &app.project().tracks;
     tracks
         .iter()
-        .filter(|t| t.name.to_lowercase().contains("chord"))
+        .filter(|t| {
+            let name = t.name.to_lowercase();
+            name.contains("chord") || name.contains("acorde")
+        })
         .find_map(clip_of)
         .or_else(|| tracks.iter().find_map(clip_of))
 }
@@ -328,6 +338,9 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
+    if look.recolour {
+        app.recolour_tracks();
+    }
     if !look.clips.is_empty() {
         use cantus_ui::views::owner_look::ClipColour;
         let mut next = app.settings.look.clone();
@@ -613,6 +626,12 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             }
             for _ in 0..3 {
                 processor.process(&mut audio, 2);
+            }
+            if let Some(bars) = look.bars {
+                if let Some(width) = app.arrangement.geometry().map(|g| g.width) {
+                    app.arrangement.px_per_beat = (width / (bars * 4.0)).max(2.0);
+                    app.arrangement.scroll_beats = 0.0;
+                }
             }
             app.frame(root);
         },

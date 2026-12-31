@@ -20,6 +20,7 @@
 # the default. File-name tags such as `-slate` and `-paper` (which place.py maps) mean the dark
 # and the light picture.
 #
+# With --no-build, $CANTUS_SHOTS_BIN names the folder of examples already built.
 # Builds go through $CANTUS_SLOT when it is set (round 39: CANTUS_SLOT=/f/projects/daw-r39/slot.sh).
 # Needs Python with Pillow; oxipng is used when installed.
 set -euo pipefail
@@ -34,7 +35,7 @@ for a in "$@"; do
   esac
 done
 out=${CANTUS_SHOTS:-target/shots/reshoot}
-bin=target/release/examples
+bin=${CANTUS_SHOTS_BIN:-target/release/examples}
 units_ex=(shoot_skins)
 rest_ex=(shoot_site shoot_tour shoot_readme shoot_showcase shoot_editor shoot_external shoot shoot_session
   shoot_sync shoot_mpe shoot_ai shoot_mastering shoot_stems shoot_transcribe shoot_rec shoot_picker

@@ -74,6 +74,17 @@ fn test_plugin() -> PathBuf {
 }
 
 fn main() {
+    // A scene builds whole applications by value, several in one frame: more than Windows'
+    // main thread holds (`samples` overflowed it in round 51).
+    std::thread::Builder::new()
+        .stack_size(256 << 20)
+        .spawn(run)
+        .expect("spawn")
+        .join()
+        .expect("a scene failed");
+}
+
+fn run() {
     let mut args = std::env::args().skip(1);
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
