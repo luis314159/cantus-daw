@@ -76,7 +76,7 @@ enum Done {
 pub struct Gate {
     /// The instant from which it may make the next picture; `None`: closed.
     open_at: Mutex<Option<Instant>>,
-    /// The look changed: stop before the next picture.
+    /// The look changed, or the window that asked is gone: stop before the next picture.
     stop: AtomicBool,
     /// A tile is waiting (the picker open): ask for the frame a finished picture lands in.
     wake: AtomicBool,
@@ -107,6 +107,11 @@ impl Gate {
         self.wake.store(on, Ordering::Release);
     }
 
+    /// Whether the runner is still at work (or waiting for its turn).
+    pub fn working(&self) -> bool {
+        self.running.load(Ordering::Acquire)
+    }
+
     /// Wait (on the runner) until open; `false` when told to stop.
     fn wait_open(&self) -> bool {
         loop {
@@ -123,6 +128,18 @@ impl Gate {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+}
+
+/// The warm-up's runner as its store holds it: let go — the look changed, the store itself
+/// dropped with its window — it stops before its next picture. (r51: a closed window's went
+/// on through its whole list; in a test program that opens a window a test, two dozen of
+/// them drew at once and a frame took five times as long.)
+struct Runner(std::sync::Arc<Gate>);
+
+impl Drop for Runner {
+    fn drop(&mut self) {
+        self.0.stop.store(true, Ordering::Release);
     }
 }
 
@@ -161,7 +178,7 @@ pub struct Thumbs {
     /// list; it was one worker a pump).
     ahead: HashSet<Subject>,
     /// The warm-up's runner, while it works (r42 fix-ui).
-    runner: Option<std::sync::Arc<Gate>>,
+    runner: Option<Runner>,
     /// What a worker needs of the interface thread's look to draw as it draws.
     worker_look: WorkerLook,
     pub stats: Stats,
@@ -342,7 +359,7 @@ impl Thumbs {
     /// r42 fix-ui — the warm-up's gate, while its runner works through the list (the app
     /// opens and closes it each frame it paints; nothing here asks for a frame).
     pub fn gate(&self) -> Option<std::sync::Arc<Gate>> {
-        self.runner.clone()
+        self.runner.as_ref().map(|r| r.0.clone())
     }
 
     /// r42 fix-ui — start the runner on what is left to make ahead in this look, if it is
@@ -378,7 +395,7 @@ impl Thumbs {
         }
         let gate = std::sync::Arc::new(Gate::default());
         gate.running.store(true, Ordering::Release);
-        self.runner = Some(gate.clone());
+        self.runner = Some(Runner(gate.clone()));
         let (tx, ctx2, wear) = (self.tx.clone(), ctx.clone(), self.worker_look.clone());
         // r42 fix-ui (review ui#11): a picture is saved under this look's file only if it
         // was made in this look — the language and faces the runner wears are this
@@ -448,16 +465,14 @@ impl Thumbs {
             }
             // r42:tuning-face — the warm-up begins again in the new look (r42 fix-ui: the
             // runner in the old one stops before its next picture).
-            if let Some(g) = self.runner.take() {
-                g.stop.store(true, Ordering::Release);
-            }
+            self.runner = None;
             self.busy.retain(|s| !self.ahead.contains(s));
             self.ahead.clear();
             self.warming = self.warm_all.iter().copied().collect();
             self.disk_only.clear();
         }
         // r42 fix-ui — what the runner began since the last pump, and its end.
-        if let Some(g) = &self.runner {
+        if let Some(Runner(g)) = &self.runner {
             self.stats.captures += g.started.swap(0, Ordering::AcqRel);
             if !g.running.load(Ordering::Acquire) && self.ahead.is_empty() {
                 self.runner = None;

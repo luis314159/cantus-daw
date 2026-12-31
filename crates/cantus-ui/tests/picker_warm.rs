@@ -234,6 +234,43 @@ fn the_warm_up_waits_while_the_song_plays() {
     );
 }
 
+/// r51: a window closed while its pictures are made ahead leaves no work behind — the
+/// runner ends with the picture it was at, and makes none of the rest.
+#[test]
+fn a_closed_window_stops_its_pictures() {
+    let _theme_turn = theme_turn();
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = ctx();
+    let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
+    app.picker_view
+        .thumbs
+        .enable(Some(dir.path().to_path_buf()));
+    let all = picker_warm::order(&mut app).len();
+    // Quiet for as long as it takes to have begun.
+    let (started, mut t) = (Instant::now(), 0.0);
+    while app.picker_view.thumbs.stats.captures == 0 {
+        pass(&mut app, &ctx, t, Vec::new());
+        t += 1.0 / 60.0;
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        assert!(started.elapsed().as_secs() < 300, "the warm-up begins");
+    }
+    let gate = app.picker_view.thumbs.gate().expect("a runner at work");
+    assert!(gate.working());
+    let made = |dir: &std::path::Path| std::fs::read_dir(dir).unwrap().count();
+    let before = made(dir.path());
+    drop(app);
+    let closed = Instant::now();
+    while gate.working() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        assert!(closed.elapsed().as_secs() < 300, "the runner ends");
+    }
+    let after = made(dir.path());
+    assert!(
+        after <= before + 2 && after < all,
+        "{before} pictures when it closed, {after} when its runner ended, of {all}"
+    );
+}
+
 /// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
 /// and the kit's tokens for the whole process, so a test applying a theme repainted another's
 /// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").

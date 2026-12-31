@@ -165,18 +165,30 @@ fn tests_that_build_the_real_app_never_touch_the_users_data_folder() {
     }
 }
 
-/// The backstop: the boot's assemble stage calls `assemble`, and `assemble` starts what the
-/// window needs before the first snapshot (the boot's own font-stage test is the pattern).
+/// The backstop: the boot's assemble stage calls `CantusApp::assemble_boxed` (its frame kept
+/// out of the stage's own, r51: Windows gives a window's callback little stack), `assemble`
+/// is the same body, and it starts what the window needs before the first snapshot (the
+/// boot's own font-stage test is the pattern).
 #[test]
 fn the_window_services_live_on_the_boot_path_not_only_in_new() {
-    let boot = include_str!("../src/boot.rs");
+    let boot = include_str!("../src/boot.rs").replace("\r\n", "\n");
     let stage = &boot[boot
         .find("Stage::Assemble => {")
         .expect("the assemble stage")..];
-    assert!(stage.contains("CantusApp::assemble("), "{stage}");
+    assert!(
+        stage[..stage.find("}").unwrap()].contains("self.assemble(ctx)"),
+        "{stage}"
+    );
+    let last = &boot[boot.find("    fn assemble(").expect("the last stage")..];
+    let last = &last[..last.find("\n    }\n").unwrap()];
+    assert!(last.contains("CantusApp::assemble_boxed("), "{last}");
     let app = include_str!("../src/app.rs").replace("\r\n", "\n");
-    let body = &app[app.find("pub fn assemble(").expect("assemble")..];
-    let body = &body[..body.find("\n    }\n").unwrap()];
+    let body_of = |name: &str| {
+        let body = &app[app.find(name).unwrap_or_else(|| panic!("{name}"))..];
+        body[..body.find("\n    }\n").unwrap()].to_owned()
+    };
+    assert!(body_of("pub fn assemble(").contains("*Self::assemble_boxed("));
+    let body = body_of("pub fn assemble_boxed(");
     let services = body
         .find("start_window_services(")
         .expect("assemble starts the window's services");
