@@ -451,6 +451,9 @@ impl WinitApp for GlowWinitApp<'_> {
             running.app.on_exit(Some(running.painter.borrow().gl()));
             running.painter.borrow_mut().destroy();
         }
+        // CANTUS PATCH (ADR 0148 §10): our register's handles too, or no window is destroyed
+        // here and the loop, which leaves on that event, waits for any other one.
+        super::cantus_windows::clear();
     }
 
     fn run_ui_and_paint(

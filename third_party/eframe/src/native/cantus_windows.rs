@@ -24,6 +24,11 @@ pub fn window_of(id: ViewportId) -> Option<Arc<Window>> {
     })
 }
 
+/// Let go of every window (the application ends): a window lives while a handle to it does.
+pub(crate) fn clear() {
+    WINDOWS.with(|w| w.borrow_mut().clear());
+}
+
 /// Every viewport that has a window now (the integration calls it after each pass).
 pub(crate) fn sync<'a>(now: impl Iterator<Item = (ViewportId, Option<&'a Arc<Window>>)>) {
     WINDOWS.with(|w| {

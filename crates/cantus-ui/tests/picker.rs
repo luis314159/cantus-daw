@@ -786,6 +786,37 @@ fn a_scene_s_thumbnail_waits_for_its_picture() {
     }
 }
 
+/// Aula's room is drawn by a worker: its thumbnail, taken while the room was still being
+/// made, showed an empty glass (round 51). The first picture, taken cold, is the one taken
+/// again with the room ready.
+#[test]
+fn aula_s_thumbnail_waits_for_its_room() {
+    use cantus_ui::views::picker_snap::{self, Capture, Subject};
+    let ctx = ctx();
+    let picture = || {
+        let mut c = Capture::start(&ctx, Subject::Effect(EffectKind::Aula), 0.8);
+        loop {
+            match c.step() {
+                Some(f) => break picker_snap::finish(f.expect("the editor opens"), 416, 0.0),
+                None => std::thread::sleep(std::time::Duration::from_millis(5)),
+            }
+        }
+    };
+    let (cold, warm) = (picture(), picture());
+    let off = cold
+        .pixels
+        .iter()
+        .zip(&warm.pixels)
+        .filter(|(a, b)| a.r().abs_diff(b.r()) > 24 || a.g().abs_diff(b.g()) > 24)
+        .count();
+    eprintln!("{off} of {} pixels differ", cold.pixels.len());
+    assert!(
+        off * 200 < cold.pixels.len(),
+        "the first picture has its room: {off} of {} pixels differ from the second",
+        cold.pixels.len()
+    );
+}
+
 #[test]
 fn the_devices_panel_drags_a_payload_and_double_click_adds() {
     use cantus_ui::picker::DevicePayload;

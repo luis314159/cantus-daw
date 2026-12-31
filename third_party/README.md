@@ -233,7 +233,11 @@ published; the next one is the patch, every change marked `CANTUS PATCH`:
 2. **Each window's winit handle** (`src/native/cantus_windows.rs`, `eframe::window_of`,
    synced in `glow_integration.rs` after each pass's viewport output): Cantus reads a
    window's place and screen, places it in physical pixels, and owns a plug-in's editor by
-   the window that opened it.
+   the window that opened it. The register is **cleared in `save_and_destroy`**
+   (2026-12-31): it holds each window by an `Arc`, and while it did, the main window outlived
+   the application's end, so winit's loop waited for one more event (a mouse move) and the
+   window stayed on the screen after Alt+F4. Measured with a posted `WM_CLOSE` and the mouse
+   still: only at the next event before, 1.4 to 2.0 s after (the session is saved in between).
 
 No upstream report of (1) was found (2026-11-17); offer both upstream with the spike as the
 test, and drop the folder and its `[patch.crates-io]` line once eframe carries them.
