@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A conductor's score</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Back to the site</a></header>
+<main>
+<h1 id="a-conductors-score">A conductor's score</h1>
+<p><em>Cantus 0.1.0-beta.26 · <a href="../es/score.html">Leer en español</a> · back to the <a href="index.html">manual</a></em></p>
+<p>The Score pane (<em>View ▸ Score</em>, <strong>Alt+Shift+S</strong>) reads one track, or many: the tracks you choose, a folder's or the whole song's, one staff over another, as a conductor reads them. Every staff can be edited there, several at once, and you hear what you move. What a score is made of — how notes are read, clefs, MusicXML, printing — is in the <a href="index.html#the-score-notation-musicxml-pdf-and-printing">manual's section on the score</a>.</p>
+<p><img src="../img/score-conductor.png" alt="A folder of strings and a piano as one score, the bar over it" loading="lazy"></p>
+<h2 id="what-it-shows">What it shows</h2>
+<p>The bar's first four buttons:</p>
+<ul>
+<li><strong>Track</strong> — the selected track's part.</li>
+<li><strong>Selection</strong> — the tracks selected in the arrangement (<strong>Ctrl+click</strong> on a track's header adds it). Choosing others there changes the score at once.</li>
+<li><strong>Folder</strong> — a folder's tracks, open or closed. The field beside it names the folder; its menu lists them all.</li>
+<li><strong>Song</strong> — every track with notes.</li>
+</ul>
+<p>The same menu has the <strong>order of the parts</strong>: <em>the song's</em> (the arrangement's, top to bottom) or <em>an orchestra's</em> (woodwinds, brass, percussion, keyboards, voices, strings, by what the tracks are called; what no name says goes last). Neighbours of one section stand in one bracket, <em>Violins I</em> and <em>II</em> in a smaller one of their own, and from the second system on the names are short: <em>Vln. I</em>, <em>Fl.</em></p>
+<p>Tracks without notes take no staff. <strong>Drum kits are left out</strong>, and the menu says how many: a kit needs a percussion staff, which Cantus does not draw yet. It still sounds, and the song's MusicXML still holds it.</p>
+<p>What the pane shows, and the order, are kept with the song.</p>
+<h2 id="one-part">One part</h2>
+<p>The <strong>Part</strong> field opens how one part is written: its clef, one staff or two, where the hands split, the written pitch of a transposing instrument, the rhythm it is read on, its name on the page and whether its dynamics are written from the notes' velocity. Each change is one undo step. The part is the selected track's; choose another in the list under the settings, or <strong>click its name in the margin</strong>, beside its track's colour.</p>
+<p><img src="../img/score-part.png" alt="The Part panel over the score" loading="lazy"></p>
+<h2 id="slurs-bows-and-dynamics">Slurs, bows and dynamics</h2>
+<p>What you set in the piano roll's <strong>Techniques</strong> lane is on the page: notes under <em>Legato</em> are joined by a slur that ends on the note the phrase reaches, bow and stroke directions, <em>pizz.</em> and <em>arco</em>, staccato, accents, harmonics and the rest have their signs, and dynamics come from the velocities. Change the lane and the page follows. Notes that sound together with different lengths are written as separate voices on the staff, stems up and stems down.</p>
+<h2 id="editing-over-several-staves">Editing over several staves</h2>
+<ul>
+<li><strong>Click</strong> a note to choose it; <strong>Shift+click</strong> adds or takes one away.</li>
+<li><strong>Drag from the white</strong> to draw a box: every note it touches is chosen, on as many staves as it reaches. The right end of the bar counts them. Shift keeps what was chosen; past the edge the page scrolls.</li>
+<li><strong>Drag a chosen note</strong> up or down and all the chosen ones go with it, by the same semitones. You hear them at each step, the pale heads show where they were, and a tag says how far they have gone. <strong>Esc</strong> puts them back.</li>
+<li>With the score clicked last, <strong>Up</strong> / <strong>Down</strong> move them a step of the song's key, <strong>Ctrl+Up</strong> / <strong>Ctrl+Down</strong> an octave, <strong>Left</strong> / <strong>Right</strong> along the grid; <strong>Delete</strong>, <strong>Ctrl+D</strong> (duplicate) and <strong>Q</strong> (quantize) take every staff too.</li>
+</ul>
+<p>Each of these is one undo step for all the tracks. If one note cannot follow — past the top or the bottom of the pitches — none moves. <strong>Cut</strong> and <strong>Copy</strong> take the notes of one clip only, and say so when the chosen ones are in several.</p>
+<h2 id="reading">Reading</h2>
+<ul>
+<li><strong>Follow</strong> keeps the playhead in view while the song plays.</li>
+<li><strong>Size</strong>: <strong>−</strong> and <strong>+</strong>, or <strong>Ctrl</strong> and the wheel; click the percentage to go back to 100 %.</li>
+<li>When a tall system's top is out of view, a strip over the staves numbers its bars.</li>
+<li>In a narrow pane the bar gives way: first the count, then the pane's name and the word <em>Size</em>; then the four choices go into the source's menu, and <strong>Follow</strong> and <strong>Export</strong> into the <strong>⋯</strong> menu.</li>
+</ul>
+<p>An orchestra takes a moment to engrave. Cantus never waits for it: the last page stays until the new one is ready, and the first time you see the parts' names and their empty staves.</p>
+<h2 id="out-of-cantus">Out of Cantus</h2>
+<p><strong>Export</strong> writes what the pane shows as MusicXML, as a PDF (A4 or Letter) or to the printer. <em>File ▸ Import MusicXML…</em> brings a score in, each part on a track of its own.</p>
+<h2 id="what-it-does-not-do-yet">What it does not do yet</h2>
+<p>Hairpins and expression words you write yourself (<em>cresc.</em>, <em>dolce</em>), choosing a note's voice by hand, lyrics, chord symbols, a percussion staff, hiding the staves that rest through a system, and a separate PDF for each player's part.</p>
+</main>
+</body>
+</html>

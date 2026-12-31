@@ -66,6 +66,7 @@ echo '@audio - memlock unlimited' | sudo tee -a /etc/security/limits.d/95-audio.
 <table>
 <tr><th>What you see</th><th>What to do</th></tr>
 <tr><td>No sound, the driver list has only ALSA</td><td>PipeWire or JACK is not running for your user. Try ALSA with the <em>default</em> device, or start your desktop's sound service.</td></tr>
+<tr><td>The main window stays as small as the opening picture and cannot be made larger</td><td>A fault of 0.1.0-beta.24 and earlier on some X11 desktops, corrected in 0.1.0-beta.26. In an older version, start Cantus with <code>--no-splash</code>.</td></tr>
 <tr><td>Clicks and dropouts</td><td>Raise the buffer (<em>Settings ▸ Audio ▸ Buffer size</em>); check the <strong>Real-time priority</strong> line (see above); close programs that use the CPU heavily.</td></tr>
 <tr><td>A plug-in's window stays empty or does not open</td><td>Cantus is running with <code>CANTUS_WAYLAND=1</code>, or the plug-in needs a library your system lacks: start Cantus from a terminal and read what the plug-in prints.</td></tr>
 <tr><td>The AppImage does not start (<em>FUSE</em>)</td><td>Very old AppImages needed <code>libfuse2</code>; Cantus's does not. If your system blocks AppImages, run <code>./Cantus-*.AppImage --appimage-extract</code> and start <code>squashfs-root/AppRun</code>.</td></tr>
