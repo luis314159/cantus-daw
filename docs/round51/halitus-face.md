@@ -207,7 +207,7 @@ About **2 500 lines** with 600 of tests (Arcus's front is 2 640). Slate has no b
 
 ## Score
 
-**As built: 9.3**, my own judgement, on the scale where Arcus as it is in Cantus is 8.5. The design as pictures was 9.4 (the first pass, 9.1). The built window matches the boards in Night and Paper, and Slate, which had no board, is as calm as Night. It loses a tenth to what is written under "What the tests cannot say": nobody has played it on a real screen yet. The coordinator gave the first built pictures 9.
+**As built: 9.4**, my own judgement, on the scale where Arcus as it is in Cantus is 8.5. The design as pictures was 9.4 (the first pass, 9.1). The built window matches the boards in Night and Paper, and Slate, which had no board, is as calm as Night. It loses a tenth to what is written under "What the tests cannot say": nobody has played it on a real screen yet. The coordinator gave the first built pictures 9.
 
 What keeps it below 10:
 

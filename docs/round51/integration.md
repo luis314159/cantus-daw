@@ -215,11 +215,33 @@ workspace, every target, `-D warnings`: clean on Windows at `77e0ff5fa`.
 main window kept the splash's 520 x 320 as its largest size (winit stores a fixed window's size as
 its largest when it is made); `da54c4aa3` clears it. To be seen on a real X11 window.
 
+## The three rehearsals on GitHub (2026-12-29 and 30)
+
+Merged for the release after the list above: `r51/timing`, `r51/halitus-face` (`baea074a4`:
+Halitus's window), `r51/conductor` (`5cd4029ff`: the conductor's score, ADR 0202, public issue
+#4) and `r51/showcase` (the site's cover, the short README, the tour). Schema **111**, version
+0.1.0-beta.26 (`1e5585943`). Public issue #8 is discussion #7's fault and is fixed with it.
+
+| | Run | Private commit | What it found |
+|---|---|---|---|
+| 1 | 52668681014 | `2a44fc52f` | Linux's disk filled while it built 548 test programs: the suite runs in parts now (`tools/ci/suite.sh`) |
+| 2 | not kept here | before `1bd61d7e3` | start-up's stack, her cuff, Calor's words, the wide strips' time, and the round's own test faults |
+| 3 | 52861011569 | `1e5585943` | five: two of xtask's (the score's pictures in the manual, a picture under `docs/` that a test reads), the start-up test that read the old function, her cuff by a sliver, Vibrans's note watch over its limit on the Mac; and the wide strips' time again on Linux |
+
+What they taught, beyond the fixes:
+
+- **A closed window went on drawing the picker's pictures.** In a test program that opens a
+  window a test, two dozen such threads ran at once; a frame took five times as long, and the
+  times measured beside them wandered (the strips' ratio: 1.41, then 1.26, for the same work).
+  A user's program ends with its window, so there it cost little. `Runner` stops them.
+- **A ratio of times is not a machine's constant either.** The wide strips draw 1.22 times the
+  corners; a processor that spends more of its frame drawing reads nearer to that. The gate
+  counts what is drawn, the same everywhere, and the time only stands behind it.
+
 ## Left
 
 - `clap_window`'s two tests on an unlocked desktop (Windows).
 - Halitus's three listed items (above), with the owner's ear on `DSP_VERSION` 29.
-- Part 2: the check, `write_fixture`'s v110 compared, and the suite on `b0a3fbda9`; then the rehearsed merges in order.
 - The whole suite, on Windows and on Linux, once more on the final head (only what each
   change touched was run again).
-- Not run on GitHub: nothing of the round.
+- The fourth rehearsal, green; then L13 by the owner on its installer.
