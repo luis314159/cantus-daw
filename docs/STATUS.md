@@ -1,42 +1,30 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-29 (**round 51 is on `r51/integration`, not on master and not published**: Halitus the saxophone (ADR 0193), a face of its own for 54 units, the window redrawn, five themes (ADR 0201). Rounds 50 and 51 go out together as **0.1.0-beta.26**; beta.25 was rehearsed and never published. Schema 110, `DSP_VERSION` 56, ADRs to 0201. Master is still `7121d095a` (round 50). The last release is **beta.24**: tag `v0.1.0-beta.24` on the public `c7688afa2`, 2026-12-16, Windows, Linux and macOS.)
+**Updated:** 2026-12-31 (**rounds 50 and 51 go out together as 0.1.0-beta.26**: Halitus the saxophone (ADR 0193) and its window, a face of its own for 54 units, the window redrawn, five themes (ADR 0201), the conductor's score (ADR 0202); beta.25 was rehearsed and never published. Schema 111, `DSP_VERSION` 56, ADRs to 0202. Its rehearsal, run 52905550280, was green whole on Windows, Linux and macOS. ⟨BLANK: tag on the public commit, private master, date, run⟩)
 
-**Final commit:** ⟨BLANK: the candidate, after the last merges⟩.
-**Windows:** ⟨BLANK⟩ pass, ⟨BLANK⟩ fail, ⟨BLANK⟩ ignored on the final commit. The last whole run is an older tree's, `9c151280d`: 9 872 pass, 14 fail, 238 ignored (960 test programs), each failure explained in `docs/round51/integration.md`. Clippy of the whole workspace `--all-targets -D warnings` clean on `77e0ff5fa`.
-**Linux (WSL):** ⟨BLANK⟩ pass, ⟨BLANK⟩ fail, ⟨BLANK⟩ ignored on the final commit. The last whole run is an older tree's, `79d5a4410`: 9 842 pass, 2 fail (both fixed in `749712d41`), 240 ignored; fmt, clippy and the plug-ins without their editor clean there.
+**Tests, on the released code (`28113daeb`), on GitHub:** Windows 10 676 pass, 0 fail, 247 ignored; Linux 10 634 pass, 0 fail, 247 ignored; macOS 10 620 pass, 0 fail, 247 ignored. Clippy of the whole workspace `--all-targets -D warnings` clean on the three.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 51 left
 
-Round 51 is on `r51/integration` (worktree `C:\projects\daw-r51\integration`), not on master. The
-account is `docs/round51/integration.md`; the builders' reports, boards and pictures are beside it.
-The prompt for after the release is `docs/next-session.md`.
+The account is `docs/round51/integration.md`; the builders' reports, boards and pictures are beside
+it. What the release checked, and how: `docs/releases/v0.1.0-beta.26.preflight.md`. The prompt for
+the next round is `docs/next-session.md`.
 
-1. **Before 0.1.0-beta.26** (`docs/releases/v0.1.0-beta.26.preflight.draft.md` has each step and its
-   command):
-   - the whole suite on the final commit, on Windows and on Linux; `clap_window`'s two tests on an
-     unlocked desktop;
-   - five timing tests that failed on Windows under load: `r51/timing`, not merged at this writing;
-   - `write_fixture`'s v110 compared with the committed one, which was written by hand; the six window
-     pictures looked at on the merged build and pinned again;
-   - three menu test programs that wear different looks without taking turns (RELEASING L5);
-   - the Linux window seen on X11: `tools/wsl/check-window.sh`;
-   - a rehearsal: beta.25's (50223901872) was green on the three systems, but holds nothing of
-     round 51;
-   - RELEASING **L13**, by the owner on the rehearsal's build: the UMC404HD by WASAPI and then ASIO,
-     and the Realtek;
-   - **the owner's word**, for master, the tag and the public repository.
-2. **Beside it, not merged at this writing:** `r51/conductor` (the conductor's score, ADR 0202, public
-   issue #4) and `r51/showcase` (the site's cover and the short README, approved, out the same day as
-   the release). ⟨BLANK: which of them beta.26 carries⟩
-3. **The owner's checks:** the *Ronda 51* and *Ronda 50* sections of `docs/beta-checklist.md`.
-4. **After the release:** what is left of the conductor's score, then the sounds to a 10 (Tympanum's
-   hi-hat and snare, Halitus's phrases).
+1. **The owner's checks:** the *Ronda 51* and *Ronda 50* sections of `docs/beta-checklist.md`, and the
+   update inside the app from beta.24 to beta.26 (RELEASING L9).
+2. **The trombone, for beta.27:** the model is in the engine on `r52/brass` (`08491c0da`, ADR 0203,
+   core only, `DSP_VERSION` 57) and nobody has heard it there. A blind page comes first, then its
+   unit and its window.
+3. **Split the long suites:** cantus-ui on Windows, Linux's and the Mac's took 204, 222 and 221 of the
+   240 minutes RELEASING L2 allows.
+4. **Aula's thumbnail in the picker** can be drawn before its room is ready: `picker_snap.rs` waits for
+   `aula_store::pending()`, with a test.
 5. **Halitus's three listed items**, each named in its test's own list: no demo song, a default level
-   4.7 LU over the reference, 4 presets of the 24 an instrument owes. Its window is still a plain one;
-   the stage and its player are drawn (`docs/round51/design/`), not in the program.
+   4.7 LU over the reference, 4 presets of the 24 an instrument owes.
+6. **The score:** a percussion staff, hairpins, texts and lyrics, a PDF for each player.
+7. **The sounds to a 10:** Tympanum's hi-hat and snare, Halitus's phrases.
 
 ## The next session: what round 50 left
 
