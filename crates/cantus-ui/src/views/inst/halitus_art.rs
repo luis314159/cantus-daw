@@ -845,7 +845,7 @@ mod tests {
     #[test]
     fn a_fingering_is_put_together_as_the_design_does() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../docs/round51/halitus-face/layers/ref-alto-69.png");
+            .join("tests/golden/halitus/ref-alto-69.png");
         let (size, want) = decode::<4>(&std::fs::read(path).unwrap()).unwrap();
         assert_eq!(size, PIXELS);
         let h = held(0, 69);

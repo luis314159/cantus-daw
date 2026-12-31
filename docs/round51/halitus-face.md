@@ -130,7 +130,7 @@ Made by `picture.py ship`, in `docs/round51/halitus-face/layers/`. PNG, the only
 | `halitus-<i>-masks.png` | the same sheet: red, where the moved key replaces the picture; green, the keywork's share there | 69 / 61 |
 | `halitus-<i>-noche.png`, `-papel.png` | the curtain with the instrument's shadow, 442 × 526 stretched from 221 × 263 | 28 + 19 / 29 + 19 |
 
-**1.34 MB together** (and `ref-alto-69.png`, 341 KB, the alto fingering A4 with no light on it: part 3's test compares with it, the app does not carry it), of which the keywork's cut and masks are 0.19 MB (the first pass guessed 0.3 for the cut). `places.json` (14 KB) holds, for each instrument, the bore (97 points: x, y, half width, way along it), the holes, the bell's lip, the reed's and the cork's places, the marks of the 19 touches (two points and a radius) and the sheet's places.
+**1.34 MB together** (and `crates/cantus-ui/tests/golden/halitus/ref-alto-69.png`, 341 KB, the alto fingering A4 with no light on it: part 3's test compares with it, the app does not carry it), of which the keywork's cut and masks are 0.19 MB (the first pass guessed 0.3 for the cut). `places.json` (14 KB) holds, for each instrument, the bore (97 points: x, y, half width, way along it), the holes, the bell's lip, the reed's and the cork's places, the marks of the 19 touches (two points and a radius) and the sheet's places.
 
 **How they go together**, from below: the curtain; the picture; the bore's dark, the breath, the sparks and the light at the holes; the keywork again, which is the same picture times the cut; the marks; the words. When a key moves, its rectangle is rewritten in both textures (`set_partial`, as `kit/cache.rs` does): `picture = rest·(1−red) + moved·red`, `cut = cut·(1−red) + green`.
 
