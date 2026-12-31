@@ -8,6 +8,24 @@ use crate::lang::{use_lang, Lang};
 use crate::unit_text::page;
 use crate::units::shade_now;
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 3] = [
+    (
+        "A heavy song and a low buffer do not mix: every plug-in must finish before the next block. Cantus renders the song you are recording over, so while you play, the computer only reads and sums — and the buffer can go down without dropouts.",
+        "Una canción pesada y un búfer bajo no se llevan: cada plug-in debe terminar antes del siguiente bloque. Cantus renderiza la canción sobre la que grabas, así mientras tocas la computadora solo lee y suma — y el búfer puede bajar sin cortes.",
+    ),
+    (
+        "Each track a synth into EQ, compressor, delay and reverb; processor time per audio block against the block's length, one thread, on the development machine (Windows, 16 logical cores). The live runs shared the machine with other builds; the mode's ran on a quiet one, paced at the device's rate. Preparing 64 one-minute tracks took 236 s. On your interface the numbers will differ. Method and every figure: docs/round36/record.md.",
+        "Cada pista un sinte hacia EQ, compresor, delay y reverb; tiempo de procesador por bloque de audio frente a la duración del bloque, un hilo, en la máquina de desarrollo (Windows, 16 núcleos lógicos). Las pasadas en vivo compartieron la máquina con otras compilaciones; las del modo corrieron en una tranquila, al ritmo del dispositivo. Preparar 64 pistas de un minuto tomó 236 s. Con tu interfaz las cifras serán otras. Método y cada cifra: docs/round36/record.md.",
+    ),
+    (
+        "It does not shorten your interface's own round trip — the converters and the driver set that, and the bar shows it as the driver reports it. What it lowers is the work per block, so a lower buffer holds. The lowest stable buffer is your machine's to find: Cantus gives you the numbers to find it.",
+        "No acorta el viaje de ida y vuelta de tu interfaz — eso lo fijan los conversores y el driver, y la barra lo muestra como lo reporta el driver. Lo que baja es el trabajo por bloque, para que un búfer más bajo aguante. El búfer estable más bajo es cosa de tu máquina: Cantus te da los números para encontrarlo.",
+    ),
+];
+
 /// The recording mode's pictures, in the page's theme and language.
 fn shot(what: &str, l: Lang) -> String {
     let theme = if shade_now() == "light" {
@@ -127,8 +145,7 @@ pub fn record_mode() -> Html {
                 <header class="sec-head">
                     <span class="kicker">{ l.t("New · the recording mode", "Nuevo · el modo de grabación") }</span>
                     <h2>{ l.t("Prepare to record: the whole song baked, only your take live", "Preparar para grabar: toda la canción pre-renderizada, solo tu toma en vivo") }</h2>
-                    <p>{ l.t("A heavy song and a low buffer do not mix: every plug-in must finish before the next block. Cantus renders the song you are recording over, so while you play, the computer only reads and sums — and the buffer can go down without dropouts.",
-                             "Una canción pesada y un búfer bajo no se llevan: cada plug-in debe terminar antes del siguiente bloque. Cantus renderiza la canción sobre la que grabas, así mientras tocas la computadora solo lee y suma — y el búfer puede bajar sin cortes.") }</p>
+                    <p>{ crate::unit_text::page("studio-prose", 0, l).unwrap_or_default() }</p>
                 </header>
                 <div class="tabs" role="tablist" aria-label={l.t("The recording mode", "El modo de grabación")}>{ for buttons }</div>
                 <figure class="record-stage">
@@ -164,16 +181,14 @@ pub fn record_mode() -> Html {
                             <strong>{ "64" }</strong>
                             <span>{ l.t("frames (1.3 ms) for 64 streams with no block over budget in a minute — 128 frames for 128 streams", "muestras (1,3 ms) para 64 flujos sin ningún bloque fuera de tiempo en un minuto — 128 muestras para 128 flujos") }</span></li>
                     </ul>
-                    <p class="stats-how">{ l.t("Each track a synth into EQ, compressor, delay and reverb; processor time per audio block against the block's length, one thread, on the development machine (Windows, 16 logical cores). The live runs shared the machine with other builds; the mode's ran on a quiet one, paced at the device's rate. Preparing 64 one-minute tracks took 236 s. On your interface the numbers will differ. Method and every figure: docs/round36/record.md.",
-                                               "Cada pista un sinte hacia EQ, compresor, delay y reverb; tiempo de procesador por bloque de audio frente a la duración del bloque, un hilo, en la máquina de desarrollo (Windows, 16 núcleos lógicos). Las pasadas en vivo compartieron la máquina con otras compilaciones; las del modo corrieron en una tranquila, al ritmo del dispositivo. Preparar 64 pistas de un minuto tomó 236 s. Con tu interfaz las cifras serán otras. Método y cada cifra: docs/round36/record.md.") }</p>
+                    <p class="stats-how">{ crate::unit_text::page("studio-prose", 1, l).unwrap_or_default() }</p>
                 </div>
 
                 <ul class="score-points record-points">{ for rows }</ul>
 
                 <aside class="honest">
                     <h3>{ l.t("What it does not do", "Lo que no hace") }</h3>
-                    <p>{ l.t("It does not shorten your interface's own round trip — the converters and the driver set that, and the bar shows it as the driver reports it. What it lowers is the work per block, so a lower buffer holds. The lowest stable buffer is your machine's to find: Cantus gives you the numbers to find it.",
-                             "No acorta el viaje de ida y vuelta de tu interfaz — eso lo fijan los conversores y el driver, y la barra lo muestra como lo reporta el driver. Lo que baja es el trabajo por bloque, para que un búfer más bajo aguante. El búfer estable más bajo es cosa de tu máquina: Cantus te da los números para encontrarlo.") }</p>
+                    <p>{ crate::unit_text::page("studio-prose", 2, l).unwrap_or_default() }</p>
                 </aside>
             </div>
         </section>

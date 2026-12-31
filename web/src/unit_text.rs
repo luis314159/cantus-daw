@@ -86,8 +86,19 @@ pub fn sound(file: &str, i: usize, s: &Sound, l: Lang) -> (String, String) {
 pub const PAGES: &[(&str, &[(&str, &str)])] = &[
     ("why", &crate::why::PARAGRAPHS),
     ("faq", &crate::ahead::FAQ_ANSWERS),
+    ("systems", &crate::ahead::SYSTEMS),
     ("record-mode", &crate::studio::RECORD_POINTS),
     ("studio", &crate::studio::STUDIO_TEXT),
+    ("studio-prose", &crate::studio::PROSE),
+    ("ai", &crate::ai::PROSE),
+    ("measured", &crate::pages::measured::PROSE),
+    ("spotlight", &crate::spotlight::PROSE),
+    ("fx", &crate::fx::PROSE),
+    ("ahead", &crate::ahead::PROSE),
+    ("listen", &crate::listen::PROSE),
+    ("proof", &crate::top::PROSE),
+    ("cover", &crate::cover::LINES),
+    ("news", &crate::cover::NEWS),
 ];
 
 /// The `i`-th paragraph of the page text `key`, or `None` past its last one.

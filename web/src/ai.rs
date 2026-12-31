@@ -5,6 +5,16 @@ use yew::prelude::*;
 
 use crate::lang::use_lang;
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        "Bring the assistant you already use, or none at all. Cantus has no AI service of its own and sends nothing anywhere; models download from their makers only when you ask.",
+        "Trae el asistente que ya usas, o ninguno. Cantus no tiene un servicio de IA propio y no envía nada a ninguna parte; los modelos se descargan de sus autores solo cuando lo pides.",
+    ),
+];
+
 #[function_component(Ai)]
 pub fn ai() -> Html {
     let l = use_lang().lang;
@@ -30,8 +40,7 @@ pub fn ai() -> Html {
             <div class="wrap">
                 <header class="sec-head">
                     <h2>{ l.t("AI that works with you, on your computer", "IA que trabaja contigo, en tu computadora") }</h2>
-                    <p>{ l.t("Bring the assistant you already use, or none at all. Cantus has no AI service of its own and sends nothing anywhere; models download from their makers only when you ask.",
-                             "Trae el asistente que ya usas, o ninguno. Cantus no tiene un servicio de IA propio y no envía nada a ninguna parte; los modelos se descargan de sus autores solo cuando lo pides.") }</p>
+                    <p>{ crate::unit_text::page("ai", 0, l).unwrap_or_default() }</p>
                 </header>
                 <div class="score-stage"><div class="backdrop">
                     <div class="window">

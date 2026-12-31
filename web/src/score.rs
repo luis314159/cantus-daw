@@ -1,4 +1,4 @@
-//! The score: a part engraved beside the piano roll, a pane of its own, a printed page.
+//! The score: the whole song for the conductor, a part beside the piano roll, a printed page.
 
 use yew::prelude::*;
 
@@ -14,9 +14,9 @@ pub fn score() -> Html {
         (l.t("Engraved like the notation programs", "Grabada como en los programas de notación"),
          l.t("Ties that show the beat, beams by the metre, a grand staff that follows the hands, accidentals in the song's key, dynamics from velocity, in the SMuFL font Bravura.",
              "Ligaduras que muestran el pulso, barras según el compás, un sistema de piano que sigue a las manos, alteraciones en la tonalidad de la canción y dinámicas desde la velocidad, en la fuente SMuFL Bravura.")),
-        (l.t("Edit on the staff", "Edita en el pentagrama"),
-         l.t("Click a note, move it a step of the key, or type notes by letter and value. Every edit is one undo step.",
-             "Haz clic en una nota, muévela un grado de la tonalidad o escribe notas por letra y figura. Cada cambio es un paso de deshacer.")),
+        (l.t("Edit on the staves", "Edita en los pentagramas"),
+         l.t("Choose notes on several staves, drag them together and hear them move, or type them by letter and value. Every edit is one undo step.",
+             "Elige notas en varios pentagramas, arrástralas juntas y óyelas moverse, o escríbelas por letra y figura. Cada cambio es un paso de deshacer.")),
         (l.t("MusicXML, PDF, print", "MusicXML, PDF, impresión"),
          l.t("Send a part or the whole song to any notation program as MusicXML 4.0, export a vector PDF on A4 or Letter, or print it.",
              "Lleva una parte o la canción entera a cualquier programa de notación como MusicXML 4.0, exporta un PDF vectorial en A4 o Carta, o imprímela.")),
@@ -28,22 +28,22 @@ pub fn score() -> Html {
         <section class="section score-wrap" id="score">
             <div class="wrap">
                 <header class="sec-head">
-                    <h2>{ l.t("The score, from the piano roll", "La partitura, desde el piano roll") }</h2>
-                    <p>{ l.t("Press Alt+S and the clip you are writing appears as an engraved staff under the piano roll, following the playhead. A whole track gets a pane of its own.",
-                             "Pulsa Alt+S y el clip que escribes aparece como un pentagrama grabado bajo el piano roll, siguiendo la reproducción. Una pista entera tiene su propio panel.") }</p>
+                    <h2>{ l.t("The conductor's score", "La partitura de director") }</h2>
+                    <p>{ l.t("The tracks you select, a folder or the whole song, one staff over another, with slurs, bows and articulations. Alt+S puts the clip you are writing under the piano roll.",
+                             "Las pistas que elijas, una carpeta o la canción entera, un pentagrama sobre otro, con ligaduras, arcos y articulaciones. Alt+S pone el clip que escribes bajo el piano roll.") }</p>
                 </header>
                 <div class="score-stage"><div class="backdrop">
                     <div class="window">
-                        <div class="window-bar"><i></i><i></i><i></i><span>{ l.t("Cantus — piano roll and score", "Cantus — piano roll y partitura") }</span></div>
-                        <img src="/score/roll.webp" width="1400" height="760" loading="lazy"
-                             alt={ l.t("The piano roll with the engraved staff under it", "El piano roll con el pentagrama grabado debajo") } />
+                        <div class="window-bar"><i></i><i></i><i></i><span>{ l.t("Cantus — score", "Cantus — partitura") }</span></div>
+                        <img src={ l.t("/score/conductor.webp", "/score/conductor-es.webp") } width="1800" height="871" loading="lazy"
+                             alt={ l.t("A string section and a piano on one page of the Score pane", "Una sección de cuerdas y un piano en una página del panel Partitura") } />
                     </div>
                 </div></div>
                 <div class="score-more">
                     <figure>
-                        <img src="/score/pane.webp" width="900" height="400" loading="lazy"
-                             alt={ l.t("The Score pane, in the light theme", "El panel Partitura, en el tema claro") } />
-                        <figcaption>{ l.t("The Score pane, systems wrapped to its width.", "El panel Partitura, con los sistemas ajustados a su ancho.") }</figcaption>
+                        <img src="/score/roll.webp" width="1400" height="760" loading="lazy"
+                             alt={ l.t("The piano roll with the engraved staff under it", "El piano roll con el pentagrama grabado debajo") } />
+                        <figcaption>{ l.t("A clip under the piano roll.", "Un clip bajo el piano roll.") }</figcaption>
                     </figure>
                     <figure class="paper">
                         <img src="/score/page.webp" width="830" height="452" loading="lazy"

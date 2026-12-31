@@ -125,6 +125,7 @@ fn body_of(page: Page) -> Html {
                 //    hidden below their floor), and the playable rack.
                 <top::Hero />
                 <proof::Proof />
+                <crate::cover::News />
                 <top::Groove />
                 // 2. Tour
                 <tour::Tour />

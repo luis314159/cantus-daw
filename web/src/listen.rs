@@ -7,6 +7,16 @@ use yew::prelude::*;
 
 use crate::lang::{use_lang, Lang};
 
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        "Excerpts of six of the nine demo songs that come with Cantus. Every sound is one of its own instruments and effects, mastered on the song's own master channel.",
+        "Fragmentos de seis de las nueve canciones de demostración que vienen con Cantus. Cada sonido es de sus propios instrumentos y efectos, masterizado en el canal master de la canción.",
+    ),
+];
+
 struct Song {
     id: &'static str,
     title: &'static str,
@@ -150,8 +160,7 @@ pub fn listen() -> Html {
             <div class="wrap">
                 <div class="sec-head">
                     <h2>{ l.t("Hear what it makes", "Escucha lo que hace") }</h2>
-                    <p class="lede">{ l.t("Excerpts of six of the nine demo songs that come with Cantus. Every sound is one of its own instruments and effects, mastered on the song's own master channel.",
-                                          "Fragmentos de seis de las nueve canciones de demostración que vienen con Cantus. Cada sonido es de sus propios instrumentos y efectos, masterizado en el canal master de la canción.") }</p>
+                    <p class="lede">{ crate::unit_text::page("listen", 0, l).unwrap_or_default() }</p>
                 </div>
                 <ol class="songs">{ for rows }</ol>
             </div>

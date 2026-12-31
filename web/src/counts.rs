@@ -127,8 +127,8 @@ pub fn features_units(l: Lang) -> &'static str {
     once(&CELL, l, |l| {
         let e = words(EFFECTS.len(), l);
         match l {
-            Lang::En => format!("Wavetable, analog, FM, sampler, bass, organ, electric piano, a modelled grand piano and drums; {e} effects from EQ and compressor to chorus, flanger, clipper and analyser — each with a face of its own."),
-            Lang::Es => format!("Wavetable, analógico, FM, sampler, bajo, órgano, piano eléctrico, un piano de cola modelado y batería; {e} efectos, del EQ y el compresor al chorus, el flanger, el clipper y el analizador, cada uno con su propia cara."),
+            Lang::En => format!("Wavetable, analog, FM, sampler, bass, organ, electric piano, a modelled grand piano, bowed strings, a young saxophone and drums; {e} effects from EQ and compressor to chorus, flanger, clipper and analyser — each with a face of its own."),
+            Lang::Es => format!("Wavetable, analógico, FM, sampler, bajo, órgano, piano eléctrico, un piano de cola modelado, cuerdas frotadas, un saxofón joven y batería; {e} efectos, del EQ y el compresor al chorus, el flanger, el clipper y el analizador, cada uno con su propia cara."),
         }
     })
 }
@@ -158,8 +158,8 @@ pub fn nav_instruments(l: Lang) -> &'static str {
     once(&CELL, l, |l| {
         let i = cap(words(INSTRUMENTS.len(), l));
         match l {
-            Lang::En => format!("{i} of its own, each heard"),
-            Lang::Es => format!("{i} propios, cada uno se escucha"),
+            Lang::En => format!("{i} of its own, to see and hear"),
+            Lang::Es => format!("{i} propios, para ver y escuchar"),
         }
     })
 }
@@ -173,18 +173,6 @@ pub fn nav_effects(l: Lang) -> &'static str {
         match l {
             Lang::En => format!("{e}; {ab} heard with and without"),
             Lang::Es => format!("{e}; {ab} se escuchan con y sin"),
-        }
-    })
-}
-
-/// The hero's lede: what Cantus is, with its counts.
-pub fn hero_lede(l: Lang) -> &'static str {
-    static CELL: OnceLock<[String; 2]> = OnceLock::new();
-    once(&CELL, l, |l| {
-        let (i, e) = (words(INSTRUMENTS.len(), l), words(EFFECTS.len(), l));
-        match l {
-            Lang::En => format!("A complete DAW — arrange, record, mix and master — with {i} instruments and {e} effects of its own. No account, no subscription, no telemetry."),
-            Lang::Es => format!("Un DAW completo — arregla, graba, mezcla y masteriza — con {i} instrumentos y {e} efectos propios. Sin cuenta, sin suscripción, sin telemetría."),
         }
     })
 }

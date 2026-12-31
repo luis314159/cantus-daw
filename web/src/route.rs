@@ -271,8 +271,8 @@ impl Page {
                 "Descarga Cantus para Windows o Linux: la beta más reciente, sus sumas, lo que necesitas y tus primeros pasos. Gratis, sin cuenta.",
             ),
             Route::Instruments | Route::Effects => l.t(
-                "Every instrument and effect of Cantus's own: synths, a sampler, drums, an organ, a piano, and effects from EQ to reverb, each with its window, its presets heard and its own page. All free.",
-                "Cada instrumento y efecto propio de Cantus: sintetizadores, un sampler, batería, un órgano, un piano y efectos del EQ a la reverb, cada uno con su ventana, sus presets para escuchar y su propia página. Todos gratis.",
+                "Every instrument and effect of Cantus's own: synths, a sampler, drums, an organ, a piano, strings, a saxophone, and effects from EQ to reverb, each with its window and its own page, and presets to hear. All free.",
+                "Cada instrumento y efecto propio de Cantus: sintetizadores, un sampler, batería, un órgano, un piano, cuerdas, un saxofón y efectos del EQ a la reverb, cada uno con su ventana y su propia página, y presets para escuchar. Todos gratis.",
             ),
             Route::Plugins => l.t(
                 "Every effect of Cantus as a free CLAP and VST3 plug-in for the DAW you already use, for Windows, Linux and macOS: one zip each or all at once, with their checksums and how to install them.",

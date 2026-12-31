@@ -38,7 +38,7 @@ bin=target/release/examples
 units_ex=(shoot_skins)
 rest_ex=(shoot_site shoot_tour shoot_readme shoot_showcase shoot_editor shoot_external shoot shoot_session
   shoot_sync shoot_mpe shoot_ai shoot_mastering shoot_stems shoot_transcribe shoot_rec shoot_picker
-  shoot_audio_setup shoot_views shoot_notefx)
+  shoot_audio_setup shoot_views shoot_notefx shoot_conductor)
 case $what in
   units) ex=("${units_ex[@]}") ;;
   rest) ex=("${rest_ex[@]}") ;;
@@ -88,7 +88,7 @@ if [ "$what" != rest ]; then
   python tools/shots/check_units.py --fix
 fi
 if [ "$what" != units ]; then
-  for d in site tour readme showcase editor external ara session sync mpe ai mastering stems transcribe manual; do
+  for d in site tour readme showcase editor external ara session sync mpe ai mastering stems transcribe manual conductor; do
     rm -rf "${out:?}/$d"
     mkdir -p "$out/$d"
   done
@@ -98,6 +98,7 @@ if [ "$what" != units ]; then
   run shoot_tour "$out/tour" night es
   run shoot_readme "$out/readme" window-night window-paper mixer inspector matrix linked \
     pianoroll rack appearance themes mark packs score
+  run shoot_conductor "$out/conductor" theme=night scale=2 lang=en,es cuerdas
   run shoot_showcase "$out/showcase"
   run shoot_editor "$out/editor"
   run shoot_external "$out/external" -150

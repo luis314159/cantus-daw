@@ -1,5 +1,5 @@
-//! The hero (round 39, Mock 1): the program full-width on the lapis, "Hear this song", the
-//! measured proof strip under it, and the playable rack in its own section.
+//! The hero (round 51): the headline beside what Cantus is, "Hear a song" and the cover
+//! (`cover.rs`), the measured proof strip under it, and the playable rack in its own section.
 
 use yew::prelude::*;
 
@@ -7,6 +7,16 @@ use crate::icons;
 use crate::lang::use_lang;
 use crate::platform::Os;
 use crate::rack::Rack;
+
+/// The longest paragraphs, in their order on the page: compiled natively only; the WebAssembly
+/// reads them from `/unit-text.json` (`unit_text::page`), to stay inside its budget (round 51).
+#[cfg(not(target_arch = "wasm32"))]
+pub const PROSE: [(&str, &str); 1] = [
+    (
+        "Same quiet laptop (AMD Ryzen 7 7735HS, Windows 11), same script, five starts each: Cantus beta 14 on 2026-11-11, REAPER 7.85 and FL Studio 24.1.2 on 2026-11-09. ",
+        "La misma laptop tranquila (AMD Ryzen 7 7735HS, Windows 11), el mismo script, cinco arranques cada uno: Cantus beta 14 el 2026-11-11, REAPER 7.85 y FL Studio 24.1.2 el 2026-11-09. ",
+    ),
+];
 
 pub const GITHUB: &str = "https://github.com/luis314159/cantus-daw";
 pub const RELEASES: &str = "https://github.com/luis314159/cantus-daw/releases";
@@ -70,75 +80,49 @@ pub fn hero() -> Html {
             <a class="btn btn-primary" href={to}>{ icons::arrow_down() }{ l.t("Download for Windows", "Descargar para Windows") }<small>{ "64-bit" }</small></a>
         },
     };
-    let (w, h) = crate::picture::SIZE;
     html! {
         <>
         <section class="hero" id="top">
             <div class="wrap hero-copy">
-                <span class="eyebrow">{ format!("{} · {}", l.t("Free · open source", "Libre · código abierto"), version_short()) }</span>
                 <h1>{ l.t("Finish the song", "Termina la canción") }<span class="stop">{ "." }</span></h1>
-                <p class="hero-sub">{ crate::counts::hero_lede(l) }</p>
-                <div class="hero-cta">
-                    { primary }
-                    <a class="btn btn-quiet" href="#rack">{ l.t("Play a groove in your browser", "Toca un ritmo en tu navegador") }</a>
+                <div class="hero-side">
+                    <p class="hero-sub">{ l.t("A complete DAW, free and open source. It brings its own instruments and effects, each drawn by hand so you can see what it does to your sound.", "Un DAW completo, gratis y de código abierto. Trae sus propios instrumentos y efectos, cada uno dibujado a mano para que veas lo que hace con tu sonido.") }</p>
+                    <div class="hero-cta">
+                        { primary }
+                        <HearSong />
+                    </div>
+                    if *os == Os::Mobile {
+                        <p class="hero-phone">{ icons::desktop() }{ l.t("Cantus is a desktop program: Windows, Linux", "Cantus es un programa de escritorio: Windows, Linux") }{ " · " }{ shelf.mac(l) }</p>
+                    } else {
+                        <p class="hero-facts">
+                            <span class="hero-ver">{ version_short() }</span>
+                            <span><b>{ "Windows" }</b>{ l.t(" & ", " y ") }<b>{ "Linux" }</b></span>
+                            <span>{ shelf.mac(l) }</span>
+                            <span>{ l.t("No account, no subscription", "Sin cuenta ni suscripción") }</span>
+                        </p>
+                    }
                 </div>
-                if *os == Os::Mobile {
-                    <p class="hero-phone">{ icons::desktop() }{ l.t("Cantus is a desktop program: Windows, Linux", "Cantus es un programa de escritorio: Windows, Linux") }{ " · " }{ shelf.mac(l) }</p>
-                } else {
-                    <p class="hero-facts">
-                        <span><b>{ "Windows" }</b>{ l.t(" & ", " y ") }<b>{ "Linux" }</b></span>
-                        <span>{ shelf.mac(l) }</span>
-                        <span>{ "CLAP · VST3 · ARA 2" }</span>
-                        <span>{ "ASIO · WASAPI · PipeWire" }</span>
-                    </p>
-                }
             </div>
-            // TODO(round 41, video): the 60–90 s demo video goes here, in place of or beside the
-            // picture, once it is made (its plan is in docs/round41/video/). No embed until then.
-            <div class="hero-stage">
-                <figure class="hero-window">
-                    <img src={crate::picture::program(l)} srcset={crate::picture::program_srcset(l)} sizes={crate::picture::PROGRAM_SIZES}
-                         width={w.to_string()} height={h.to_string()}
-                         alt={crate::picture::program_alt(l)} fetchpriority="high" decoding="async" />
-                </figure>
-                // The program assembling itself as the page scrolls (motion.css, desktop only):
-                // the same picture five times, each clipped to one part of the window. A
-                // decoration over the real picture, which is never moved or faded (the LCP).
-                <div class="hw-parts" aria-hidden="true">
-                    { for ["top", "browser", "arrange", "mixer", "inspector"].iter().map(|part| html! {
-                        <span class={format!("hw-part hw-{part}")}>
-                            <img src={crate::picture::program(l)} srcset={crate::picture::program_srcset(l)}
-                                 sizes={crate::picture::PROGRAM_SIZES} width={w.to_string()} height={h.to_string()} alt="" decoding="async" />
-                        </span>
-                    }) }
-                </div>
-                <HearSong />
-                <p class="hero-real">{ l.t("The real program, playing Neon Tide", "El programa real, tocando Neon Tide") }</p>
-            </div>
+            <crate::cover::CoverStage />
         </section>
         <Proof />
         </>
     }
 }
 
-/// "Hear this song": Neon Tide, the house demo, made and mastered in Cantus — the excerpt
+/// "Hear a song": Neon Tide, the house demo, made and mastered in Cantus — the excerpt
 /// the listening section plays (`assets/demos/house.mp3`).
 #[function_component(HearSong)]
 pub fn hear_song() -> Html {
     let l = use_lang().lang;
     let playing = use_state(|| false);
-    let frac = use_state(|| 0.0f64);
     let audio = use_mut_ref(|| None::<web_sys::HtmlAudioElement>);
     {
-        let (audio, playing_h, frac) = (audio.clone(), playing.clone(), frac.clone());
+        let (audio, playing_h) = (audio.clone(), playing.clone());
         use_effect_with(*playing, move |on| {
             let timer = on.then(|| {
                 gloo_timers::callback::Interval::new(200, move || {
                     if let Some(a) = audio.borrow().as_ref() {
-                        let len = a.duration();
-                        if len.is_finite() && len > 0.0 {
-                            frac.set((a.current_time() / len).clamp(0.0, 1.0));
-                        }
                         if a.ended() {
                             playing_h.set(false);
                         }
@@ -179,19 +163,12 @@ pub fn hear_song() -> Html {
             }
         })
     };
-    let pct = format!("{:.0}", *frac * 100.0);
     html! {
-        <div class={classes!("hear", playing.then_some("is-playing"))}>
-            <button type="button" class="hear-btn" onclick={click} aria-pressed={playing.to_string()}
-                    aria-label={if *playing { l.t("Pause Neon Tide", "Pausar Neon Tide") } else { l.t("Hear Neon Tide, a song made in Cantus", "Escuchar Neon Tide, una canción hecha en Cantus") }}>
-                { if *playing { icons::pause() } else { icons::play() } }
-            </button>
-            <span class="hear-text"><b>{ l.t("Hear this song", "Escucha esta canción") }</b>
-                <small>{ l.t("Neon Tide · made and mastered in Cantus", "Neon Tide · hecha y masterizada en Cantus") }</small></span>
-            <span class="hear-wave" aria-hidden="true">{ for [30, 70, 45, 100, 60, 85, 40, 65, 30].iter().enumerate().map(|(i, h)| html! { <i style={format!("--i:{i};height:{h}%")}></i> }) }</span>
-            <span class="hear-bar" role="progressbar" aria-label={l.t("Neon Tide, played", "Neon Tide, reproducido")}
-                  aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct.clone()}><i style={format!("width:{pct}%")}></i></span>
-        </div>
+        <button type="button" class="btn btn-quiet hear-song" onclick={click} aria-pressed={playing.to_string()}
+                aria-label={if *playing { l.t("Pause Neon Tide", "Pausar Neon Tide") } else { l.t("Hear a song: Neon Tide, made in Cantus", "Escuchar una canción: Neon Tide, hecha en Cantus") }}>
+            { if *playing { icons::pause() } else { icons::play() } }
+            { if *playing { l.t("Pause Neon Tide", "Pausar Neon Tide") } else { l.t("Hear a song", "Escuchar una canción") } }
+        </button>
     }
 }
 
@@ -218,7 +195,7 @@ pub fn proof() -> Html {
                     { stat(true, l.t("1.1", "1,1"), " %", l.t("of a core at rest — REAPER 2.3–3.7 %; on a starter 1.7–2.0 % against FL Studio's 6.6 %", "de un núcleo en reposo — REAPER 2,3–3,7 %; con una plantilla 1,7–2,0 % frente al 6,6 % de FL Studio")) }
                     { stat(false, "140", " MB", l.t("of memory on an empty song, down from 237 — REAPER 62 MB; on a starter 143 against FL Studio's 133", "de memoria con una canción vacía, antes 237 — REAPER 62 MB; con una plantilla 143 frente a los 133 de FL Studio")) }
                 </ul>
-                <p class="how">{ l.t("Same quiet laptop (AMD Ryzen 7 7735HS, Windows 11), same script, five starts each: Cantus beta 14 on 2026-11-11, REAPER 7.85 and FL Studio 24.1.2 on 2026-11-09. ", "La misma laptop tranquila (AMD Ryzen 7 7735HS, Windows 11), el mismo script, cinco arranques cada uno: Cantus beta 14 el 2026-11-11, REAPER 7.85 y FL Studio 24.1.2 el 2026-11-09. ") }
+                <p class="how">{ crate::unit_text::page("proof", 0, l).unwrap_or_default() }
                     { crate::pages::measured::newer_note(l).map(|n| format!("{n} ")).unwrap_or_default() }
                     <a href={crate::nav::href(l, "/measured")}>{ l.t("See how it was measured →", "Mira cómo se midió →") }</a></p>
             </div>

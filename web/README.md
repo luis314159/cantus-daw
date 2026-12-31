@@ -74,6 +74,8 @@ cargo run --release -p cantus-ui --example shoot_skins -- target/shots/skins-es 
 python tools/units_pictures.py ../target/shots/skins-es --es   # the Spanish page's
 ```
 
+Every picture of a release in order, the cover and the themes included: `tools/PICTURES.md`.
+
 It writes `assets/units/` (the cards and the large pictures, dark and light; `-es` for the
 Spanish page, whose pictures show the editors in Spanish) and the README's `docs/images/units/`.
 

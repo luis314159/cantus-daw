@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borrador de la portada de Cantus</title>
+<style>
+@font-face{font-family:B;src:url(@@F_light@@);font-weight:300}
+@font-face{font-family:B;src:url(@@F_regular@@);font-weight:400}
+@font-face{font-family:B;src:url(@@F_medium@@);font-weight:500}
+@font-face{font-family:B;src:url(@@F_semibold@@);font-weight:600 800}
+:root{--ink:#f1f3fa;--ink2:#c3cce8;--ink3:#b8c2e6;--line:rgba(185,198,238,.24);--gold:#e2b84a;--goldt:#f0cd6a;--acc:#7ea2f6;--paper:#1d2329;--paper2:#262d34;--g:clamp(1.1rem,4vw,3.5rem)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:400 1.12rem/1.5 B,"Segoe UI",sans-serif;color:#e3e8ed;background:var(--paper)}
+button,a{font:inherit;color:inherit}a{text-decoration:none}
+:focus-visible{outline:2px solid var(--goldt);outline-offset:3px;border-radius:6px}
+.nav{display:flex;align-items:center;gap:1.8rem;max-width:92rem;margin:auto;padding:1.1rem var(--g);color:var(--ink2)}
+.nav .b{display:flex;align-items:center;gap:.6rem;font-weight:600;font-size:1.35rem;color:#fff}.nav svg{width:2rem;height:2rem}
+.nav .sp{flex:1}.nav button{background:none;border:1px solid var(--line);border-radius:6px;padding:.25rem .7rem;cursor:pointer}
+.hero{background:radial-gradient(circle at 17px 17px,rgba(233,196,102,.13) 1.6px,transparent 2.2px) 0 0/34px 34px,radial-gradient(70rem 46rem at 72% 32%,#2e4aa0 0%,#1a2a66 46%,#0a1234 100%);color:var(--ink);padding-bottom:3.2rem}
+.top{max-width:92rem;margin:auto;padding:clamp(1.4rem,4vw,3rem) var(--g) 2rem;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.5rem 3.5rem;align-items:end}
+h1{font:600 clamp(3.4rem,9vw,8.2rem)/.88 B;letter-spacing:-.025em;margin:0;color:#fff;text-wrap:balance}h1 i{color:var(--gold);font-style:normal}
+.lede{margin:0 0 1.2rem;font-size:clamp(1.15rem,1.7vw,1.4rem);line-height:1.45;color:var(--ink2);max-width:36rem}
+.cta{display:flex;flex-wrap:wrap;gap:.8rem}
+.btn{display:inline-flex;align-items:center;min-height:3rem;padding:.5rem 1.3rem;border-radius:8px;font-weight:600}
+.btn.p{background:linear-gradient(#97b5f8,#7ea2f6 55%,#6a8fe8);color:#0a1234}.btn.q{border:1px solid var(--line);background:rgba(7,13,38,.5)}
+.facts{margin:.9rem 0 0;font-size:1rem;color:var(--ink3)}
+.stage{max-width:92rem;margin:auto;padding:0 var(--g)}
+.win{position:relative;aspect-ratio:1912/1130;border-radius:12px;background:#0b1026;box-shadow:0 0 0 1px rgba(226,184,74,.5),0 50px 90px -40px rgba(3,6,20,.95);overflow:hidden}
+.win .pg{position:absolute;inset:0 0 auto 0;width:100%;display:block;filter:brightness(.72) saturate(.9)}
+.win .fc{position:absolute;right:2.2%;bottom:3%;width:76%;height:86%;display:grid;place-items:end;pointer-events:none}
+.win #big{max-width:100%;max-height:100%;width:auto;height:auto;display:block;border-radius:7px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 30px 70px -10px rgba(0,0,0,.95),-20px 0 60px -10px rgba(0,0,0,.6)}
+.cap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem 1.6rem;align-items:baseline;padding:1.1rem 0 1rem;min-height:4.9rem}
+.cap b{font-size:1.7rem;font-weight:600;color:#fff}.cap b small{font-size:1.05rem;font-weight:400;color:var(--goldt);margin-left:.7rem}
+.cap p{margin:0;color:var(--ink2);max-width:58rem}.cap a{color:#a9c0fa;font-weight:600;white-space:nowrap}
+.shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.7rem}
+.shelf button{background:rgba(7,13,38,.5);border:0;padding:0;border-radius:7px;cursor:pointer;overflow:hidden;text-align:left;box-shadow:0 0 0 1px var(--line);transition:transform .18s ease-out}
+.shelf button:hover{transform:translateY(-3px)}.shelf img{width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;display:block}
+.shelf span{display:block;padding:.35rem .6rem .45rem;font-weight:500;color:var(--ink2)}
+.shelf [aria-selected=true]{box-shadow:0 0 0 2px var(--gold)}.shelf [aria-selected=true] span{color:#fff}
+.news{max-width:92rem;margin:auto;padding:clamp(3rem,7vw,6rem) var(--g)}
+h2{font:600 clamp(2.1rem,4.4vw,3.6rem)/1 B;letter-spacing:-.015em;margin:0;color:#f1f4f7;text-wrap:balance}
+h3{font:600 1.45rem/1.15 B;margin:0 0 .4rem;color:#f1f4f7}
+.th{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:1.4rem 3rem;align-items:center}
+.th p,.row p{color:#b4bdc6;margin:.8rem 0 0;max-width:38rem}.row p{margin:0}
+.thw img{width:100%;display:block;border-radius:10px;box-shadow:0 0 0 1px #323b44,0 30px 50px -34px #000}
+.sw{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}.sw button{background:var(--paper2);border:1px solid #434e59;border-radius:6px;padding:.45rem .9rem;cursor:pointer;min-height:2.6rem}
+.sw [aria-pressed=true]{border-color:var(--gold);color:var(--goldt)}
+.row{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:2.4rem 3rem;margin-top:clamp(2.6rem,5vw,4.4rem);padding-top:2.2rem;border-top:1px solid #323b44}
+.row em{font-style:normal;color:var(--goldt)}
+.note{background:#e2b84a;color:#1a1406;padding:.5rem var(--g);font-weight:500;font-size:1rem}
+@media(max-width:60rem){.top,.th,.row{grid-template-columns:1fr}.shelf{display:flex;overflow-x:auto;padding:3px 3px .6rem}.shelf button{flex:0 0 8.5rem}.cap{grid-template-columns:1fr}.nav .l{display:none}.win{aspect-ratio:auto}.win .pg{position:static;width:150%;margin-bottom:-46%}.win .fc{position:relative;right:auto;bottom:auto;width:auto;height:auto;padding:.6rem;place-items:center}.win #big{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div class="note" data-t="Borrador para que lo apruebes. No está publicado.|A draft for your approval. Not published."></div>
+<header class="hero">
+<nav class="nav"><span class="b">@@LOGO@@Cantus</span><span class="sp"></span><a class="l" href="#news" data-t="Novedades|What’s new"></a><a class="l" href="#stage" data-t="Instrumentos y efectos|Instruments and effects"></a><button id="lang">English</button></nav>
+<div class="top"><h1><span data-t="Termina la canción|Finish the song"></span><i>.</i></h1>
+<div><p class="lede" data-t="Un DAW completo, gratis y de código abierto. Trae sus propios instrumentos y efectos, cada uno dibujado a mano para que veas lo que hace con tu sonido.|A complete DAW, free and open source. It brings its own instruments and effects, each drawn by hand so you can see what it does to your sound."></p>
+<div class="cta"><a class="btn p" href="#" data-t="Descargar para Windows|Download for Windows"></a><a class="btn q" href="#" data-t="Escuchar una canción|Hear a song"></a></div>
+<p class="facts" data-t="Windows y Linux · macOS en vista previa · sin cuenta ni suscripción|Windows and Linux · macOS preview · no account, no subscription"></p></div></div>
+<div class="stage" id="stage"><div class="win"><img class="pg" src="@@PROG@@" alt="Cantus"><div class="fc"><img id="big" src="@@HERO@@" alt=""></div></div>
+<div class="cap" aria-live="polite"><b id="nm"></b><p id="tx"></p><a href="#" data-t="Escúchalo →|Hear it →"></a></div>
+<div class="shelf" role="tablist" id="shelf"></div></div></header>
+<main class="news" id="news">
+<section class="th"><div><h2 data-t="Tu estudio, con la luz que quieras|Your studio, in the light you like"></h2><p data-t="Cinco temas nuevos, cada uno con su dibujo y sus colores de pista. La luz del fondo se puede apagar.|Five new themes, each with its own picture and track colours. The light in the background has an off switch."></p><div class="sw" id="sw"></div></div><div class="thw"><img id="th" alt=""></div></section>
+<section class="row">
+<div><h3 data-t="Exportar ya no te hace esperar|Exporting no longer makes you wait"></h3><p data-t="Una canción de cuatro minutos pasó de 187 a 55 segundos en nuestra prueba más pesada.|A four-minute song went from 187 to 55 seconds in our heaviest test."></p></div>
+<div><h3 data-t="Notas entre pistas|Notes between tracks"></h3><p data-t="Un instrumento puede tocar a otro: manda las notas de una pista a las que quieras.|One instrument can play another: send a track’s notes to any others."></p></div>
+<div><h3 data-t="Halitus, un saxofón en camino|Halitus, a saxophone on its way"></h3><p data-t="Modelado desde la caña, sin grabaciones. Está en desarrollo y ya se puede probar; todavía no suena como uno real.|Modelled from the reed, with no recordings. It is in development and open to try; it does not sound like a real one yet."></p></div>
+</section></main>
+<script>
+const F=@@FACES@@,T=@@THEMES@@;let L=0,f=0,t=0;const $=i=>document.getElementById(i);
+F.forEach((x,i)=>{const b=document.createElement('button');b.role='tab';b.innerHTML='<img alt="" src="'+x.th+'"><span>'+x.n+'</span>';b.onclick=()=>{f=i;draw()};b.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){f=(f+d+F.length)%F.length;draw();$('shelf').children[f].focus()}};$('shelf').append(b)});
+T.forEach((x,i)=>{const b=document.createElement('button');b.onclick=()=>{t=i;draw()};$('sw').append(b)});
+function draw(){document.documentElement.lang=L?'en':'es';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=e.dataset.t.split('|')[L]);$('lang').textContent=L?'Español':'English';
+const x=F[f];if($('big').src!==x.big)$('big').src=x.big;$('big').alt=x.n;$('nm').innerHTML=x.n+'<small>'+x.k[L]+'</small>';$('tx').textContent=x.t[L];
+[...$('shelf').children].forEach((b,i)=>{b.setAttribute('aria-selected',i==f);b.tabIndex=i==f?0:-1});
+$('th').src=T[t].src;$('th').alt=T[t].n[L];[...$('sw').children].forEach((b,i)=>{b.textContent=T[i].n[L];b.setAttribute('aria-pressed',i==t)})}
+$('lang').onclick=()=>{L=1-L;draw()};draw();
+</script></body></html>
