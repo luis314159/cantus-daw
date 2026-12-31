@@ -130,8 +130,8 @@ pub const NEWS: [(&str, &str); 4] = [
         "Cuando el volumen que pides no se puede alcanzar, ajustar una canción de cuatro minutos pasó de 187 a 55 segundos en nuestro equipo de prueba.",
     ),
     (
-        "One instrument can play another: send a track’s notes to any others.",
-        "Un instrumento puede tocar a otro: manda las notas de una pista a las que quieras.",
+        "A folder or the whole song on one page, with slurs, bows and articulations. You edit across its staves.",
+        "Una carpeta o la canción entera en una página, con ligaduras, arcos y articulaciones. Editas en todos sus pentagramas.",
     ),
     (
         "Modelled from the reed, with no recordings. It is in development and open to try; it does not sound like a real one yet.",
@@ -217,7 +217,7 @@ pub fn news() -> Html {
                         <p>{ text("news", 1, l) }</p>
                     </div>
                     <div>
-                        <h3>{ l.t("Notes between tracks", "Notas entre pistas") }</h3>
+                        <h3>{ l.t("A conductor’s score", "Partitura de director") }</h3>
                         <p>{ text("news", 2, l) }</p>
                     </div>
                     <div>
