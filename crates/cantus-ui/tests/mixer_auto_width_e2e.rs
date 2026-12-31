@@ -769,6 +769,24 @@ fn cost(r: &mut Rig) -> f64 {
     t.elapsed().as_secs_f64() * 1e3
 }
 
+/// What a frame draws: its shapes, and the corners of the triangles they become. The same on
+/// every machine, whatever else it is doing.
+fn drawn(r: &mut Rig) -> [usize; 2] {
+    r.idle(1);
+    let shapes = r.shapes().to_vec();
+    let n = shapes.len();
+    let corners = r
+        .ctx
+        .tessellate(shapes, r.ctx.pixels_per_point())
+        .iter()
+        .map(|p| match &p.primitive {
+            egui::epaint::Primitive::Mesh(m) => m.vertices.len(),
+            egui::epaint::Primitive::Callback(_) => 0,
+        })
+        .sum();
+    [n, corners]
+}
+
 fn middle(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
     v[v.len() / 2]
@@ -799,23 +817,32 @@ fn compact(r: &mut Rig) {
 #[test]
 fn the_wide_strips_cost_a_frame_little_more_than_todays() {
     let _one = serial();
-    // 30 runs beside two builds, the processor at 97–100 %: with 9 tracks 1.138 to 1.158, the
-    // median 1.147; with 60 (Compact on both sides) 0.993 to 1.028, the median 1.006. What is
-    // left up to the limit is a runner's. (The fastest of 15 rounds of twenty frames read
-    // 1.13 to 1.29 for the same work.)
+    // What a frame draws is the gate that matters, for it is the same on every machine: with 9
+    // tracks 1.17 times the shapes and 1.22 times the corners of today's, for strips twice as
+    // wide with their EQ, sends and inserts written out; with 60 (Compact on both sides) the
+    // same. The time follows it, less whatever both frames share: here 1.14 to 1.19 with 9
+    // tracks, 1.26 on GitHub's Linux, whose processor spends more of a frame on drawing. Its
+    // limit only catches work that draws nothing.
     //
-    // Round 51's second rehearsal read 1.41 on Linux and on the Mac: two dozen threads were
+    // Round 51's second rehearsal had read 1.41 on Linux and on the Mac: two dozen threads were
     // drawing the picker's pictures ahead for the windows of the tests before this one
     // (`picker_thumbs::Runner` stops them now). These two windows make none while they are
     // timed, and a runner has three goes: what the desk costs is in each of them, what
     // another program does to the machine is not.
-    for (n, most) in [(9usize, 1.20f64), (60, 1.10)] {
+    for (n, work, most) in [(9usize, 1.25f64, 1.40f64), (60, 1.02, 1.15)] {
         let (mut auto, _a) = rig(n);
         let (mut today, _b) = rig(n);
         compact(&mut today);
         for r in [&mut auto, &mut today] {
             r.app.picker_view.thumbs = Default::default();
         }
+        let (wide, narrow) = (drawn(&mut auto), drawn(&mut today));
+        let more = [0, 1].map(|i| wide[i] as f64 / narrow[i] as f64);
+        println!("{n} tracks: shapes and corners {wide:?} beside {narrow:?}, {more:.3?}");
+        assert!(
+            more.iter().all(|&m| m <= work),
+            "{n} tracks: {more:.3?} times what today's frame draws"
+        );
         let mut least = f64::INFINITY;
         for _ in 0..3 {
             let [a, b, ratio, _] = beside(&mut auto, &mut today, 300);
