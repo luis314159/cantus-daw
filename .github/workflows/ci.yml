@@ -17,7 +17,8 @@ name: CI
 # pictures and links), THIRD-PARTY-NOTICES.md (the notices check), PRIVACY.md (About's
 # links), COMMUNITY.md (About's thanks), the site's top.rs (the download link's name test) and release.yml (the ASIO
 # hash and the installer name tests), and tools/soundlab/subjects/ (the listening kits
-# compile their subjects in). `paths` with `!` patterns is used instead of `paths-ignore`
+# compile their subjects in), and tools/design/r51halitus/ (Halitus's reed is checked
+# against its measured tables there). `paths` with `!` patterns is used instead of `paths-ignore`
 # because only `paths` can re-include a file after excluding its folder; later patterns
 # win. The two lists below are the same; xtask's `ci_paths` test keeps them equal and
 # checks that every document a test reads is re-included (ADR 0048 §2).
@@ -42,6 +43,7 @@ on:
       - "tools/release/**"
       - "tools/ci/**"
       - "tools/soundlab/subjects/**"
+      - "tools/design/r51halitus/**"
       - "web/src/top.rs"
       - "web/build.rs"
       - "web/site_version.rs"
@@ -65,6 +67,7 @@ on:
       - "tools/release/**"
       - "tools/ci/**"
       - "tools/soundlab/subjects/**"
+      - "tools/design/r51halitus/**"
       - "web/src/top.rs"
       - "web/build.rs"
       - "web/site_version.rs"
