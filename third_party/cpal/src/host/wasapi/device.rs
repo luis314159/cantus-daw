@@ -75,6 +75,8 @@ pub struct Device {
     /// We cache an uninitialized `IAudioClient` so that we can call functions from it without
     /// having to create/destroy audio clients all the time.
     future_audio_client: Arc<Mutex<Option<IAudioClientWrapper>>>, // TODO: add NonZero around the ptr
+    /// CANTUS PATCH: the default endpoint's id when this device was made (`default_moved`).
+    default_id: Option<String>,
 }
 
 impl DeviceTrait for Device {
@@ -99,19 +101,19 @@ impl DeviceTrait for Device {
     }
 
     fn supported_input_configs(&self) -> Result<Self::SupportedInputConfigs, Error> {
-        com::off_the_apartment(|| Self::supported_input_configs(self)) // CANTUS PATCH
+        Self::supported_input_configs(self)
     }
 
     fn supported_output_configs(&self) -> Result<Self::SupportedOutputConfigs, Error> {
-        com::off_the_apartment(|| Self::supported_output_configs(self)) // CANTUS PATCH
+        Self::supported_output_configs(self)
     }
 
     fn default_input_config(&self) -> Result<SupportedStreamConfig, Error> {
-        com::off_the_apartment(|| Self::default_input_config(self)) // CANTUS PATCH
+        Self::default_input_config(self)
     }
 
     fn default_output_config(&self) -> Result<SupportedStreamConfig, Error> {
-        com::off_the_apartment(|| Self::default_output_config(self)) // CANTUS PATCH
+        Self::default_output_config(self)
     }
 
     fn build_input_stream_raw<D, E>(
@@ -525,6 +527,7 @@ impl Device {
         Device {
             device: DeviceHandle::Specific(device),
             future_audio_client: Arc::new(Mutex::new(None)),
+            default_id: None,
         }
     }
 
@@ -532,6 +535,7 @@ impl Device {
         Device {
             device: DeviceHandle::DefaultOutput,
             future_audio_client: Arc::new(Mutex::new(None)),
+            default_id: default_id(Audio::eRender),
         }
     }
 
@@ -539,6 +543,7 @@ impl Device {
         Device {
             device: DeviceHandle::DefaultInput,
             future_audio_client: Arc::new(Mutex::new(None)),
+            default_id: default_id(Audio::eCapture),
         }
     }
 
@@ -559,7 +564,14 @@ impl Device {
             DeviceHandle::Specific(_) => return Ok(None),
         };
         let enumerator = get_enumerator().0.clone();
-        DefaultDeviceMonitor::new(enumerator, flow).map(Some)
+        let monitor = DefaultDeviceMonitor::new(enumerator, flow)?;
+        // CANTUS PATCH: it hears what changes from now on. An interface being plugged in lists
+        // its endpoints one by one while it is opened: a default that moved since this device
+        // was made is told to the stream as well.
+        if com::pretends(com::Pretend::Moved) || default_id(flow) != self.default_id {
+            monitor.changed();
+        }
+        Ok(Some(monitor))
     }
 
     /// Ensures that `future_audio_client` contains a `Some` and returns a locked mutex to it.
@@ -572,6 +584,10 @@ impl Device {
         })?;
         if lock.is_some() {
             return Ok(lock);
+        }
+        // CANTUS PATCH: a test's Windows that refuses this thread's apartment.
+        if com::pretends(com::Pretend::Refused) {
+            com::ask_for_mta()?;
         }
 
         let audio_client: Audio::IAudioClient = unsafe {
@@ -737,7 +753,8 @@ impl Device {
 
     pub fn supported_input_configs(&self) -> Result<SupportedInputConfigs, Error> {
         if self.data_flow() == Audio::eCapture {
-            self.supported_formats()
+            // CANTUS PATCH: here, and not in the trait, whose methods these hide from `platform`.
+            com::off_the_apartment(|| self.supported_formats())
         // If it's an output device, assume no input formats.
         } else {
             Ok(vec![].into_iter())
@@ -746,7 +763,8 @@ impl Device {
 
     pub fn supported_output_configs(&self) -> Result<SupportedOutputConfigs, Error> {
         if self.data_flow() == Audio::eRender {
-            self.supported_formats()
+            // CANTUS PATCH: here, and not in the trait, whose methods these hide from `platform`.
+            com::off_the_apartment(|| self.supported_formats())
         // If it's an input device, assume no output formats.
         } else {
             Ok(vec![].into_iter())
@@ -812,7 +830,7 @@ impl Device {
 
     pub fn default_input_config(&self) -> Result<SupportedStreamConfig, Error> {
         if self.data_flow() == Audio::eCapture {
-            self.default_format()
+            com::off_the_apartment(|| self.default_format()) // CANTUS PATCH
         } else {
             Err(Error::with_message(
                 ErrorKind::UnsupportedOperation,
@@ -824,7 +842,7 @@ impl Device {
     pub fn default_output_config(&self) -> Result<SupportedStreamConfig, Error> {
         let data_flow = self.data_flow();
         if data_flow == Audio::eRender {
-            self.default_format()
+            com::off_the_apartment(|| self.default_format()) // CANTUS PATCH
         } else {
             Err(Error::with_message(
                 ErrorKind::UnsupportedOperation,
@@ -1164,6 +1182,17 @@ pub(super) fn current_default_endpoint(flow: Audio::EDataFlow) -> Option<Audio::
             .0
             .GetDefaultAudioEndpoint(flow, Audio::eConsole)
             .ok()
+    }
+}
+
+/// CANTUS PATCH: the id of the system's default endpoint now.
+fn default_id(flow: Audio::EDataFlow) -> Option<String> {
+    let device = current_default_endpoint(flow)?;
+    // SAFETY: a plain call; the string it gives is freed by its guard.
+    unsafe {
+        let id = device.GetId().ok()?;
+        let _guard = ComString(id);
+        id.to_string().ok()
     }
 }
 

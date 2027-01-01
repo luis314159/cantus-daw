@@ -83,6 +83,14 @@ impl DefaultDeviceMonitor {
             pending_device_changed,
         })
     }
+
+    /// CANTUS PATCH: the default had already changed when this began to listen.
+    pub fn changed(&self) {
+        // SAFETY: the event is this monitor's, open until it is dropped.
+        if unsafe { Threading::SetEvent(self.event) }.is_err() {
+            self.pending_device_changed.store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 impl Drop for DefaultDeviceMonitor {

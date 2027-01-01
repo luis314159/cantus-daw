@@ -6,7 +6,9 @@
 //! `ask_for_mta` does what Windows did then: it asks the calling thread for that apartment.
 #![cfg(windows)]
 
-use cpal::cantus_apartment::{ask_for_mta, asked_again, enter_sta, off_the_apartment};
+use cpal::cantus_apartment::{
+    ask_for_mta, asked_again, enter_sta, off_the_apartment, pretend, Pretend,
+};
 use cpal::{Error, ErrorKind};
 use std::cell::Cell;
 use std::sync::{Mutex, MutexGuard};
@@ -73,6 +75,113 @@ fn nothing_else_is_asked_twice() {
         );
         assert_eq!(calls.get(), 2, "once each");
         assert_eq!(asked_again(), before);
+    });
+}
+
+/// Windows does `what` while this lives.
+struct Pretending(Pretend);
+
+impl Pretending {
+    fn start(what: Pretend) -> Self {
+        pretend(what, true);
+        Self(what)
+    }
+}
+
+impl Drop for Pretending {
+    fn drop(&mut self) {
+        pretend(self.0, false);
+    }
+}
+
+/// The formats are asked for through `cpal::Device`, as the engine does. The first mend was on a
+/// method that `cpal`'s own dispatch never called: the interface came back without its input
+/// (the owner's second test of the cable, 2027-01-01). Opens no stream; a machine with no
+/// device (a runner) has nothing to ask.
+#[test]
+fn every_question_the_engine_asks_is_asked_again() {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let _one = one();
+    in_sta(|| {
+        let host = cpal::default_host();
+        let all = || {
+            let listed = host.devices().into_iter().flatten();
+            listed
+                .chain(host.default_output_device())
+                .chain(host.default_input_device())
+        };
+        // Those that answer with Windows as it always is.
+        let formats = |d: &cpal::Device| {
+            let one = if d.supports_input() {
+                d.default_input_config().map(|_| ())
+            } else {
+                d.default_output_config().map(|_| ())
+            };
+            one.map_err(|e| e.to_string())
+        };
+        let ranges = |d: &cpal::Device| {
+            let one = if d.supports_input() {
+                d.supported_input_configs().map(|_| ())
+            } else {
+                d.supported_output_configs().map(|_| ())
+            };
+            one.map_err(|e| e.to_string())
+        };
+        let mut asked = 0;
+        for (i, usual) in all().enumerate() {
+            let name = usual.to_string();
+            if formats(&usual).is_err() || ranges(&usual).is_err() {
+                continue;
+            }
+            // New ones: a device keeps the client it was once given.
+            let _refusing = Pretending::start(Pretend::Refused);
+            let before = asked_again();
+            let new = || all().nth(i).expect("still there");
+            assert_eq!(formats(&new()), Ok(()), "{name}");
+            assert_eq!(ranges(&new()), Ok(()), "{name}");
+            assert_eq!(asked_again(), before + 2, "{name}: refused here, twice");
+            asked += 1;
+        }
+        println!("{asked} devices asked");
+    });
+}
+
+/// By hand, with an interface: the engine opens the system's devices, both ways, while Windows
+/// refuses its thread; and one whose default moved while it was being opened says so.
+#[test]
+#[ignore = "opens this machine's sound devices"]
+fn the_engine_opens_both_ways_and_hears_a_default_that_moved() {
+    use cantus_engine::{AudioConfig, DeviceState, EngineHandle};
+    use std::time::{Duration, Instant};
+    let _one = one();
+    in_sta(|| {
+        let config = AudioConfig::default();
+        let wait = |e: &mut EngineHandle, until: &dyn Fn(&EngineHandle) -> bool| {
+            let end = Instant::now() + Duration::from_secs(4);
+            while !until(e) && Instant::now() < end {
+                e.poll();
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            until(e)
+        };
+        {
+            let _refusing = Pretending::start(Pretend::Refused);
+            let mut e = EngineHandle::start(&config).expect("the output opens");
+            assert_eq!(e.input_error(), None);
+            let both =
+                |e: &EngineHandle| e.device_callbacks().0 > 10 && e.device_callbacks().1 > 10;
+            assert!(wait(&mut e, &both), "{:?}", e.device_callbacks());
+            println!("{}: {:?} callbacks", e.device_name, e.device_callbacks());
+        }
+        let asks = |e: &EngineHandle| e.device_state() == DeviceState::RestartRequested;
+        {
+            let _moving = Pretending::start(Pretend::Moved);
+            let mut e = EngineHandle::start(&config).expect("the output opens");
+            assert!(wait(&mut e, &asks), "{:?}", e.device_state());
+        }
+        let mut e = EngineHandle::start(&config).expect("the output opens");
+        assert!(!wait(&mut e, &asks), "one that did not move plays on");
+        assert_eq!(e.device_state(), DeviceState::Running);
     });
 }
 

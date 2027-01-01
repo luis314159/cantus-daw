@@ -261,3 +261,8 @@ What they taught, beyond the fixes:
   `cantus_rt::stdio` (`r52/pipes`), so a seventh rehearsal is needed. What to learn: the promise stood
   in ADR 0063 since round 29 with no test; our test plug-ins never printed. One does now
   (`cantus-sandbox/tests/printing_plugin.rs`).
+- The sixth was green whole (53161348838). The owner tried the cable on its build: the interface came
+  back by itself, but without its input and on another pair of outputs (ADR 0192, points 8 to 10). The
+  log said so; he had not noticed. Mended before the seventh was started. What to learn: the mend of the
+  day before was tested by calling it, not by asking as the engine asks; and after a test by hand, the log is
+  read before the box is ticked.

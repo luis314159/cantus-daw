@@ -233,8 +233,13 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
         }
     }
     // It came back output first and plays without its input: both, now that it is listed.
-    let input = app.settings.audio.input_device.clone().unwrap_or_default();
-    let listed = |l: &DeviceList| l.inputs.contains(&input);
+    let input = app.settings.audio.input_device.clone();
+    let listed = |l: &DeviceList| match (&input, current.as_deref()) {
+        (Some(i), _) => l.inputs.contains(i),
+        // The system's default: any of its own will do.
+        (None, Some(k)) => l.inputs.iter().any(|i| interfaces::adapter_of(i) == k),
+        (None, None) => false,
+    };
     if listed(&list) && before.as_ref().is_some_and(|b| !listed(b)) && input_refused(app) {
         if let Some(cur) = current
             .as_deref()

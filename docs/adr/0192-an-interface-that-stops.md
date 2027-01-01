@@ -115,6 +115,18 @@ stopped waiting for it.
 6. **An output listed before its input** is opened again when the input is listed too.
 7. ***Restart audio* with nothing open** is a recovery as well, so one refusal does not end it.
 
+**The second test of the cable**, the same day, on the sixth candidate: the sound came back by itself in
+3 seconds, on OUT 3-4 instead of OUT 1-4, and without the input, which Windows had refused with the
+same words. Everything was right only when the device was opened again, 20 seconds later. Two faults:
+
+8. **Point 1 did not cover the questions about a device's formats.** They were mended in a method that
+   `cpal`'s own dispatch never calls, and the test called the mend directly. It asks now through
+   `cpal::Device`, as the engine does, with Windows' refusal made where Windows makes it.
+9. **The system's default moved while it was being opened.** Endpoints return one by one, so the default
+   is for a moment whichever came first; a stream hears a change only once it listens. It now
+   compares, at that point, with the default it was made for, and asks to be opened again.
+10. Point 6 holds for the system's default input too, not only for one chosen by name.
+
 Tests: `tests/audio_recover_e2e.rs` (the refusals, then the return; the take that goes on),
 `tests/audio_setup_flows.rs` (the late input, *Restart audio*), `recover_tests.rs`, and
 `cantus-engine/tests/wasapi_apartment.rs` for the apartment. What no test here can make is Windows'

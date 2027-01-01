@@ -144,6 +144,31 @@ pub fn asked_again() -> u32 {
     ASKED_AGAIN.load(Ordering::Relaxed)
 }
 
+/// What a test has Windows do (`cantus_apartment`), all over the program.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Pretend {
+    /// Every device refuses a single-threaded apartment, as after an interface returns.
+    Refused,
+    /// The default device moves between choosing it and opening it.
+    Moved,
+}
+
+static PRETENDED: AtomicU32 = AtomicU32::new(0);
+
+/// For a test: have Windows do `what`, or no longer.
+pub fn pretend(what: Pretend, on: bool) {
+    let bit = 1 << what as u32;
+    if on {
+        PRETENDED.fetch_or(bit, Ordering::Relaxed);
+    } else {
+        PRETENDED.fetch_and(!bit, Ordering::Relaxed);
+    }
+}
+
+pub fn pretends(what: Pretend) -> bool {
+    PRETENDED.load(Ordering::Relaxed) & (1 << what as u32) != 0
+}
+
 /// What Windows does in those seconds, for a test: ask this thread for the multithreaded
 /// apartment, and leave it as it was.
 pub fn ask_for_mta() -> Result<(), crate::Error> {

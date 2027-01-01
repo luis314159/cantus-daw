@@ -208,7 +208,7 @@ mod host;
 #[doc(hidden)]
 pub mod cantus_apartment {
     pub use crate::host::com::{
-        ask_for_mta, asked_again, com_initialized as enter_sta, off_the_apartment,
+        ask_for_mta, asked_again, com_initialized as enter_sta, off_the_apartment, pretend, Pretend,
     };
 }
 pub mod platform;

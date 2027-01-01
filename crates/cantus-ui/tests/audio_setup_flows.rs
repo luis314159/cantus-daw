@@ -708,6 +708,31 @@ fn an_input_that_comes_late_is_opened_too() {
     assert_eq!(o.input_device.as_deref(), Some(demo::UMC_IN));
 }
 
+/// The same with nothing chosen: the system's default, as most people leave it and as the owner
+/// had it (2027-01-01).
+#[test]
+fn the_default_input_that_comes_late_is_opened_too() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    a.settings.audio.device = None;
+    a.settings.audio.input_device = None;
+    let log = script(&mut a, &[Act::Plays], &[]);
+    a.audio_setup.demo.as_mut().unwrap().input_error = Some("it is not there".into());
+    let mut half = devices(true);
+    half.inputs.retain(|i| i != demo::UMC_IN);
+    setup::plug::devices_changed(&mut a, half);
+    pass(&mut a, &ctx, 2);
+    assert!(log.borrow().is_empty(), "nothing new to open");
+    setup::plug::devices_changed(&mut a, devices(true));
+    pass(&mut a, &ctx, 30);
+    assert!(
+        matches!(log.borrow().as_slice(), [Asked::Open(_)]),
+        "{:?}",
+        log.borrow()
+    );
+}
+
 /// *Restart audio* with nothing open was one attempt: the owner pressed it while the system
 /// still held the interface back, and nothing came of it.
 #[test]

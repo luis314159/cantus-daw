@@ -256,9 +256,16 @@ thread is in a single-threaded apartment. cpal puts each thread it is called fro
   (`CoIncrementMTAUsage`), since what was made there outlives the thread. Any other result, good or
   bad, is returned as it was: nothing changes while nothing is refused.
 - **`device.rs`** — the four questions about a device's formats and the building of both streams go
-  through it.
+  through it. The questions in `Device`'s **own** methods, not in `DeviceTrait`'s: the two have the
+  same names, and `platform/mod.rs` calls the own ones. The first mend was in the trait's, where
+  nothing called it, and the interface came back without its input (the owner's second test).
+- **`device.rs`, `stream.rs` — a default that moves while it is opened.** A stream on the system's
+  default hears it change only once it listens, and an interface being plugged in lists its endpoints
+  one by one: the owner's came back on OUT 3-4 and stayed there when OUT 1-4, his default, was
+  listed. The device now keeps the default's id from when it was made, and the stream compares it once it
+  listens: if it moved, it says so, as for any later change (`StreamInvalidated`).
 - **`lib.rs` — `cpal::cantus_apartment`** (hidden) lets Cantus log how many calls were asked again,
-  and test it.
+  and test it: `pretend` has every device refuse the apartment, or the default move.
 
 The cause inside Windows is not known, only its answer: with the interface at rest both apartments
 open every device, and the fault could not be made again by hand. It may be worth an issue upstream.
