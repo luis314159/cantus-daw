@@ -99,19 +99,19 @@ impl DeviceTrait for Device {
     }
 
     fn supported_input_configs(&self) -> Result<Self::SupportedInputConfigs, Error> {
-        Self::supported_input_configs(self)
+        com::off_the_apartment(|| Self::supported_input_configs(self)) // CANTUS PATCH
     }
 
     fn supported_output_configs(&self) -> Result<Self::SupportedOutputConfigs, Error> {
-        Self::supported_output_configs(self)
+        com::off_the_apartment(|| Self::supported_output_configs(self)) // CANTUS PATCH
     }
 
     fn default_input_config(&self) -> Result<SupportedStreamConfig, Error> {
-        Self::default_input_config(self)
+        com::off_the_apartment(|| Self::default_input_config(self)) // CANTUS PATCH
     }
 
     fn default_output_config(&self) -> Result<SupportedStreamConfig, Error> {
-        Self::default_output_config(self)
+        com::off_the_apartment(|| Self::default_output_config(self)) // CANTUS PATCH
     }
 
     fn build_input_stream_raw<D, E>(
@@ -126,7 +126,10 @@ impl DeviceTrait for Device {
         D: FnMut(&Data, &InputCallbackInfo) + Send + 'static,
         E: FnMut(Error) + Send + 'static,
     {
-        let stream_inner = self.build_input_stream_raw_inner(config, sample_format, timeout)?;
+        // CANTUS PATCH: asked again off this thread's apartment when Windows wants another.
+        let stream_inner = com::off_the_apartment(|| {
+            self.build_input_stream_raw_inner(config, sample_format, timeout)
+        })?;
         let error_callback: ErrorCallbackArc = Arc::new(Mutex::new(error_callback));
         let monitor = self.default_device_monitor()?;
         let stream = Stream::new_input(stream_inner, data_callback, error_callback, monitor)?;
@@ -149,7 +152,10 @@ impl DeviceTrait for Device {
         // Keep `playback` monotonic: an underrun can saturate `buffered` to zero, pulling
         // `playback` backward.
         let data_callback = crate::host::monotonic_output_callback(data_callback);
-        let stream_inner = self.build_output_stream_raw_inner(config, sample_format, timeout)?;
+        // CANTUS PATCH: asked again off this thread's apartment when Windows wants another.
+        let stream_inner = com::off_the_apartment(|| {
+            self.build_output_stream_raw_inner(config, sample_format, timeout)
+        })?;
         let error_callback: ErrorCallbackArc = Arc::new(Mutex::new(error_callback));
         let monitor = self.default_device_monitor()?;
         let stream = Stream::new_output(stream_inner, data_callback, error_callback, monitor)?;

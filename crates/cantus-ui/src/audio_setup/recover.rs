@@ -35,6 +35,9 @@ pub const BACK_FOR: Duration = Duration::from_secs(8);
 /// (asking opens it, and a device in trouble is better left alone).
 pub const LISTEN_FIRST: Duration = Duration::from_secs(15);
 pub const LISTEN_MOST: Duration = Duration::from_secs(120);
+/// An interface just plugged in again is asked sooner: its system may hold it back while it
+/// sets it up (the owner's took up to 49 s), and then it answers.
+pub const LISTEN_RETURNED: Duration = Duration::from_secs(2);
 
 /// Whether the system sees an interface plugged in.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -226,6 +229,15 @@ pub fn ways(f: &Facts, tried: &[Opening]) -> Vec<WayTo> {
         .collect()
 }
 
+/// The ways a recovery for `why` goes down.
+fn ways_for(why: Why, f: &Facts, tried: &[Opening]) -> Vec<WayTo> {
+    let mut w = ways(f, tried);
+    if why == Why::Returned {
+        w.retain(|w| w.way == Way::Again);
+    }
+    w
+}
+
 /// Why a recovery began.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Why {
@@ -237,6 +249,9 @@ pub enum Why {
     Asked,
     /// A device that had gone silent answered again.
     Answered,
+    /// It was unplugged and the system lists it again. It is opened only as it was: what it
+    /// needs is a moment, not a longer buffer that would be kept for good.
+    Returned,
 }
 
 /// How a way ended.
@@ -391,7 +406,7 @@ impl Recovery {
         let (ways, phase) = if is_asio(Some(&facts.driver)) && !sure {
             (Vec::new(), Phase::Finding { since: now })
         } else {
-            let w = ways(&facts, before);
+            let w = ways_for(why, &facts, before);
             let phase = first(&w, now);
             (w, phase)
         };
@@ -410,7 +425,7 @@ impl Recovery {
     /// Where it is, is known (or will not be: `plugged` then rules its ASIO driver out).
     pub fn found(&mut self, facts: Facts, now: Instant) {
         if matches!(self.phase, Phase::Finding { .. }) {
-            self.ways = ways(&facts, &self.before);
+            self.ways = ways_for(self.why, &facts, &self.before);
             self.phase = first(&self.ways, now);
             self.facts = facts;
         }
@@ -425,7 +440,7 @@ impl Recovery {
         self.facts.other = Some(other);
         let mut had = self.before.clone();
         had.extend(self.ways.iter().map(|w| self.facts.opening(&w.open)));
-        let more = ways(&self.facts, &had);
+        let more = ways_for(self.why, &self.facts, &had);
         self.ways.extend(more);
     }
 
@@ -543,6 +558,10 @@ impl Recovery {
                     return Some(Do::Check);
                 }
                 match heard {
+                    // Just plugged in, and ready by now.
+                    Heard::Checked(Check::Plays) if self.why == Why::Returned => {
+                        return Some(Do::StartOver)
+                    }
                     Heard::Checked(c) => self.fail(c, now),
                     _ if now.saturating_duration_since(since) > OPENING => {
                         self.fail(Check::Refused("it did not answer".into()), now)
@@ -596,10 +615,14 @@ impl Recovery {
         // One that plays for the system already answers: asking again would say the same.
         // Its devices changing, or the user, starts over.
         let asks = self.can_listen() && check != Check::Plays;
+        let every = match self.why {
+            Why::Returned => LISTEN_RETURNED,
+            _ => LISTEN_FIRST,
+        };
         self.phase = Phase::Failed {
             check,
-            next: asks.then(|| now + LISTEN_FIRST),
-            every: LISTEN_FIRST,
+            next: asks.then(|| now + every),
+            every,
             asking: false,
         };
     }

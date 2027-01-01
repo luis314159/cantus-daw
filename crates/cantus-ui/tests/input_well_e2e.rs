@@ -301,7 +301,7 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
     // 4. From the inspector, on the instrument's strip: an audio track beside the synth.
     r.app.show_pane(Pane::Inspector);
     r.app.select_strip(synth_strip);
-    // Round 51's inspector card (board 5): the input row is the «Pre FX · Latency» tile's,
+    // Round 51's inspector card (board 5): the input row is the «Input · Latency» tile's,
     // opened by a click on it.
     r.click_word(&cantus_ui::i18n::t("inspector51.prefx"));
     let after = r.one_step("inspector", |r| {
@@ -309,6 +309,14 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
         r.click_word("In 5");
     });
     assert_eq!(after.tracks_on_strip(synth_strip).count(), 2);
+    // The sheet says it in both its places: the input row, and the Recording tile.
+    r.app.select_strip(synth_strip);
+    let texts = r.frames(3);
+    let row = row::drawn("inspector", "input", synth_strip).expect("the input row");
+    let tile = texts
+        .iter()
+        .any(|(t, rr)| t == "In 5" && rr.left() > row.left() && rr.top() > row.bottom());
+    assert!(tile, "the Recording tile names the input too");
     let d = track_on(&after, synth_strip, 4).id;
     // Its pickup, after the effects (one step).
     r.one_step("pickup", |r| {
@@ -446,6 +454,61 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
         r.frames(2);
     });
     assert_eq!(r.app.project().strip(synth_strip).unwrap().delay_ms, -2.5);
+}
+
+/// The owner, with a UMC404HD open (2027-01-01): a free strip's inspector showed a grey «None»
+/// that no click opened, and its input was in a folded tile at the foot. The input row stands
+/// under the card, and stays there once the strip records.
+#[test]
+fn a_free_strip_s_input_is_in_sight_in_the_inspector() {
+    let _one = serial();
+    let dir = data();
+    let mut r = boot(dir.path(), Some(cantus_ui::demos::startup_project()));
+    let strip = free_strips(r.app.project())[0];
+    r.app.show_pane(Pane::Inspector);
+    r.app.select_strip(strip);
+    r.frames(3);
+    let folded = cantus_ui::i18n::t("inspector51.prefx");
+    let field = row::drawn("inspector", "input", strip).expect("the input, with nothing opened");
+    let texts = r.frames(1);
+    let y = |word: &str| {
+        let w = cantus_ui::i18n::t(word);
+        let hit = texts
+            .iter()
+            .find(|(t, rr)| *t == w && rr.center().x > field.left());
+        hit.map(|(_, rr)| rr.center().y)
+            .unwrap_or_else(|| panic!("{w:?} is painted"))
+    };
+    assert!(
+        field.bottom() < y("kit.inspector.inserts"),
+        "over the inserts"
+    );
+    let none = cantus_ui::i18n::t("inspector.none");
+    let grey = texts.iter().filter(|(t, rr)| {
+        *t == none && rr.center().x > field.left() && rr.center().y < field.bottom()
+    });
+    assert_eq!(grey.count(), 0, "no «None» that is not the input");
+    assert!(
+        texts.iter().all(|(t, _)| *t != folded),
+        "nor a tile with it"
+    );
+    let after = r.one_step("the input", |r| {
+        r.click_part("inspector", "input", strip);
+        r.click_word("In 6");
+        // Right after the pick, the strip still shown: no tile took the row's place.
+        assert_eq!(r.app.selected_strip, Some(strip));
+        assert!(r.frames(3).iter().all(|(t, _)| *t != folded), "no tile");
+    });
+    assert!(track_on(&after, strip, 5).armed);
+    // (`one_step` undid and did it again: the undo let the strip's selection go.)
+    r.app.select_strip(strip);
+    r.frames(3);
+    assert!(
+        row::drawn("inspector", "pickup", strip).is_some_and(|p| p.is_positive()),
+        "the row stays, with its pickup"
+    );
+    let texts = r.frames(1);
+    assert!(texts.iter().all(|(t, _)| *t != folded), "and no tile");
 }
 
 #[test]

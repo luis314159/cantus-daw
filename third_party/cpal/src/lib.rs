@@ -202,6 +202,15 @@ use wasm_bindgen::prelude::*;
 pub mod device_description;
 mod error;
 mod host;
+/// CANTUS PATCH: what opens a device from another COM apartment (`host/com.rs`), for the
+/// program's log and its tests.
+#[cfg(target_os = "windows")]
+#[doc(hidden)]
+pub mod cantus_apartment {
+    pub use crate::host::com::{
+        ask_for_mta, asked_again, com_initialized as enter_sta, off_the_apartment,
+    };
+}
 pub mod platform;
 mod sample_format;
 mod timestamp;

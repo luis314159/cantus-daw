@@ -68,7 +68,6 @@ inspector.lanes = {n} lanes
 inspector.lanes_label = Lanes
 inspector.lane_read = Read
 inspector.frozen = Frozen
-inspector.has_input = Input set
 inspector.volume = Volume
 inspector.pan = Pan
 inspector.width = Width

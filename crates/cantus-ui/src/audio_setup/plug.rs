@@ -28,6 +28,8 @@ pub struct Plug {
     pub last: Option<DeviceList>,
     /// The interface that disappeared while in use, until it returns or another is chosen.
     pub lost: Option<String>,
+    /// It is back while a take is recorded on another device: opened when the take ends.
+    pub returned: Option<String>,
     /// The watcher's latest list, held while a deliberate reopen settles.
     pub pending: Option<DeviceList>,
     /// Every interface listed since the device was opened, those that left too.
@@ -177,6 +179,29 @@ pub fn poll(app: &mut CantusApp) {
     if let Some(list) = app.audio_setup.plug.pending.take() {
         devices_changed(app, list);
     }
+    if app.audio_setup.plug.returned.is_some() && !app.is_recording() {
+        bring_back(app);
+    }
+}
+
+/// The take is over: the interface that came back meanwhile is opened, if it is still there
+/// (a device chosen by hand ends the wait: `recover_run::end`).
+fn bring_back(app: &mut CantusApp) {
+    let p = &mut app.audio_setup.plug;
+    let Some(key) = p.returned.take() else {
+        return;
+    };
+    if p.newest().is_some_and(|l| keys(l).contains(&key)) {
+        super::recover_run::returned(app, &key);
+    }
+}
+
+/// Whether the device that plays could not open its input.
+fn input_refused(app: &CantusApp) -> bool {
+    match &app.audio_setup.demo {
+        Some(d) => d.live && d.input_error.is_some(),
+        None => app.engine.is_live() && app.engine.input_error().is_some(),
+    }
 }
 
 /// The devices changed to `list`: lose, recover, or offer, as the module says.
@@ -200,10 +225,22 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
         let back = |k: &&String| **k == lost || interfaces::asio_matches(&lost, k);
         let by_driver = app.settings.audio.device.as_deref() == Some(lost.as_str());
         if now_keys.contains(&lost) {
-            super::reconnect(app, &lost);
+            super::recover_run::returned(app, &lost);
             return;
         } else if let Some(k) = now_keys.iter().find(back).filter(|_| by_driver) {
-            super::reconnect(app, k);
+            super::recover_run::returned(app, k);
+            return;
+        }
+    }
+    // It came back output first and plays without its input: both, now that it is listed.
+    let input = app.settings.audio.input_device.clone().unwrap_or_default();
+    let listed = |l: &DeviceList| l.inputs.contains(&input);
+    if listed(&list) && before.as_ref().is_some_and(|b| !listed(b)) && input_refused(app) {
+        if let Some(cur) = current
+            .as_deref()
+            .filter(|c| now_keys.iter().any(|k| k == c))
+        {
+            super::recover_run::returned(app, cur);
             return;
         }
     }

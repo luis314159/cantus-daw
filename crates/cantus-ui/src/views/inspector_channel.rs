@@ -73,9 +73,10 @@ pub fn show(
         return;
     }
     input(sh, app, subject, strip);
-    // r51:w-editors — in the card look the input row is the last tile («Pre FX · Latency»).
+    // r51:w-editors — in the card look the input row is the last tile («Input · Latency») where
+    // something already plays into the strip; else it stands here.
     let carded = super::card::on(app);
-    if !carded {
+    if !carded || strip.is_some_and(|id| crate::views::input_well::up_front(p, id)) {
         super::record::input_row(sh, app, strip); // r46:input-well - the strip's input (ADR 0176)
     }
     match strip.and_then(|id| p.strip(id)) {
@@ -245,7 +246,6 @@ fn input(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<St
     use crate::views::mixer::look::{self, W};
     let p = app.project();
     let s = sh.s;
-    let well = source_rect(sh);
     let first = strip.and_then(|id| p.tracks_on_strip(id).next());
     let (Some(id), Some(tr)) = (strip, first) else {
         // A bus or a return: the strips routed into it (its Receives list them all).
@@ -253,6 +253,12 @@ fn input(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<St
         let into = strip.map_or(0, |id| {
             p.strips.iter().filter(|x| x.output == Some(id)).count()
         });
+        // Nothing plays into a free strip: a grey «None» here read as an input one cannot
+        // choose (2027-01-01). Its input row, below, is the source it can have.
+        if strip.is_some() && into == 0 {
+            return;
+        }
+        let well = source_rect(sh);
         let text = sheet::name(sh.fmt.get(cache::key(("insp-src-bus", strip)), stamp, |b| {
             let first = strip.and_then(|id| p.strips.iter().find(|x| x.output == Some(id)));
             match first {
@@ -286,6 +292,7 @@ fn input(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<St
         );
         return;
     };
+    let well = source_rect(sh);
     let pal = look::Pal::of(&s);
     let audio = crate::views::arrangement::head::is_audio(tr);
     // r51:w-editors — the card look says «Open ›» where round 39 drew a chevron.

@@ -96,12 +96,15 @@ fn a_lost_interface_keeps_the_session_working_and_comes_back_by_itself() {
     );
     assert_eq!(found[0].1, vec![problems::Fix::UseDefault]);
     // Plugged back in: opened again with what it had, without asking.
-    let before = a.audio_setup.applied.len();
+    let log = script(&mut a, &[Act::Plays], &[]);
+    let had = a.settings.audio_setup.recall(demo::UMC).cloned().unwrap();
     setup::plug::devices_changed(&mut a, devices(true));
-    assert_eq!(a.audio_setup.applied.len(), before + 1);
+    pass(&mut a, &ctx, 30);
+    assert_eq!(*log.borrow(), [Asked::Open(had)], "once, as it was");
     assert_eq!(a.settings.audio.device.as_deref(), Some(demo::UMC_OUT));
     assert_eq!(a.audio_setup.plug.lost, None);
-    assert!(has(&a, &Notice::Reconnected(demo::UMC.into())));
+    assert!(a.audio_setup.recover.closed().is_none(), "it plays");
+    assert_eq!(a.status.text, "UMC204HD 192k is back");
     assert!(!a
         .audio_setup
         .notices
@@ -382,9 +385,11 @@ fn unplugged_meanwhile_it_is_waited_for_and_opened_when_it_returns() {
     setup::plug::devices_changed(&mut a, devices(false));
     assert!(a.audio_setup.recover.recovery.is_none(), "nothing to try");
     assert!(has(&a, &Notice::Lost(demo::UMC.into())));
-    let before = a.audio_setup.applied.len();
+    let log = script(&mut a, &[Act::Plays], &[]);
     setup::plug::devices_changed(&mut a, devices(true));
-    assert_eq!(a.audio_setup.applied.len(), before + 1);
+    pass(&mut a, &ctx, 30);
+    assert_eq!(log.borrow().len(), 1, "{:?}", log.borrow());
+    assert!(a.audio_setup.recover.closed().is_none(), "it plays");
     assert_eq!(a.settings.audio.device.as_deref(), Some(demo::UMC_OUT));
 }
 
@@ -473,9 +478,14 @@ fn an_asio_driver_whose_interface_was_unplugged_is_never_loaded() {
             };
             assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(name), "{what}");
             assert!(has(&a, &Notice::Lost(name.into())), "{what}");
-            // Plugged in again: opened as it was.
+            // Plugged in again: opened as it was, once the scan has found it too.
             setup::plug::devices_changed(&mut a, devices(true));
-            assert_eq!(a.audio_setup.applied.len(), 1, "{what}");
+            pass(&mut a, &ctx, 5);
+            assert_eq!(asio_openings(&log), 0, "{what}: on one list's word");
+            a.audio_setup.scan = Some(demo::scan(true));
+            pass(&mut a, &ctx, 30);
+            assert_eq!(asio_openings(&log), 1, "{what}: {:?}", log.borrow());
+            assert!(a.audio_setup.recover.closed().is_none(), "{what}");
             assert_eq!(a.settings.audio.device.as_deref(), Some(UMC_ASIO));
             assert_eq!(a.audio_setup.plug.lost, None, "{what}");
         }
@@ -514,8 +524,11 @@ fn an_asio_driver_chosen_by_hand_waits_for_its_interface() {
     assert_eq!(a.settings.audio, longer);
     assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(demo::UMC));
     run(&mut a, &ctx, vec![]);
+    let log = script(&mut a, &[Act::Plays], &[]);
     setup::plug::devices_changed(&mut a, devices(true));
-    assert_eq!(a.audio_setup.applied, [longer]);
+    a.audio_setup.scan = Some(demo::scan(true));
+    pass(&mut a, &ctx, 30);
+    assert_eq!(*log.borrow(), [Asked::Open(longer)]);
     assert_eq!(a.audio_setup.plug.lost, None);
 }
 
@@ -670,4 +683,56 @@ fn a_deliberate_reopen_does_not_trigger_the_lost_watcher() {
         }
     }
     assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(demo::UMC));
+}
+
+/// Windows may list an interface's output a moment before its input: it is opened again once
+/// both are there, instead of playing without its microphones until somebody notices.
+#[test]
+fn an_input_that_comes_late_is_opened_too() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    let log = script(&mut a, &[Act::Plays], &[]);
+    a.audio_setup.demo.as_mut().unwrap().input_error = Some("it is not there".into());
+    let mut half = devices(true);
+    half.inputs.retain(|i| i != demo::UMC_IN);
+    setup::plug::devices_changed(&mut a, half);
+    pass(&mut a, &ctx, 2);
+    assert!(log.borrow().is_empty(), "nothing new to open");
+    setup::plug::devices_changed(&mut a, devices(true));
+    pass(&mut a, &ctx, 30);
+    let log = log.borrow();
+    let [Asked::Open(o)] = log.as_slice() else {
+        panic!("{log:?}")
+    };
+    assert_eq!(o.input_device.as_deref(), Some(demo::UMC_IN));
+}
+
+/// *Restart audio* with nothing open was one attempt: the owner pressed it while the system
+/// still held the interface back, and nothing came of it.
+#[test]
+fn restart_audio_with_nothing_open_goes_on_until_it_answers() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    setup::plug::devices_changed(&mut a, devices(true));
+    a.audio_setup.demo.as_mut().unwrap().live = false;
+    let no = || Act::Refuses("error 0x80010106".into());
+    let held = Check::Refused("error 0x80010106".into());
+    let acts = [no(), no(), no(), Act::Plays];
+    let log = script(&mut a, &acts, &[held, Check::Plays]);
+    setup::fix(&mut a, &problems::Fix::RestartAudio);
+    for _ in 0..40 {
+        pass(&mut a, &ctx, 10);
+        if a.audio_setup.recover.closed().is_none() {
+            break;
+        }
+    }
+    assert!(
+        a.audio_setup.demo.as_ref().unwrap().live,
+        "{:?}",
+        log.borrow()
+    );
+    assert_eq!(a.settings.audio.device.as_deref(), Some(demo::UMC_OUT));
+    assert_eq!(a.settings.audio.buffer_frames, Some(128), "as it was");
 }

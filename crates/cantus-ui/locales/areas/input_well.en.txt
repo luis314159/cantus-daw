@@ -6,6 +6,7 @@ input_well.band.mono = {device} · mono
 input_well.menu.none = (none)
 input_well.menu.routing = Channels & routing…
 input_well.input.title = Input
+input_well.input.pick = Choose an input
 input_well.input.tip_audio = The interface input this strip records from. An input another strip records from is shown dimmed, with that strip's name.
 input_well.input.tip_empty = Pick an interface input: Cantus makes an audio track on this strip, armed and monitoring on Auto, named after the input.
 input_well.input.tip_instrument = Pick an interface input: Cantus adds an audio track on this strip beside its instrument, armed and monitoring on Auto.

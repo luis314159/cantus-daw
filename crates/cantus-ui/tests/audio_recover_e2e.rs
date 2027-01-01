@@ -675,3 +675,118 @@ fn the_last_frames_notes_are_in_the_take() {
         .collect();
     assert_eq!(pitches, [61]);
 }
+
+impl Rig {
+    /// The system lists the interface, or no longer does — through the watcher, as it comes.
+    fn watch(&mut self) -> Arc<std::sync::atomic::AtomicBool> {
+        let there = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let t = there.clone();
+        // Chosen once, so remembered by its name, as any interface in use is.
+        let a = self.app.settings.audio.clone();
+        self.app.settings.audio_setup.remember(demo::UMC, &a);
+        self.app.audio_setup.plug.last = None;
+        self.app.audio_setup.plug.pending = None;
+        let w =
+            cantus_engine::hotplug::DeviceWatch::with_source(Duration::from_millis(5), move || {
+                let s = demo::scan(t.load(std::sync::atomic::Ordering::Acquire));
+                cantus_engine::hotplug::DeviceList {
+                    outputs: s.outputs.clone(),
+                    inputs: s.inputs.iter().map(|i| i.name.clone()).collect(),
+                    default_output: s.outputs.first().cloned(),
+                    default_input: None,
+                }
+            });
+        self.app.audio_setup.plug.watch_with(w);
+        self.real_until("the first list", |a| a.audio_setup.plug.last.is_some());
+        there
+    }
+
+    /// Frames with a little real time between them (the watcher has a thread of its own).
+    fn real_until(&mut self, what: &str, done: impl Fn(&CantusApp) -> bool) {
+        for _ in 0..1000 {
+            self.frame(Vec::new());
+            if done(&self.app) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("{what} never came");
+    }
+
+    fn unplug(&mut self, there: &std::sync::atomic::AtomicBool) {
+        use std::sync::atomic::Ordering::Release;
+        if let Some(r) = self.world.borrow().running.as_ref() {
+            r.beat.stream_lost.store(true, Release);
+        }
+        there.store(false, Release);
+        self.real_until("the loss", |a| a.audio_setup.plug.lost.is_some());
+        // What the watcher said of it is taken in before it is plugged in again.
+        self.real_until("the list without it", |a| {
+            let l = a.audio_setup.plug.last.as_ref().unwrap();
+            !l.outputs.iter().any(|o| o == demo::UMC_OUT)
+        });
+    }
+}
+
+/// The owner's own test of the cable (2027-01-01): plugged in again, Windows refused every
+/// opening for 49 seconds, and Cantus gave up at the first.
+#[test]
+fn an_interface_plugged_in_again_is_waited_for_until_it_opens() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let held = || Check::Refused("error 0x80010106".into());
+    let mut r = boot(
+        &[Dev::Refused, Dev::Good],
+        &[held(), held(), held(), held(), Check::Plays],
+    );
+    let song = r.app.project().clone();
+    let there = r.watch();
+    r.unplug(&there);
+    let seen = r.until("UMC204HD 192k was disconnected");
+    assert!(!some(&seen, "UMC204HD 192k is connected again"));
+    there.store(true, std::sync::atomic::Ordering::Release);
+    r.real_until("its return", |a| a.audio_setup.recover.closed().is_some());
+    let seen = r.until("UMC204HD 192k is connected, but not ready yet");
+    assert!(some(
+        &seen,
+        "Cantus opens it by itself as soon as it answers."
+    ));
+    assert!(!some(&seen, "UMC204HD 192k was disconnected"));
+    let seen = r.until("UMC204HD 192k is back");
+    assert!(some(&seen, "It plays as it did before."), "{seen:#?}");
+
+    // Twice, and only as it was: no longer buffer was tried, or kept, for a passing refusal.
+    let opened = r.opened();
+    assert_eq!(opened.len(), 2, "{opened:?}");
+    for o in &opened {
+        assert_eq!(o.device.as_deref(), Some(demo::UMC_OUT));
+        assert_eq!(o.input_device.as_deref(), Some(demo::UMC_IN));
+        assert_eq!(o.buffer_frames, Some(128));
+    }
+    assert_eq!(r.app.settings.audio.buffer_frames, Some(128));
+    assert_eq!(r.app.engine.device_name, demo::UMC_OUT);
+    assert_eq!(r.app.engine.device_state(), DeviceState::Running);
+    assert!(*r.app.project() == song, "the song was never touched");
+}
+
+/// A take being recorded meanwhile on another device is not cut by the interface's return.
+#[test]
+fn an_interface_that_returns_waits_for_the_take_to_end() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good], &[]);
+    let there = r.watch();
+    // The interface is gone, and what plays and records is another one.
+    there.store(false, std::sync::atomic::Ordering::Release);
+    r.real_until("the loss", |a| a.audio_setup.plug.lost.is_some());
+    assert_eq!(r.app.engine.device_state(), DeviceState::Running);
+    r.app.toggle_record();
+    r.frames(30);
+    assert!(r.app.is_recording());
+    there.store(true, std::sync::atomic::Ordering::Release);
+    r.real_until("its return", |a| a.audio_setup.plug.returned.is_some());
+    r.frames(30);
+    assert!(r.app.is_recording(), "the take goes on");
+    assert!(r.opened().is_empty(), "nothing was opened under it");
+    r.app.stop_recording();
+    r.until("UMC204HD 192k is back");
+    assert_eq!(r.opened().len(), 1);
+}

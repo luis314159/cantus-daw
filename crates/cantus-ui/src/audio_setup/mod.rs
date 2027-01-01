@@ -170,8 +170,6 @@ pub enum Notice {
     Connected(String),
     /// The interface in use was unplugged.
     Lost(String),
-    /// It came back, and Cantus opened it again.
-    Reconnected(String),
 }
 
 /// Things a test can click, with the rect they were drawn in this frame.

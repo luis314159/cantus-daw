@@ -484,18 +484,18 @@ pub fn sidechain(sh: &mut Sheet<'_>, app: &CantusApp, ms: Option<&MixerStrip>) {
 /// Recording: the track's input, monitoring, arm (`inspector_record`), its state the
 /// input's name.
 pub fn recording(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option<StripId>) {
-    let p = app.project();
-    let track = match subject {
-        Subject::Track(t) | Subject::Clip(t, _) | Subject::Notes(t, _) => p.track(t),
-        _ => strip.and_then(|s| p.tracks_on_strip(s).next()),
-    };
-    let Some(track) = track else {
+    // The track the section edits: on a strip the one that records, an instrument's beside it
+    // or not (it said «No input» under the strip's own «In 1», 2027-01-01).
+    let Some(track) =
+        super::record::track_of(app, subject, strip).and_then(|t| app.project().track(t))
+    else {
         return;
     };
-    let state = match &track.input {
-        Some(_) => crate::i18n::t("inspector.has_input"),
-        None => crate::i18n::t("rec.no_input_choice"),
-    };
+    let mut state = String::new();
+    match &track.input {
+        Some(i) => crate::record_session::input_label(i, &mut state),
+        None => state.push_str(&crate::i18n::t("rec.no_input_choice")),
+    }
     if sh.fold("rec.recording", false, &state) {
         super::record::show(sh, app, subject, strip);
     }

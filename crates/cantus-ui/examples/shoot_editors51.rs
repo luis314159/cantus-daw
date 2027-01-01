@@ -158,6 +158,28 @@ fn lead_strip(app: &mut CantusApp) {
     }
 }
 
+/// A free strip in the inspector: nothing plays into it, its input in sight.
+fn free_strip(app: &mut CantusApp) {
+    // (`ready` took the empty strips off the desk.)
+    let strip = app.bus.new_strip("");
+    let (id, index) = (strip.id, app.project().strips.len());
+    app.exec(cantus_core::Command::InsertStrip {
+        index,
+        strip: Box::new(strip),
+    });
+    app.select_strip(id);
+}
+
+/// The same strip once it records the interface's input 1.
+fn audio_strip(app: &mut CantusApp) {
+    use cantus_ui::views::input_well::{self as well, Choice};
+    free_strip(app);
+    if let Some(id) = app.selected_strip {
+        well::apply(app, id, &Choice::Input(cantus_core::TrackInput::mono(0)));
+        app.select_strip(id);
+    }
+}
+
 fn none(_: &CantusApp, _: usize) -> Option<Pos2> {
     None
 }
@@ -261,6 +283,16 @@ fn run() {
                     none,
                 );
                 save(&c, None, &dir.join(format!("{n}.png")));
+            }
+            for (screen, setup) in [
+                ("free", free_strip as fn(&mut CantusApp)),
+                ("audio", audio_strip),
+            ] {
+                let n = name(&format!("inspector-{screen}"));
+                if want(&n) {
+                    let c = alone(preset, (300.0, 900.0), ppp, setup, draw_inspector, none);
+                    save(&c, None, &dir.join(format!("{n}.png")));
+                }
             }
             let n = name("browser");
             if want(&n) {

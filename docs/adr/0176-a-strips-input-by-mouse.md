@@ -163,3 +163,16 @@ I0 and I1 as built; I2 A (an audio track beside the instrument); I3 the manual p
 offset, built. He asked whether the input row is excellent and how many inserts a strip takes:
 ten today, fixed. The answer and what follows are in `docs/round46/owner-answers.md` and
 BACKLOG §6l item 56 (inserts that grow, and an input row with room).
+
+## In the inspector's card look (2027-01-01)
+
+Round 51's card had moved the row into a folded tile, «Pre FX · Latency», and left at the top a
+grey «None», the strip's *source*. On the rehearsal of beta.26 the owner, with an interface of four
+inputs open, took that «None» for the input and could not choose one. Now:
+
+- a free strip and an audio track's strip keep the row in sight, right under the card
+  (`input_well::up_front`);
+- a strip nothing plays into shows no source at all;
+- where an instrument or other strips already play, the tile stays and says «Input · Latency».
+
+`input_well_e2e`'s `a_free_strip_s_input_is_in_sight_in_the_inspector` is his case.

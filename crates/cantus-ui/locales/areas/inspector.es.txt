@@ -68,7 +68,6 @@ inspector.lanes = {n} carriles
 inspector.lanes_label = Carriles
 inspector.lane_read = Leer
 inspector.frozen = Congelado
-inspector.has_input = Con entrada
 inspector.volume = Volumen
 inspector.pan = Paneo
 inspector.width = Anchura

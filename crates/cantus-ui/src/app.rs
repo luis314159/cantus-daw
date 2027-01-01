@@ -760,6 +760,8 @@ impl CantusApp {
         } else {
             Some(crate::i18n::t("devices.no_device"))
         };
+        // The boot hands its database over; the rest are tests, shots and the picker's thumbnails.
+        let booted = db.is_some();
         // No plug-in database of the user's here: the boot reads it and `assemble` puts it
         // in place (with where it is kept). An app built from parts — the tests, the shots —
         // knows only the plug-ins it is given, whatever this computer has installed (round
@@ -783,7 +785,18 @@ impl CantusApp {
         app.select_first();
         app.sync_live_track();
         if let Some(e) = audio_error {
-            app.set_error(tf("status.audio_failed", &[("error", &e)]));
+            let text = tf("status.audio_failed", &[("error", &e)]);
+            if booted {
+                app.set_error(text);
+            } else {
+                // Said on the status line only: one line in the log for each thumbnail of the
+                // picker read as a dead device, 58 of them at a first start (beta.26).
+                app.status = Status {
+                    text,
+                    error: true,
+                    at: Instant::now(),
+                };
+            }
         }
         app.path = path;
         app.engine.frozen.set_app_dir(crate::freeze::app_dir());

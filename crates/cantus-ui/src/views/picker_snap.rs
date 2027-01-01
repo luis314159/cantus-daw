@@ -239,6 +239,9 @@ impl Capture {
                 let mut stands = self.app.inst.halitus_stands.values();
                 stands.any(|s| s.art.building())
             }
+            // Aula's rooms are drawn by a worker: before they come its glass is empty.
+            || (self.subject == Subject::Effect(EffectKind::Aula)
+                && cantus_engine::fx::aula_store::pending())
     }
 
     /// Draw the next frames: `None` while a picture is on its way, `Some` once the capture

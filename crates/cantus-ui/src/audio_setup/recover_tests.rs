@@ -483,3 +483,40 @@ fn an_answer_that_comes_late_still_counts() {
     r.cancel(now);
     assert_eq!(r.step(now, Heard::Checked(Check::Plays)), None);
 }
+
+/// The owner's interface, plugged in again, was refused for up to 49 s and then played: it is
+/// opened only as it was, asked again soon, and opened when it answers.
+#[test]
+fn one_plugged_in_again_is_opened_as_it_was_and_asked_again_soon() {
+    let t0 = Instant::now();
+    let mut r = Recovery::new(facts(), Why::Returned, &[], t0);
+    assert_eq!(r.ways.len(), 1, "no longer buffer, no other rate or driver");
+    assert_eq!(r.ways[0].way, Way::Again);
+    r.add_other(asio());
+    assert_eq!(r.ways.len(), 1);
+    let refused = Check::Refused("0x80010106".into());
+    let (opened, _) = run(&mut r, t0, &[Dev::Refuses], refused.clone());
+    assert_eq!(opened, [0]);
+    // Asked after 2 s, 4 s and 8 s.
+    let t1 = r.wakes_at().unwrap() - LISTEN_RETURNED;
+    for (at, answer) in [(2, &refused), (6, &refused), (14, &Check::Plays)] {
+        let at = t1 + Duration::from_secs(at);
+        assert_eq!(r.step(at - Duration::from_millis(1), Heard::Nothing), None);
+        assert_eq!(r.step(at, Heard::Nothing), Some(Do::Check));
+        let next = r.step(at, Heard::Checked(answer.clone()));
+        assert_eq!(next, (*answer == Check::Plays).then_some(Do::StartOver));
+    }
+}
+
+#[test]
+fn one_plugged_in_again_that_plays_for_the_system_by_now_is_opened_at_once() {
+    let t0 = Instant::now();
+    let mut r = Recovery::new(facts(), Why::Returned, &[], t0);
+    assert_eq!(r.step(t0, Heard::Nothing), Some(Do::Open(0)));
+    assert_eq!(r.step(t0, Heard::Refused("no".into())), None);
+    assert_eq!(r.step(t0, Heard::Nothing), Some(Do::Check));
+    assert_eq!(
+        r.step(t0, Heard::Checked(Check::Plays)),
+        Some(Do::StartOver)
+    );
+}

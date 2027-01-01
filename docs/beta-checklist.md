@@ -1723,7 +1723,10 @@ controlador de verdad cuando muere solo lo enseña tu equipo. Guarda la canción
   volver sola; la toma debe estar en la canción, entera hasta el corte. **Por qué**: la prueba
   detiene un dispositivo fingido; ninguno de verdad se ha detenido con este código.
 - [ ] **Desenchufar y enchufar.** Quita el cable USB mientras suena la canción: debe decir que se
-  desconectó (no que dejó de responder) y, al enchufarla, volver a sonar sola.
+  desconectó (no que dejó de responder) y, al enchufarla, volver a sonar sola. Hazlo **tres veces
+  seguidas**, con la computadora ocupada si puedes: si Windows la retiene, la tarjeta dice que está
+  conectada pero aún no lista, y debe sonar sola en menos de dos minutos sin tocar nada. **Por qué**:
+  el 2027-01-01 falló una de tres (Windows la rechazó 49 s); el arreglo solo lo confirma tu equipo.
 - [ ] **Apagar y encender.** Si tu interfaz tiene interruptor, apágala con la canción sonando y
   espera a que la tarjeta diga qué hacer; enciéndela sin tocar Cantus: debe abrirla sola en
   menos de dos minutos, o en cuanto Windows la vuelva a listar.

@@ -547,6 +547,8 @@ pub fn show(
             String::new()
         }
         (None, Kind::Never) => String::new(),
+        // With room, what the field is for: a bare *(none)* read as nothing to choose.
+        (None, _) if look != RowLook::Compact => t("input_well.input.pick"),
         (None, _) => t("input_well.menu.none"),
     };
     let st = if never {

@@ -233,7 +233,32 @@ published; the next one is the patch, every change marked `CANTUS PATCH`:
 2. **Each window's winit handle** (`src/native/cantus_windows.rs`, `eframe::window_of`,
    synced in `glow_integration.rs` after each pass's viewport output): Cantus reads a
    window's place and screen, places it in physical pixels, and owns a plug-in's editor by
-   the window that opened it.
+   the window that opened it. The register is **cleared in `save_and_destroy`**
+   (2026-12-31): it holds each window by an `Arc`, and while it did, the main window outlived
+   the application's end, so winit's loop waited for one more event (a mouse move) and the
+   window stayed on the screen after Alt+F4. Measured with a posted `WM_CLOSE` and the mouse
+   still: only at the next event before, 1.4 to 2.0 s after (the session is saved in between).
 
 No upstream report of (1) was found (2026-11-17); offer both upstream with the spike as the
 test, and drop the folder and its `[patch.crates-io]` line once eframe carries them.
+
+## Round 52: a device just plugged in again (WASAPI)
+
+### cpal (`src/host/com.rs`, `src/host/wasapi/device.rs`, `src/lib.rs`)
+
+For a while after an interface is plugged in again (a Behringer UMC404HD on Windows 11 build 26300:
+up to 49 s), `IMMDevice::Activate` answers `RPC_E_CHANGED_MODE` for **every** device when the calling
+thread is in a single-threaded apartment. cpal puts each thread it is called from in one
+(`com_initialized`), and a window's thread is in one already.
+
+- **`com.rs` — `off_the_apartment(f)`** runs `f`; when it fails with that code it runs it once more
+  on a new thread of the multithreaded apartment, which is then kept for the life of the process
+  (`CoIncrementMTAUsage`), since what was made there outlives the thread. Any other result, good or
+  bad, is returned as it was: nothing changes while nothing is refused.
+- **`device.rs`** — the four questions about a device's formats and the building of both streams go
+  through it.
+- **`lib.rs` — `cpal::cantus_apartment`** (hidden) lets Cantus log how many calls were asked again,
+  and test it.
+
+The cause inside Windows is not known, only its answer: with the interface at rest both apartments
+open every device, and the fault could not be made again by hand. It may be worth an issue upstream.

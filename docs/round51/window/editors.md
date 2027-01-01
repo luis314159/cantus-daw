@@ -59,7 +59,8 @@ Screens 4–7 and the owner's requests R1 and R2, built to the boards the owner 
 - EQ: band names 11 pt, frequencies 12 pt in ink 1, Q 11; the axis labels 11 (was 9).
 - «More»: the folded sections become tiles two to a row, each with its value («None»/«No»
   when empty) — Receives, Routing, Sidechain, Recording, Automation, Freeze, Modulators,
-  Pre FX · Latency (the input row moved into this last tile). A tile opens its section in
+  Pre FX · Latency (the input row moved into this last tile; since 2027-01-01 only where something plays into the
+  strip, as «Input · Latency»: ADR 0176). A tile opens its section in
   place, whose band folds it again; anything laid out between breaks the pairs cleanly.
 
 ### 6 · Browser, A «Formas de onda» (`samples_browser.rs`, `samples_paint.rs`, `samples_detail.rs`)

@@ -6,7 +6,7 @@ use super::{interfaces, latency, names, plug, recover, recover_run, FirstRun, Li
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::settings::AudioSettings;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// What the engine says now (or the demo's numbers). `peaks` reads the input meters,
 /// which empties them for everyone else this frame: only a view that shows them asks.
@@ -207,19 +207,6 @@ pub fn choose_interface(app: &mut CantusApp, key: &str) {
     app.set_status(tf("devices.switched", &[("name", &key)]));
 }
 
-/// The lost interface is back: open it again as it was.
-pub fn reconnect(app: &mut CantusApp, key: &str) {
-    let audio = app
-        .settings
-        .audio_setup
-        .recall(key)
-        .cloned()
-        .unwrap_or_else(|| app.settings.audio.clone());
-    apply(app, audio);
-    app.audio_setup.notice(Notice::Reconnected(key.to_string()));
-    app.set_status(tf("devices.notice.reconnected", &[("name", &key)]));
-}
-
 /// Apply a problem's fix.
 pub fn fix(app: &mut CantusApp, f: &Fix) {
     // r50:desk — a device that stopped is brought back off this thread, way by way; and
@@ -232,6 +219,10 @@ pub fn fix(app: &mut CantusApp, f: &Fix) {
             }
             _ => {}
         }
+    }
+    // Nothing is open: one attempt may not be enough for a device still being set up.
+    if *f == Fix::RestartAudio && recover_run::reopen(app) {
+        return;
     }
     let mut a = app.settings.audio.clone();
     match f {
@@ -346,20 +337,16 @@ pub fn tick(app: &mut CantusApp) {
         }
     };
     app.audio_setup.dropouts.update(total, now);
+    let was_closed = app.audio_setup.recover.closed().is_some();
     recover_run::tick(app); // r50:desk
-                            // Not one that just began to be brought back: `lost` was read before that.
+                            // Not one that just began, or ended, being brought back: `lost` was read before that.
     let closed = app.audio_setup.recover.closed().is_some();
-    if lost && !closed && app.audio_setup.plug.lost.is_none() {
+    if lost && !was_closed && !closed && app.audio_setup.plug.lost.is_none() {
         if let Some(k) = current_key(app) {
             app.audio_setup.plug.lost = Some(k.clone());
             app.audio_setup.notice(Notice::Lost(k));
         }
     }
-    // Cards that only report fade away; the others wait for an answer.
-    app.audio_setup.notices.retain(|(n, at)| match n {
-        Notice::Reconnected(_) => now.duration_since(*at) < Duration::from_secs(6),
-        _ => true,
-    });
     // A device opened (at start, after a restart): its routing and channel names —
     // looked up again only when the device changes.
     if app.audio_setup.names_for != app.engine.device_name {
