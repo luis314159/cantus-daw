@@ -1,8 +1,8 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-31 (**rounds 50 and 51 go out together as 0.1.0-beta.26**: Halitus the saxophone (ADR 0193) and its window, a face of its own for 54 units, the window redrawn, five themes (ADR 0201), the conductor's score (ADR 0202); beta.25 was rehearsed and never published. Schema 111, `DSP_VERSION` 56, ADRs to 0202. Its rehearsal, run 52905550280, was green whole on Windows, Linux and macOS. ⟨BLANK: tag on the public commit, private master, date, run⟩)
+**Updated:** 2027-01-01 (**rounds 50 and 51 go out together as 0.1.0-beta.26**: Halitus the saxophone (ADR 0193) and its window, a face of its own for 54 units, the window redrawn, five themes (ADR 0201), the conductor's score (ADR 0202); beta.25 was rehearsed and never published. Schema 111, `DSP_VERSION` 56, ADRs to 0202. Its fourth rehearsal, run 52905550280, was green whole on Windows, Linux and macOS; then the owner tried that build with his interface, and what he found (an input out of sight, an interface plugged in again that stayed silent) is in this code, which the fifth rehearses. ⟨BLANK: tag on the public commit, private master, date, run⟩)
 
-**Tests, on the released code (`28113daeb`), on GitHub:** Windows 10 676 pass, 0 fail, 247 ignored; Linux 10 634 pass, 0 fail, 247 ignored; macOS 10 620 pass, 0 fail, 247 ignored. Clippy of the whole workspace `--all-targets -D warnings` clean on the three.
+**Tests, on the fourth rehearsal's code (`28113daeb`), on GitHub (the fifth's counts are in the preflight):** Windows 10 676 pass, 0 fail, 247 ignored; Linux 10 634 pass, 0 fail, 247 ignored; macOS 10 620 pass, 0 fail, 247 ignored. Clippy of the whole workspace `--all-targets -D warnings` clean on the three.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
@@ -19,8 +19,9 @@ the next round is `docs/next-session.md`.
    unit and its window.
 3. **Split the long suites:** cantus-ui on Windows, Linux's and the Mac's took 204, 222 and 221 of the
    240 minutes RELEASING L2 allows.
-4. **Aula's thumbnail in the picker** can be drawn before its room is ready: `picker_snap.rs` waits for
-   `aula_store::pending()`, with a test.
+4. **Open a returning interface without silencing what plays meanwhile** (ADR 0192): with the
+   computer's own audio playing while the interface is waited for, its return closes that at once,
+   even when Windows still holds the interface back for a while.
 5. **Halitus's three listed items**, each named in its test's own list: no demo song, a default level
    4.7 LU over the reference, 4 presets of the 24 an instrument owes.
 6. **The score:** a percussion staff, hairpins, texts and lyrics, a PDF for each player.

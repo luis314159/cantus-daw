@@ -244,4 +244,9 @@ What they taught, beyond the fixes:
 - Halitus's three listed items (above), with the owner's ear on `DSP_VERSION` 29.
 - The whole suite, on Windows and on Linux, once more on the final head (only what each
   change touched was run again).
-- The fourth rehearsal, green; then L13 by the owner on its installer.
+- The fourth rehearsal was green (run 52905550280). The owner tried its build on 2027-01-01 with a
+  UMC404HD and found two faults, mended on `r52/small`: a free strip's input was out of sight in the
+  inspector (ADR 0176), and the interface, plugged in again, stayed silent once in three (Windows
+  refused every device for 49 seconds; ADR 0192, its last section). With them went in the window that
+  stayed up after Alt+F4 and Aula's thumbnail.
+- The fifth rehearsal, on that code; then the owner's cable test on its build.
