@@ -53,6 +53,16 @@ pub const SHIPPED: &[Shipped] = &[
         what: "community.conductor_score",
         version: "0.1.0-beta.26",
     },
+    Shipped {
+        who: "rjattrill",
+        what: "community.printing_plugins",
+        version: "0.1.0-beta.26",
+    },
+    Shipped {
+        who: "randy100",
+        what: "community.window_fills",
+        version: "0.1.0-beta.26",
+    },
 ];
 
 /// A version as a line has room for it: "beta.26".

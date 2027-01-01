@@ -48,6 +48,7 @@ pub mod pad;
 pub mod place; // r34:tools — a no-replace rename (the exporter's never-replace)
 pub mod private; // r34:mcp — owner-only files (the MCP token)
 pub mod shm;
+pub mod stdio; // issue #9 — a helper's pipes, off everything that prints
 pub mod thread;
 pub mod topology;
 pub mod usage;

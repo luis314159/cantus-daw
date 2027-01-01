@@ -128,7 +128,9 @@ handler's word; else the single candidate among the main thread's instance and t
 running jobs; several, or *outside*, are nobody's (`Blame::Unknown`), never an innocent
 neighbour (#49; isolation-3 #0, #1, #19, #20, #38, #39, #45). It moves its own
 standard handles to NUL before loading anything (a plug-in that prints cannot break a
-frame), has no crash dialog (`SetErrorMode`), is started without a console window
+frame) — on Windows the system's three **and** descriptors 0–2 of the C libraries the
+process shares, which keep the handles they found at start (issue #9, beta.26:
+`cantus_rt::stdio`) —, has no crash dialog (`SetErrorMode`), is started without a console window
 (`CREATE_NO_WINDOW`), and ends with Cantus: Windows puts every helper in one job object
 with *kill on job close*; Linux asks `PR_SET_PDEATHSIG`; both end when their input closes.
 It mirrors Cantus's floating-point world: the CRT FMA3 switch as Cantus has it, and each

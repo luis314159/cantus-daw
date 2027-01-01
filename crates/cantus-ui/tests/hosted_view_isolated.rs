@@ -73,6 +73,8 @@ fn an_isolated_insert_opens_once_loaded_and_switching_keeps_its_state() {
         dir.path().join("slow-once"),
     );
     std::env::set_var("CANTUS_TEST_GAIN_SLOW_MS", "2500");
+    // And it prints text while it loads, as Arturia's do (issue #9): heard by nobody.
+    std::env::set_var("CANTUS_TEST_GAIN_PRINTS", "1");
     let mut a = isolated_app();
     let info = know(&mut a, &gain_library(), dir.path(), "Cantus Test Gain.clap");
     let strip = first_strip(&a);

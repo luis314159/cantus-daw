@@ -34,11 +34,11 @@ cantus-dsp.workspace = true
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-23", "directml", "coreml"] }
 
 [target.'cfg(windows)'.dependencies]
+# The helper's pipes taken off the standard handles (`stdio`, shared with the plug-ins' helper).
+cantus-rt.workspace = true
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Console",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_JobObjects",
     "Win32_System_Threading",

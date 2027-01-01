@@ -422,6 +422,26 @@ pub fn slow_restart() {
     }
 }
 
+/// `CANTUS_TEST_GAIN_PRINTS`: the plug-in prints through the C library's standard output and
+/// error, as many do at load (issue #9: Arturia's). A Rust `println!` would not do: it asks
+/// the system for the handle each time, where the C library keeps the one it found at start.
+pub fn prints() {
+    use std::ffi::{c_char, c_int, c_void};
+    extern "C" {
+        fn puts(s: *const c_char) -> c_int;
+        fn fflush(stream: *mut c_void) -> c_int;
+        fn perror(s: *const c_char);
+    }
+    if std::env::var_os("CANTUS_TEST_GAIN_PRINTS").is_some() {
+        // SAFETY: strings with their end; a null stream flushes them all.
+        unsafe {
+            puts(c"[info] engine ready, 1024 presets".as_ptr());
+            fflush(std::ptr::null_mut());
+            perror(c"[warning] no licence server".as_ptr());
+        }
+    }
+}
+
 /// `CANTUS_TEST_GAIN_PUMP_LOAD_MS`: how long a `load_state` runs a nested message loop.
 pub fn pump_load() {
     if let Some(ms) = std::env::var("CANTUS_TEST_GAIN_PUMP_LOAD_MS")

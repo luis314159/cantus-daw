@@ -20,19 +20,9 @@ pub struct Pipes {
 mod imp {
     use super::blame;
     use super::*;
-    use std::os::windows::io::FromRawHandle;
     use std::sync::atomic::{AtomicIsize, Ordering};
     use std::sync::OnceLock;
-    use windows_sys::Win32::Foundation::{
-        GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE,
-    };
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
-    };
-    use windows_sys::Win32::System::Console::{
-        GetStdHandle, SetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
-    };
+    use windows_sys::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::System::Diagnostics::Debug::{
         SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX,
     };
@@ -139,32 +129,9 @@ mod imp {
     }
 
     pub fn take_pipes() -> Pipes {
-        let nul: Vec<u16> = "NUL".encode_utf16().chain(std::iter::once(0)).collect();
-        // SAFETY: the standard handles are this process's own, inherited from Cantus as
-        // its pipes; each is wrapped in a `File` once and replaced in the process's table
-        // by a handle to NUL, so nothing else writes into the protocol.
-        unsafe {
-            let input = GetStdHandle(STD_INPUT_HANDLE);
-            let output = GetStdHandle(STD_OUTPUT_HANDLE);
-            let null = CreateFileW(
-                nul.as_ptr(),
-                GENERIC_READ | GENERIC_WRITE,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                std::ptr::null(),
-                OPEN_EXISTING,
-                0,
-                std::ptr::null_mut(),
-            );
-            if null != INVALID_HANDLE_VALUE {
-                SetStdHandle(STD_INPUT_HANDLE, null);
-                SetStdHandle(STD_OUTPUT_HANDLE, null);
-                SetStdHandle(STD_ERROR_HANDLE, null);
-            }
-            Pipes {
-                input: File::from_raw_handle(input as _),
-                output: File::from_raw_handle(output as _),
-            }
-        }
+        // The system's handles and the C libraries' own copies of them (issue #9).
+        let (input, output) = cantus_rt::stdio::take_pipes();
+        Pipes { input, output }
     }
 
     pub fn init_com() {

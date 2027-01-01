@@ -255,3 +255,9 @@ What they taught, beyond the fixes:
   learn: after a change of words, search `tests/` for the screen that says them, not only for the key.
 - The sixth, on the same program and that test mended, with the suites split in three jobs on each
   system (`r52/ci`); then the owner's cable test on its build.
+- While it ran, issue #9 came in (2027-01-01): on Windows a plug-in that prints through the C library
+  broke its helper's protocol. `SetStdHandle` was all we did, and the shared C library had kept the
+  pipe since start-up. The reporter had found the cause. Mended for both helpers in
+  `cantus_rt::stdio` (`r52/pipes`), so a seventh rehearsal is needed. What to learn: the promise stood
+  in ADR 0063 since round 29 with no test; our test plug-ins never printed. One does now
+  (`cantus-sandbox/tests/printing_plugin.rs`).

@@ -29,6 +29,8 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 | [@Axel-Erfurt](https://github.com/Axel-Erfurt) | A window that can be resized on Linux | [#7](https://github.com/luis314159/cantus-daw/discussions/7) | 0.1.0-beta.26 |
 | [@audio2000](https://github.com/audio2000) | A window that can be maximized on Linux | [#8](https://github.com/luis314159/cantus-daw/issues/8) | 0.1.0-beta.26 |
 | [@westleyteng998](https://github.com/westleyteng998) | A conductor's score you can edit across its staves | [#4](https://github.com/luis314159/cantus-daw/issues/4) | 0.1.0-beta.26 |
+| [@rjattrill](https://github.com/rjattrill) | Isolated plug-ins that go on when they print text | [#9](https://github.com/luis314159/cantus-daw/issues/9) | 0.1.0-beta.26 |
+| [@randy100](https://github.com/randy100) | A window that fills the screen on Linux | [#10](https://github.com/luis314159/cantus-daw/issues/10) | 0.1.0-beta.26 |
 
 ## On the way
 

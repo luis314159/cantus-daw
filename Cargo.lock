@@ -1192,6 +1192,7 @@ version = "0.1.0-beta.26"
 dependencies = [
  "cantus-content",
  "cantus-dsp",
+ "cantus-rt",
  "flate2",
  "hound",
  "libc",

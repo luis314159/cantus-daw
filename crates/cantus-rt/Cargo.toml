@@ -42,6 +42,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",
+    # A helper's pipes taken off its standard handles (issue #9, `stdio.rs`).
+    "Win32_System_Console",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }

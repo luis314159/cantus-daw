@@ -20,13 +20,11 @@ serde_json.workspace = true
 log.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-# The message pump of the plug-ins' windows, COM for VST3 editors, quiet crashes, and the
-# standard handles moved off the protocol's pipes.
+# The message pump of the plug-ins' windows, COM for VST3 editors, and quiet
+# crashes (the pipes are taken by `cantus-rt`).
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
-    "Win32_Storage_FileSystem",
     "Win32_System_Com",
-    "Win32_System_Console",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Kernel",
     "Win32_System_LibraryLoader",

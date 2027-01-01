@@ -177,6 +177,7 @@ pub unsafe fn me<'a>(plugin: *const clap_plugin) -> &'a mut Plugin {
 
 unsafe extern "C" fn init(_plugin: *const clap_plugin) -> bool {
     crate::fault::chain_filter();
+    crate::fault::prints();
     true
 }
 
@@ -188,6 +189,7 @@ unsafe extern "C" fn destroy(plugin: *const clap_plugin) {
 unsafe extern "C" fn activate(plugin: *const clap_plugin, _sr: f64, _min: u32, _max: u32) -> bool {
     let p = me(plugin);
     p.fault.fire(crate::fault::ABORT_ACTIVATE);
+    crate::fault::prints();
     crate::fault::pump_activate_once();
     crate::fault::slow_activate_once();
     crate::fault::pump_on_timer_once();
