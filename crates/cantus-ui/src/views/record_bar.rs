@@ -573,7 +573,7 @@ fn offer(app: &mut CantusApp, ctx: &egui::Context) {
 /// The record popover's rows: the mode's button, and what it will do.
 pub fn popover_rows(app: &mut CantusApp, ui: &mut Ui, control_w: f32) {
     let s = Style::current();
-    super::record_options::band_row(ui, "record.row.band", &s);
+    super::record_options::band_row_wide(ui, "record.row.band", &s);
     ui.horizontal(|ui| {
         super::record_options::label(ui, "record.row.mode", &s);
         let on = app.freeze.record.on();

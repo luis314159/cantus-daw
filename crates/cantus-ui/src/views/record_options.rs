@@ -137,7 +137,17 @@ pub(crate) fn band_row(ui: &mut Ui, key: &'static str, s: &Style) {
 
 /// [`band_row`] with its words given.
 pub(crate) fn band_row_src(ui: &mut Ui, title: Src<'_>, s: &Style) {
-    let w = (LABEL_W + CONTROL_W + 8.0) * s.k;
+    band_row_in(ui, title, s, (LABEL_W + CONTROL_W + 8.0) * s.k);
+}
+
+/// [`band_row`] as wide as what it stands in: the audio window's rows reach its edge, and its
+/// headings stopped short of them.
+pub(crate) fn band_row_wide(ui: &mut Ui, key: &'static str, s: &Style) {
+    let w = ui.available_width();
+    band_row_in(ui, Src::Key(key), s, w);
+}
+
+fn band_row_in(ui: &mut Ui, title: Src<'_>, s: &Style, w: f32) {
     let (r, _) = ui.allocate_exact_size(vec2(w, s.s(band::BAND)), Sense::hover());
     with_brush(ui.painter(), |b| {
         band::section(b, r, s, State::REST, title, None, false);

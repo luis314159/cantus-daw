@@ -19,7 +19,11 @@ use egui::{pos2, Id, Rect, Sense};
 use std::fmt::Write as _;
 
 /// The track the sheet records for: the subject's, or the strip's recording track.
-fn track_of(app: &CantusApp, subject: Subject, strip: Option<StripId>) -> Option<TrackId> {
+pub(super) fn track_of(
+    app: &CantusApp,
+    subject: Subject,
+    strip: Option<StripId>,
+) -> Option<TrackId> {
     let p = app.project();
     match subject {
         Subject::Track(t) | Subject::Clip(t, _) | Subject::Notes(t, _) => Some(t),
@@ -367,14 +371,15 @@ fn input_list(
     (input.as_ref() != current).then_some(Command::SetTrackInput { id: tid, input })
 }
 
-/// r51:w-editors — the card look's last tile: «Pre FX · Latency», the strip's delay
+/// r51:w-editors — the card look's last tile, where something already plays into the strip
+/// (`input_well::up_front` has the rest): «Input · Latency», no input and the strip's delay
 /// compensation as its value; open, the input row (`input_row`) under its band.
 pub fn input_tile(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
     use crate::views::input_well::{self as well, Kind};
     let Some(id) = strip else {
         return;
     };
-    if well::of(app.project(), id).kind == Kind::Never {
+    if well::of(app.project(), id).kind == Kind::Never || well::up_front(app.project(), id) {
         return;
     }
     let (own, wait) = well::row::delay_frames(app, id);
@@ -385,7 +390,8 @@ pub fn input_tile(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
         frames ^ ((crate::i18n::locale() as u64) << 60),
         |b| {
             use std::fmt::Write as _;
-            let _ = write!(b, "{:.1} ms", frames as f64 * 1000.0 / rate);
+            b.push_str(&t("inspector.none"));
+            let _ = write!(b, " · {:.1} ms", frames as f64 * 1000.0 / rate);
         },
     ));
     if sh.fold("inspector51.prefx", false, &state) {

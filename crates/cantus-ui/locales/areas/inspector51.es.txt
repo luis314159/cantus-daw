@@ -1,6 +1,6 @@
 # Ronda 51 (w-editors): inspector51
 inspector51.more = Más
-inspector51.prefx = Pre FX · Latencia
+inspector51.prefx = Entrada · Latencia
 inspector51.level = Nivel
 inspector51.level_tip = Clic para el ancho, los VCA y los interruptores de seguridad
 inspector51.open = Abrir

@@ -1,7 +1,7 @@
 # Round 51 (w-editors): inspector51
 # Every key here needs its twin in inspector51.es.txt.
 inspector51.more = More
-inspector51.prefx = Pre FX · Latency
+inspector51.prefx = Input · Latency
 inspector51.level = Level
 inspector51.level_tip = Click for the width, the VCAs and the safe switches
 inspector51.open = Open

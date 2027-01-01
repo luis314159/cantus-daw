@@ -102,7 +102,6 @@ devices.notice.switch = Switch to it
 devices.notice.not_now = Not now
 devices.notice.lost = {name} was disconnected
 devices.notice.lost_body = Keep working: nothing is lost. It opens again by itself when you plug it back in.
-devices.notice.reconnected = {name} is back
 devices.notice.ok = OK
 
 devices.first.title = Set up your audio

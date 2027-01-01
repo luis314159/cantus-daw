@@ -6,6 +6,7 @@ input_well.band.mono = {device} · mono
 input_well.menu.none = (ninguna)
 input_well.menu.routing = Canales y ruteo…
 input_well.input.title = Entrada
+input_well.input.pick = Elegir entrada
 input_well.input.tip_audio = La entrada de la interfaz que graba este canal. Una entrada que ya graba otro canal se ve atenuada, con el nombre de ese canal.
 input_well.input.tip_empty = Elige una entrada de la interfaz: Cantus crea en este canal una pista de audio armada, con monitoreo en Auto y con el nombre de la entrada.
 input_well.input.tip_instrument = Elige una entrada de la interfaz: Cantus añade en este canal una pista de audio junto a su instrumento, armada y con monitoreo en Auto.

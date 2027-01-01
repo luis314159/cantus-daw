@@ -6,7 +6,7 @@ devices.driver = Controlador
 devices.driver.hint = El tipo de controlador: WASAPI es el de Windows; ASIO habla directamente con la interfaz, con la menor latencia.
 devices.driver.no_asio = Falta ASIO en esta compilación de desarrollo: se compiló sin el SDK de ASIO. Cantus publicado siempre lo trae; para compilarlo tú, ejecuta cargo run -p xtask -- asio-sdk y vuelve a compilar.
 devices.output = Dispositivo de salida
-devices.input = Dispositivo de entrada
+devices.input = Entrada
 devices.input.none = Sin entrada
 devices.channels = {n} can.
 devices.rescan = Volver a buscar
@@ -102,7 +102,6 @@ devices.notice.switch = Cambiar a ella
 devices.notice.not_now = Ahora no
 devices.notice.lost = {name} se desconectó
 devices.notice.lost_body = Sigue trabajando: no se pierde nada. Se abre sola cuando la vuelvas a conectar.
-devices.notice.reconnected = {name} volvió
 devices.notice.ok = Aceptar
 
 devices.first.title = Configura tu audio

@@ -94,6 +94,17 @@ pub fn fed_by_strips(p: &Project, strip: StripId) -> bool {
         .any(|x| x.id != strip && x.feeds().any(|to| to == strip))
 }
 
+/// Whether the inspector's card look keeps the input row in sight, right under the card: a free
+/// strip and an audio track's. Where an instrument or other strips play, it is a tile (the owner
+/// looked for the input on a free strip and found a grey «None», 2027-01-01).
+pub fn up_front(p: &Project, strip: StripId) -> bool {
+    match of(p, strip).kind {
+        Kind::Audio => true,
+        Kind::Empty => !fed_by_strips(p, strip),
+        Kind::Instrument | Kind::Never => false,
+    }
+}
+
 /// The open input device's name, for the menu's bands (a demo's, or a test's fake device).
 pub fn device_name(app: &CantusApp) -> String {
     let named = match &app.audio_setup.demo {
