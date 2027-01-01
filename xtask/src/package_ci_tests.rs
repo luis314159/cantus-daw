@@ -687,31 +687,55 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         pre.contains("actions: read"),
         "the rehearsal is read through the API"
     );
-    for name in [
-        "test",
-        "test-ui",
-        "linux-test",
-        "linux",
-        "macos-test",
-        "macos",
-    ] {
+    for name in ["test", "linux-test", "linux", "macos-test", "macos"] {
         assert!(
             job(name).contains("needs: preflight"),
             "release.yml's {name} starts before the preflight"
         );
     }
-    // Windows runs its suite with cargo itself; Linux and the Mac through tools/ci/suite.sh,
-    // which builds it in parts (round 51's first rehearsal filled Linux's disk with the test
-    // programs of the whole workspace at once).
-    let in_parts = wf.matches("run: bash tools/ci/suite.sh\n").count();
-    assert_eq!(in_parts, 2, "Linux and the Mac run the suite in parts");
-    assert_eq!(wf.matches("cargo test --workspace").count(), 1, "Windows");
+    // Every system runs its suite through tools/ci/suite.sh, which builds it in parts (round
+    // 51's first rehearsal filled Linux's disk with the test programs of the whole workspace
+    // at once), and in three jobs at once: one after another they took 235 of the 360 minutes
+    // GitHub allows. The jobs are the whole between them: the crates, and every share of
+    // cantus-ui once.
+    assert_eq!(wf.matches("cargo test").count(), 0, "only through suite.sh");
+    for name in ["test", "linux-test", "macos-test"] {
+        let text = job(name);
+        let parts: Vec<&str> = text
+            .lines()
+            .find_map(|l| l.strip_prefix("        part: [")?.strip_suffix(']'))
+            .unwrap_or_else(|| panic!("release.yml's {name} names no parts"))
+            .split(", ")
+            .collect();
+        let shares = parts.len() - 1;
+        let whole: Vec<String> = std::iter::once("crates".into())
+            .chain((1..=shares).map(|k| format!("ui {k}/{shares}")))
+            .collect();
+        assert!(shares >= 1, "{name} leaves out cantus-ui");
+        assert_eq!(parts, whole, "{name}'s parts are not the whole suite");
+        assert!(
+            text.contains("run: bash tools/ci/suite.sh \"${{ matrix.part }}\"\n"),
+            "{name} does not run its part"
+        );
+        assert!(
+            text.contains("      fail-fast: false\n"),
+            "a part that fails must not stop the others (RELEASING.md L2): {name}"
+        );
+        assert!(
+            text.contains(
+                "      - if: matrix.part == 'crates'\n        run: cargo clippy --workspace --all-targets\n"
+            ),
+            "{name} lints the whole workspace, once"
+        );
+    }
     let suite = read("tools/ci/suite.sh");
     for part in [
         "cargo test --workspace --no-fail-fast --exclude cantus-ui\n",
         "cargo test -p cantus-ui --lib --bins --no-fail-fast\n",
         "cargo test -p cantus-ui --no-fail-fast \"${args[@]}\"\n",
         "for f in \"$tests\"/*.rs; do\n",
+        // A share is every Nth test: with `% shares` against each `share - 1`, none is left out.
+        "  [ $(((seen - 1) % shares)) -eq $((share - 1)) ] || continue\n",
         "cargo test -p cantus-ui --doc --no-fail-fast\n",
     ] {
         assert!(suite.contains(part), "tools/ci/suite.sh leaves out {part}");
@@ -732,31 +756,17 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         folders, 0,
         "a cantus-ui test in a folder: tools/ci/suite.sh would skip it"
     );
-    // Windows's suite runs in two jobs at once (beta.22: one took 255 of the 360 minutes
-    // GitHub allows): between them they run the whole workspace, and packaging waits for both.
     assert!(
-        job("test").contains("run: cargo test --workspace --no-fail-fast --exclude cantus-ui\n"),
-        "Windows's first half leaves out cantus-ui alone"
+        job("test").contains("      - run: cargo run -p xtask -- asio-sdk\n"),
+        "every part is tested with ASIO, as it ships"
     );
     assert!(
-        job("test-ui").contains("run: cargo test -p cantus-ui --no-fail-fast\n"),
-        "Windows's second half runs cantus-ui whole"
-    );
-    assert!(
-        job("test-ui").contains("cargo run -p xtask -- asio-sdk"),
-        "cantus-ui is tested with ASIO, as it ships"
-    );
-    assert!(
-        job("package").contains("needs: [test, test-ui]"),
-        "packaging waits for both halves of Windows's suite"
+        job("package").contains("    needs: test\n"),
+        "packaging waits for Windows's suite"
     );
     // The Mac's one job took 338 of the 360 minutes at beta.23 (suite, disk image and
     // plug-ins one after another): the suite and the files are two jobs that run at once,
     // and nothing is published unless both passed.
-    assert!(
-        job("macos-test").contains("run: bash tools/ci/suite.sh\n"),
-        "the Mac's suite runs whole, in its own job"
-    );
     assert!(
         !job("macos").contains("cargo test") && !job("macos").contains("cargo clippy"),
         "the Mac's files are built beside its suite, not after it"
@@ -764,11 +774,9 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
     // Linux's one job took 292 of the 360 at beta.24 (the suite 194, the files about 95):
     // the same two jobs, on the same system, so the suite passes where the files are built.
     assert!(
-        job("linux-test").contains("run: bash tools/ci/suite.sh\n"),
-        "Linux's suite runs whole, in its own job"
-    );
-    assert!(
-        job("linux-test").contains("run: cargo fmt --all -- --check\n"),
+        job("linux-test").contains(
+            "        if: matrix.part == 'crates'\n        run: cargo fmt --all -- --check\n"
+        ),
         "the formatting is checked once, on Linux"
     );
     assert!(
