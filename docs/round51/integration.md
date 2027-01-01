@@ -249,4 +249,9 @@ What they taught, beyond the fixes:
   inspector (ADR 0176), and the interface, plugged in again, stayed silent once in three (Windows
   refused every device for 49 seconds; ADR 0192, its last section). With them went in the window that
   stayed up after Alt+F4 and Aula's thumbnail.
-- The fifth rehearsal, on that code; then the owner's cable test on its build.
+- The fifth rehearsal, on that code (run 53132404248), failed on one test of 10 700: `rec_fixes` looked
+  for the word "Input" where the inspector's Recording section now names the input, "In 1". The test
+  was old, not the program; the test programs run here before the push had not included it. What to
+  learn: after a change of words, search `tests/` for the screen that says them, not only for the key.
+- The sixth, on the same program and that test mended, with the suites split in three jobs on each
+  system (`r52/ci`); then the owner's cable test on its build.
