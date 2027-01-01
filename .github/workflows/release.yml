@@ -86,21 +86,25 @@ jobs:
         run: bash tools/release/preflight.sh "$GITHUB_REF_NAME"
 
   test:
+    # Windows's suite, in three jobs that run at once: every crate but cantus-ui, and
+    # cantus-ui in two shares (tools/ci/suite.sh, which Linux and the Mac use too). One job
+    # had it whole until beta.22, whose first rehearsal (48071690735) took 255 of the 360
+    # minutes GitHub allows, the most there is; two jobs until beta.26, where cantus-ui's
+    # alone took 222. Between them the three run the whole workspace, `fail-fast: false` so
+    # that one rehearsal shows every failure (docs/RELEASING.md L2; xtask's
+    # `package_ci_tests` holds both).
     # Runs in luis314159/cantus-daw only (round 29: the public repository builds, tests and releases; the private one deploys the site).
     if: github.repository == 'luis314159/cantus-daw'
     needs: preflight
+    name: test (Windows, ${{ matrix.part }})
     runs-on: windows-latest
-    # As in ci.yml: a hung test would otherwise bill up to six hours, and 360 test binaries
-    # with full debug info can fill a runner's disk. 240 (beta.15): the whole suite, with the
-    # side round's effects and round 40's Chorda, ran past 120 and was cut mid-run. 330
-    # (beta.16): its third rehearsal's test step ran past 175 on a slower runner (139 the day
-    # before), over two thirds of 240 (docs/RELEASING.md L2); two thirds of 330 is 220.
-    # 360 (beta.21, GitHub's most for a hosted job): its first rehearsal's test step took 238
-    # (beta.20's 171), over two thirds of 330. beta.22's first rehearsal (48071690735) took
-    # 255 of the 360, and 360 is the most there is: the suite is split in two jobs that run
-    # at once (RELEASING L2, "How the suite runs" 2), this one the workspace without
-    # cantus-ui (1 h 48 on the owner's PC at round 46) and `test-ui` cantus-ui (1 h 31).
-    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [crates, ui 1/2, ui 2/2]
+    # A hung test would otherwise bill up to six hours. The time limit keeps its room: a
+    # share is about 100 minutes.
+    timeout-minutes: 240
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -111,38 +115,24 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+        # One of the three writes the cache (10 GB for the whole repository); all read it.
+        with:
+          save-if: ${{ matrix.part == 'crates' }}
       # The SDK first, so the workspace is built and tested with ASIO as it ships.
       - run: cargo run -p xtask -- asio-sdk
       # No fmt here: on Windows cargo fmt hands rustfmt a package's every file on one command
       # line, and cantus-ui alone outgrew Windows's limit after the effects side round (os
       # error 206; the whole workspace did in round 32). Formatting does not depend on the
       # system, so the Linux job checks it, as ci.yml does.
-      - run: cargo clippy --workspace --all-targets
+      - if: matrix.part == 'crates'
+        run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
-      - run: cargo test --workspace --no-fail-fast --exclude cantus-ui
-
-  test-ui:
-    # The other half of the Windows suite (see `test`): cantus-ui's tests, with ASIO as it
-    # ships. Clippy runs once, in `test`.
-    if: github.repository == 'luis314159/cantus-daw'
-    needs: preflight
-    name: test (cantus-ui)
-    runs-on: windows-latest
-    timeout-minutes: 360
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_PROFILE_TEST_DEBUG: "0"
-      CARGO_INCREMENTAL: "0"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo run -p xtask -- asio-sdk
-      - run: cargo test -p cantus-ui --no-fail-fast
+      - shell: bash
+        run: bash tools/ci/suite.sh "${{ matrix.part }}"
 
   package:
-    needs: [test, test-ui]
+    needs: test
     runs-on: windows-latest
     # No CANTUS_PUBLISHER here: `${{ vars.CANTUS_PUBLISHER }}` is an empty string when the
     # variable does not exist, `option_env!` reads that as Some(""), and 0.1.0-beta.16 and
@@ -281,10 +271,15 @@ jobs:
     # Runs in luis314159/cantus-daw only (round 29: the public repository builds, tests and releases; the private one deploys the site).
     if: github.repository == 'luis314159/cantus-daw'
     needs: preflight
-    name: test (Linux)
+    name: test (Linux, ${{ matrix.part }})
+    # Three jobs at once (see `test`).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [crates, ui 1/2, ui 2/2]
     # 22.04, the system the AppImage is built on: the suite passes where the files are made.
     runs-on: ubuntu-22.04
-    timeout-minutes: 360
+    timeout-minutes: 240
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -295,17 +290,21 @@ jobs:
         shell: bash
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ matrix.part == 'crates' }}
       - name: Linux audio/window deps
         run: bash packaging/linux/deps.sh
       # Formatting does not depend on the system: checked here, once (os error 206 on Windows).
       - name: fmt
+        if: matrix.part == 'crates'
         run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets
+      - if: matrix.part == 'crates'
+        run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
       # The whole suite, a part at a time, each part's programs deleted after it: all of them at
       # once filled this disk in round 51's first rehearsal (52668681014).
-      - run: bash tools/ci/suite.sh
+      - run: bash tools/ci/suite.sh "${{ matrix.part }}"
       # beta.22's first rehearsal (48071690735) passed every step and failed after them: the
       # runner's disk was full when the Rust cache was saved. The suite's test programs are
       # most of target/ and nothing after this step runs them (RELEASING L11, step 4).
@@ -387,9 +386,14 @@ jobs:
     # (Settings > Secrets and variables > Actions > Variables) and the next tag has three.
     if: github.repository == 'luis314159/cantus-daw' && vars.CANTUS_RELEASE_MACOS == 'true'
     needs: preflight
-    name: test (macOS)
+    name: test (macOS, ${{ matrix.part }})
+    # Three jobs at once (see `test`).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [crates, ui 1/2, ui 2/2]
     runs-on: macos-latest
-    timeout-minutes: 360
+    timeout-minutes: 240
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -400,13 +404,16 @@ jobs:
         shell: bash
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ matrix.part == 'crates' }}
       - name: nasm (rav1e's assembly for WebM video, ADR 0088) # r35:video
         run: brew install nasm
-      - run: cargo clippy --workspace --all-targets
+      - if: matrix.part == 'crates'
+        run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
       # In parts, as on Linux (tools/ci/suite.sh): this runner's disk is no larger.
-      - run: bash tools/ci/suite.sh
+      - run: bash tools/ci/suite.sh "${{ matrix.part }}"
 
   macos:
     # The Mac's files; its suite is `macos-test`, beside it, and nothing is published unless
