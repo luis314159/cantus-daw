@@ -279,7 +279,11 @@ fn an_audio_tracks_inspector_shows_its_input_and_audio_not_an_instrument() {
     let firmus = cantus_ui::i18n::t(a.project().track(t).unwrap().instrument.name_key());
     assert!(!text.contains(&firmus.to_lowercase()), "no Firmus: {text}");
     assert!(has("audioclips.inspector.band"), "its audio: {text}");
-    assert!(has("rec.input"), "its input: {text}");
+    // The section says which input it records, not only that it has one.
+    let track = a.project().track(t).unwrap();
+    let mut input = String::new();
+    cantus_ui::record_session::input_label(track.input.as_ref().unwrap(), &mut input);
+    assert!(text.contains(&input.to_lowercase()), "{input}: {text}");
 }
 
 #[test]
