@@ -498,6 +498,7 @@ fn now_on(app: &mut CantusApp, keep: &AudioSettings, name: String) {
 
 /// The device is changed by hand, or it was unplugged: nothing more is tried.
 pub fn end(app: &mut CantusApp) {
+    app.audio_setup.plug.returned = None;
     let run = &mut app.audio_setup.recover;
     run.worked = None;
     run.lost_at = None;
@@ -531,6 +532,92 @@ pub fn dismiss(app: &mut CantusApp) {
         Some(_) => app.audio_setup.recover.recovery = None,
         None => {}
     }
+}
+
+/// What is known of `key`, which is not open: how it was last set up. `None` while the system
+/// lists no output of it (its inputs may come first).
+fn remembered(app: &CantusApp, key: &str) -> Option<Facts> {
+    let memory = &app.settings.audio_setup;
+    let opened = memory
+        .recall(key)
+        .cloned()
+        .unwrap_or_else(|| app.settings.audio.clone());
+    let of_key = |list: &[String]| {
+        let mut l = list.iter();
+        l.find(|o| interfaces::adapter_of(o) == key).cloned()
+    };
+    let asio = is_asio(opened.driver.as_deref());
+    let device = match &opened.device {
+        Some(d) => d.clone(),
+        None if asio => key.to_string(),
+        None => of_key(&app.audio_setup.plug.newest()?.outputs)?,
+    };
+    let ran = app.engine.driver_name();
+    let driver = match &opened.driver {
+        Some(d) => d.clone(),
+        None if ran != "none" && !is_asio(Some(ran)) => ran.to_string(),
+        None => (cantus_engine::devices::drivers().into_iter())
+            .find(|d| d.is_default)
+            .map_or_else(String::new, |d| d.name),
+    };
+    let f = Facts {
+        key: key.to_string(),
+        input: opened.input_device.clone().filter(|i| !i.is_empty()),
+        ran_buffer: opened.buffer_frames.unwrap_or(0),
+        ran_rate: (opened.sample_rate).unwrap_or(app.engine.sample_rate.round() as u32),
+        device,
+        driver,
+        opened,
+        ..Default::default()
+    };
+    Some(locate(app, f))
+}
+
+/// The interface that was waited for is listed again: opened as it was, off this thread, and
+/// asked again until it answers — right after being plugged in it may refuse for a while.
+/// A take being recorded on another device meanwhile is never cut: it waits for its end.
+pub fn returned(app: &mut CantusApp, key: &str) {
+    let state = match &app.audio_setup.demo {
+        Some(d) => d.device_state(),
+        None => app.engine.device_state(),
+    };
+    let plays = matches!(state, DeviceState::Running | DeviceState::Starting);
+    if app.is_recording() && plays {
+        app.audio_setup.plug.returned = Some(key.to_string());
+        return;
+    }
+    let Some(f) = remembered(app, key) else {
+        return; // still waited for: its output is not listed yet
+    };
+    end(app);
+    let now = app.audio_setup.recover.now();
+    begin(app, f, Why::Returned, &[], now);
+    // The status line said it was disconnected.
+    app.set_status(crate::i18n::tf("audio_recover.returned", &[("name", &key)]));
+}
+
+/// *Restart audio* with nothing open: the device the settings name, every way, and listened
+/// to after that. `false` when none is known.
+pub fn reopen(app: &mut CantusApp) -> bool {
+    let open = match &app.audio_setup.demo {
+        Some(d) => d.live,
+        None => app.engine.is_live(),
+    };
+    let known = || {
+        let key = current_key(app)?;
+        let list = app.audio_setup.plug.newest()?;
+        plug::keys(list).contains(&key).then_some(key)
+    };
+    let Some(f) = (!open)
+        .then(known)
+        .flatten()
+        .and_then(|k| remembered(app, &k))
+    else {
+        return false;
+    };
+    let now = app.audio_setup.recover.now();
+    begin(app, f, Why::Asked, &[], now);
+    true
 }
 
 /// *Try again*: every way, from the first.

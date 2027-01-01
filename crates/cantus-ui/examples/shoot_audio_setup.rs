@@ -65,7 +65,7 @@ fn drivers(a: &mut CantusApp) {
 fn notices(a: &mut CantusApp) {
     a.audio_setup
         .notice(Notice::Connected("Scarlett 2i2 USB".into()));
-    a.audio_setup.notice(Notice::Reconnected(demo::UMC.into()));
+    a.audio_setup.notice(Notice::Lost(demo::UMC.into()));
 }
 
 const CASES: [(&str, Setup, Locale, f32); 13] = [

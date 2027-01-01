@@ -92,3 +92,30 @@ the program, the driver or the cable was at fault. The owner approved the three 
 - `tests/audio_setup_flows.rs`: the demo studio's flows — unplugged meanwhile, a device chosen by
   hand, the speakers; and the ASIO driver whose list of devices comes late with its interface (it is
   opened), without it (never loaded, waited for), or never (never loaded), and a wrapper's.
+
+## An interface plugged in again (2027-01-01)
+
+The owner unplugged a UMC404HD from a release candidate and plugged it in again, three times. Once
+it played by itself, once after *Restart audio*, and once not at all: for 49 seconds Windows listed
+the interface and refused to open it, and the computer's own audio with it. The log names the
+refusal: `RPC_E_CHANGED_MODE` ("cannot change thread mode after it is set"). FL Studio, open at the
+time, showed the same words. Cantus had made one attempt, had said the interface was back, and had
+stopped waiting for it.
+
+1. **A call refused for its apartment is made again from the other one.** The patched cpal repeats
+   it on a thread of the multithreaded apartment (`third_party/README.md`, round 52). Every opening
+   takes that road: at start, by hand, in a recovery.
+2. **The return of an interface is a recovery of its own** (`Why::Returned`), not one attempt on the
+   window's thread: opened off it, and back only after two steady seconds like any other.
+3. **Only as it was.** What it lacks is a moment. Going down the list could end with a longer buffer
+   that worked because the moment had passed, and keep it in the interface's profile.
+4. **Asked again after 2 s, 4 s, 8 s** and so on up to two minutes, and when the list of devices
+   changes. Meanwhile the card says it is connected but not ready yet.
+5. **A take on another device is not cut**: the interface is opened when the take ends.
+6. **An output listed before its input** is opened again when the input is listed too.
+7. ***Restart audio* with nothing open** is a recovery as well, so one refusal does not end it.
+
+Tests: `tests/audio_recover_e2e.rs` (the refusals, then the return; the take that goes on),
+`tests/audio_setup_flows.rs` (the late input, *Restart audio*), `recover_tests.rs`, and
+`cantus-engine/tests/wasapi_apartment.rs` for the apartment. What no test here can make is Windows'
+own refusal: the owner's interface is the proof, in `docs/beta-checklist.md`.

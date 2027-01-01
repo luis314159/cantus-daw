@@ -105,13 +105,6 @@ fn audio_cards(app: &CantusApp) -> Vec<Card> {
                     (t("devices.notice.ok"), Act::Dismiss(i)),
                 ],
             ),
-            Notice::Reconnected(key) => (
-                tf("devices.notice.reconnected", &[("name", key)]),
-                String::new(),
-                Tok::Led,
-                interfaces::kind_of(key),
-                Vec::new(),
-            ),
         };
         out.push(Card {
             id: ("audio", i),

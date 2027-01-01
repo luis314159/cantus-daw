@@ -369,6 +369,12 @@ impl EngineHandle {
             "audio started: {driver_name} {device_name} @ {sample_rate} Hz, {channels} ch, {format}, buffer {stream_buffer:?} (asked {:?})",
             config.buffer_frames
         );
+        // A device just plugged back in that Windows refused to this thread's COM apartment
+        // (third_party/README.md): told once it opened all the same.
+        #[cfg(windows)]
+        if let n @ 1.. = cpal::cantus_apartment::asked_again() {
+            log::info!("audio: {n} calls asked again off the thread's COM apartment");
+        }
 
         let output_names = crate::devices::output_channel_names(&device, channels); // r47:inserts
         let mut handle = EngineHandle {

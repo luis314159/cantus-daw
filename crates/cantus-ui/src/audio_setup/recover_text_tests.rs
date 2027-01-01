@@ -229,3 +229,20 @@ fn a_failure_says_how_far_it_got() {
     r.take_saved = true;
     assert!(song(&r).contains("take is saved"));
 }
+
+/// Plugged in again and refused while its system sets it up: said as what it is, with no
+/// count of one way out of one.
+#[test]
+fn one_plugged_in_again_is_not_ready_yet() {
+    let now = Instant::now();
+    let mut r = Recovery::new(facts("UMC404HD 192k"), Why::Returned, &[], now);
+    assert_eq!(title(&r), "UMC404HD 192k is connected again");
+    r.step(now, Heard::Nothing);
+    assert_eq!(body(&r), "Opening it again");
+    r.step(now, Heard::Refused("no".into()));
+    r.step(now, Heard::Nothing);
+    r.step(now, Heard::Checked(Check::Refused("no".into())));
+    assert_eq!(title(&r), "UMC404HD 192k is connected, but not ready yet");
+    assert!(body(&r).contains("It can take a minute"));
+    assert!(report(&r, None, &Private::default()).contains("it was plugged in again"));
+}

@@ -42,12 +42,14 @@ pub fn title(r: &Recovery) -> String {
                 Why::Reset => "audio_recover.reset",
                 Why::Asked => "audio_recover.asked",
                 Why::Answered => "audio_recover.answered",
+                Why::Returned => "audio_recover.returned",
             };
             tf(key, &[("name", name)])
         }
         Phase::Back { i, .. } => back(r, *i),
         Phase::Failed { check, .. } => {
             let key = match check {
+                Check::Refused(_) if settling(r) => "audio_recover.not_ready",
                 Check::Silent => "audio_recover.silent",
                 Check::Plays => "audio_recover.plays",
                 Check::Refused(_) => "audio_recover.refused",
@@ -56,6 +58,11 @@ pub fn title(r: &Recovery) -> String {
             tf(key, &[("name", name), ("layer", &system_layer())])
         }
     }
+}
+
+/// Just plugged in and still refusing: the system has not finished with it.
+fn settling(r: &Recovery) -> bool {
+    r.why == Why::Returned && r.is_listening()
 }
 
 /// "{name} is back, with a buffer of 512": by way `i`.
@@ -93,6 +100,10 @@ pub fn body(r: &Recovery) -> String {
             } else {
                 tf("audio_recover.another", &[("how", &how)])
             };
+            // One way only: no count to give.
+            if r.ways.len() == 1 {
+                return what;
+            }
             tf(
                 "audio_recover.step",
                 &[("what", &what), ("i", &(i + 1)), ("n", &r.ways.len())],
@@ -109,6 +120,7 @@ pub fn body(r: &Recovery) -> String {
             }
             Check::Silent => t("audio_recover.silent.body_inside"),
             Check::Plays => tf("audio_recover.plays.body", &[("layer", &system_layer())]),
+            Check::Refused(_) if settling(r) => t("audio_recover.not_ready.body"),
             Check::Refused(_) => tf("audio_recover.refused.body", &[("layer", &system_layer())]),
             // Its driver was not even loaded: whether it is there was never known.
             Check::NotDone if r.tried.is_empty() => t("audio_recover.unfound.body"),
@@ -390,6 +402,7 @@ pub fn report(r: &Recovery, scan: Option<&Scan>, private: &Private) -> String {
             Why::Reset => "its driver asked to be restarted",
             Why::Asked => "tried again by hand",
             Why::Answered => "silent, then it answered again",
+            Why::Returned => "it was plugged in again",
         }
     ));
     line(format!(
